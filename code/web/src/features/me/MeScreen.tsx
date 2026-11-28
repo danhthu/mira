@@ -45,7 +45,7 @@ export function MeScreen({
       {/* Hạt muối tới hạn đã dời sang Hũ 26/11/2026: người ta vào đây để chỉnh cài đặt,
           không phải để nhìn lại một ngày tệ. Xem `features/home/DueSalt.tsx`. */}
       <Link to="/hu" className="sm">
-        Hũ kẹo, hũ muối và câu hỏi lại sau 42 ngày nằm ở tab Tôi ›
+        Hũ kẹo, hũ muối và câu hỏi lại sau 42 ngày nằm ở tab Hành trình ›
       </Link>
 
       <Link to="/chi-so" className="sm">

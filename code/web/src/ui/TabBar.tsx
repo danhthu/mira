@@ -1,4 +1,7 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
+
+/** Các màn thuộc tab Hành trình: đứng ở màn nào trong số này thì tab cuối vẫn sáng. */
+const THUOC_HANH_TRINH = ['/hu', '/chi-so', '/toi'];
 import { Icon, type IconName } from './Icon';
 
 /**
@@ -18,15 +21,18 @@ import { Icon, type IconName } from './Icon';
  * phải của Nhật ký và của Hũ.
  */
 const TABS: readonly { to: string; icon: IconName; label: string }[] = [
-  { to: '/', icon: 'journal', label: 'Nhật ký' },
+  // Nhãn "Hôm nay" (28/11/2026, theo ý Founder). Chỉ đổi nhãn: màn vẫn là khung gõ cũ.
+  { to: '/', icon: 'journal', label: 'Hôm nay' },
   { to: '/thoi-gian', icon: 'clock', label: 'Thời gian' },
   { to: '/tai-chinh', icon: 'wallet', label: 'Tài chính' },
   { to: '/muc-tieu', icon: 'target', label: 'Mục tiêu' },
-  // Nhãn "Tôi" (28/11/2026, theo ý Founder): tab này là hũ của mình, Thiết lập nằm ở nút ⋯.
-  { to: '/hu', icon: 'jar', label: 'Tôi' },
+  // Nhãn "Tôi" (28/11/2026, theo ý Founder): rồi "Hành trình" cùng ngày: tab này gom Hũ và Chỉ số, Thiết lập nằm ở nút ⋯.
+  { to: '/hu', icon: 'jar', label: 'Hành trình' },
 ];
 
 export function TabBar() {
+  const { pathname } = useLocation();
+  const oHanhTrinh = THUOC_HANH_TRINH.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   return (
     <nav
       style={{
@@ -49,26 +55,32 @@ export function TabBar() {
           key={tab.to}
           to={tab.to}
           end={tab.to === '/'}
-          style={({ isActive }) => ({
-            flex: 1,
-            textAlign: 'center',
-            fontSize: 11,
-            textDecoration: 'none',
-            fontWeight: isActive ? 600 : 400,
-            color: isActive ? 'var(--brand)' : 'var(--fg-muted)',
-          })}
+          style={({ isActive: khop }) => {
+            const isActive = khop || (tab.to === '/hu' && oHanhTrinh);
+            return {
+              flex: 1,
+              textAlign: 'center',
+              fontSize: 11,
+              textDecoration: 'none',
+              fontWeight: isActive ? 600 : 400,
+              color: isActive ? 'var(--brand)' : 'var(--fg-muted)',
+            };
+          }}
         >
-          {({ isActive }) => (
-            <>
-              {/* Icon nhuộm theo màu chữ của tab nhờ currentColor, nên tab đang chọn
+          {({ isActive: khop }) => {
+            const isActive = khop || (tab.to === '/hu' && oHanhTrinh);
+            return (
+              <>
+                {/* Icon nhuộm theo màu chữ của tab nhờ currentColor, nên tab đang chọn
                   sáng màu thương hiệu còn bốn tab kia xám. Emoji không làm được việc đó:
                   nó giữ màu của phông, nên cái đang chọn trông y hệt cái không chọn. */}
-              <span style={{ display: 'flex', justifyContent: 'center', marginBottom: 5 }}>
-                <Icon name={tab.icon} size={21} strokeWidth={isActive ? 1.95 : 1.6} />
-              </span>
-              {tab.label}
-            </>
-          )}
+                <span style={{ display: 'flex', justifyContent: 'center', marginBottom: 5 }}>
+                  <Icon name={tab.icon} size={21} strokeWidth={isActive ? 1.95 : 1.6} />
+                </span>
+                {tab.label}
+              </>
+            );
+          }}
         </NavLink>
       ))}
     </nav>

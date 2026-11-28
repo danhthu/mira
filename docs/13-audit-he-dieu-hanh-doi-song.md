@@ -407,3 +407,12 @@ Tôi chưa làm việc nào trong danh sách này.
 | 5. Cuộc đời tôi đang thay đổi như thế nào? | Chưa | Tiến độ mục tiêu, vòng nhìn lại |
 
 Mira trả lời tốt câu 2, là câu nó được sinh ra để trả lời. Ba câu sau là phần mới của tầm nhìn, và là nơi toàn bộ lộ trình trên hướng tới.
+
+---
+
+## Quyết định của Founder sau khi đọc (28/11/2026)
+
+- **Việc 1:** đồng ý. `00-vision.md` và mục 1 của `12-mo-hinh-mira.md` đã viết lại.
+- **Tên tab:** tab đầu là "Hôm nay" (chỉ đổi nhãn), tab cuối là "Hành trình", có thanh điều hướng Hũ | Chỉ số. Đã lên bản live.
+- **Nguyên tắc kế thừa toàn bộ:** không bỏ hay viết lại màn, khái niệm, dữ liệu nào đang có. Hệ quả: câu hỏi 1 và 2 ở mục 3.7 đóng lại theo hướng **không đổi** (giữ bốn nhóm giờ; không gộp thói quen với nếp, chỉ nối chúng).
+- **Việc 2, 3, 4, 5:** mở rộng concept trước khi duyệt. Bản concept, kèm bản đồ mười mối nối và bảng kế thừa từng màn: `concept/mira-concept-nam-tru.html`.

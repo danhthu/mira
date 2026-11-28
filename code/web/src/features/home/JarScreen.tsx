@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import type { Moment, MomentKind, MomentTag } from '@mira/contract';
 import {
   grainDot,
@@ -13,6 +12,7 @@ import { store } from '../../lib/store';
 import { useAsync } from '../../lib/useAsync';
 import { addDays, labelDay, today } from '../../lib/date';
 import { Grain, Jar } from '../../ui/Grain';
+import { JourneyNav } from '../../ui/JourneyNav';
 import { oldGrainCaption, oldGrainRange, pickOldGrain } from '../../lib/oldGrain';
 import { DueSalt } from './DueSalt';
 import { RowActions } from '../../ui/RowActions';
@@ -51,13 +51,9 @@ export function JarScreen() {
 
   return (
     <div className="screen-body">
-      {/* Tab này mang nhãn "Tôi" (28/11/2026, theo ý Founder): bỏ tiêu đề, góc phải là nút
-          ⋯ vào Thiết lập. */}
-      <div className="dau-toi">
-        <Link to="/toi" className="nut-them" aria-label="Thiết lập">
-          <span aria-hidden="true">⋯</span>
-        </Link>
-      </div>
+      {/* Tab Hành trình (28/11/2026, theo ý Founder): không tiêu đề; thanh điều hướng Hũ, Chỉ
+          số và nút ⋯ vào Thiết lập. */}
+      <JourneyNav here="/hu" />
 
       {/* Dòng thời gian tháng này (29/11/2026, theo bản thiết kế Founder gửi). */}
       {!state.loading && (
@@ -106,7 +102,8 @@ export function JarScreen() {
 
       {!state.loading && hat.length === 0 && (
         <p className="empty">
-          Hũ còn trống. Gõ một dòng về hôm nay ở Nhật ký, vui hay nặng đều được, là có hạt đầu tiên.
+          Hũ còn trống. Gõ một dòng về hôm nay ở tab Hôm nay, vui hay nặng đều được, là có hạt đầu
+          tiên.
         </p>
       )}
 

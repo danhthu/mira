@@ -411,7 +411,7 @@ export function buildKpis(x: KpiInput): KpiGroup[] {
             id: 'ngay-co-ghi',
             name: 'Ngày có tự ghi',
             detail: `${x.loggedDays} / 28 ngày gần nhất · mốc ${RULE.loggedDays} ngày (cách ngày)`,
-            source: 'Nhật ký · Ngày · giờ, tiền hoặc hạt bạn tự ghi',
+            source: 'Hôm nay · Ngày · giờ, tiền hoặc hạt bạn tự ghi',
             to: '/',
             pct: higherBetter(x.loggedDays, RULE.loggedDays),
             targetFrom: 'rule',

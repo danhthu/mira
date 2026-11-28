@@ -171,7 +171,7 @@ export function MoneyScreen() {
 
       {!state.loading && khoan.length === 0 && (
         <p className="empty">
-          Tháng này chưa ghi khoản nào. Bấm dấu <b>+</b> ở góc dưới, hoặc gõ thẳng bên Nhật ký — "ăn
+          Tháng này chưa ghi khoản nào. Bấm dấu <b>+</b> ở góc dưới, hoặc gõ thẳng ở tab Hôm nay — "ăn
           trưa 60k".
         </p>
       )}

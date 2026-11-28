@@ -70,7 +70,7 @@ export function ReminderSettings() {
       <div className="label">NHẮC GHI</div>
 
       <p className="sm" style={{ marginTop: 8, lineHeight: 1.5 }}>
-        Lời nhắc hiện <b>trong khung Nhật ký</b> khi bạn mở Mira, và thành thông báo trên điện thoại
+        Lời nhắc hiện <b>trong tab Hôm nay</b> khi bạn mở Mira, và thành thông báo trên điện thoại
         nếu bạn bật bên dưới. Ghi được một mục trong ngày thì hôm đó Mira thôi nhắc.
       </p>
 

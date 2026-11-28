@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { JourneyNav } from '../../ui/JourneyNav';
 import type { PersonalTargets } from '@mira/contract';
 import { store } from '../../lib/store';
 import { useAsync } from '../../lib/useAsync';
@@ -146,6 +147,7 @@ export function KpiScreen() {
 
   return (
     <div className="screen-body">
+      <JourneyNav here="/chi-so" />
       <div className="row">
         <div className="title">Chỉ số</div>
         <div className="sm">

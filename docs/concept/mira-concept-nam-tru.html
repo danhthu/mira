@@ -69,6 +69,17 @@ h1 { font-size: 26px; line-height: 1.25; }
 .o3 div { flex: 1; }
 .o3 b { display: block; font-size: 16px; }
 .o3 span { font-size: 11px; color: var(--dim); }
+.khoi { margin-top: 40px; background: #fff; border-radius: 16px; padding: 18px 20px; overflow-x: auto; }
+.khoi h2 { font-size: 17px; margin-bottom: 4px; }
+.khoi p { color: var(--dim); font-size: 14px; margin-bottom: 10px; max-width: 760px; }
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 13.5px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-top: 1px solid var(--line); }
+th { font-size: 11px; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); border-top: 0; }
+td b { white-space: nowrap; }
+.co { color: var(--family-ink); font-weight: 700; white-space: nowrap; }
+.moi-chu { color: var(--brand-ink); font-weight: 700; white-space: nowrap; }
+.nguyen-tac { margin-top: 20px; border-left: 4px solid var(--brand); background: var(--brand-soft); border-radius: 0 12px 12px 0; padding: 12px 16px; max-width: 760px; }
+.nguyen-tac b { color: var(--brand-ink); }
 .chu-thich { margin-top: 40px; background: #fff; border-radius: 16px; padding: 18px 20px; }
 .chu-thich h2 { font-size: 16px; margin-bottom: 6px; }
 .chu-thich li { margin: 4px 0 0 18px; color: var(--dim); font-size: 14px; }
@@ -77,7 +88,8 @@ h1 { font-size: 26px; line-height: 1.25; }
 <body>
 <div class="wrap">
   <h1>Mira: concept cho bốn việc nối năm trụ</h1>
-  <p class="lead">Bản phác cho việc 2, 3, 4, 5 trong báo cáo audit (<code>docs/13-audit-he-dieu-hanh-doi-song.md</code>). Số liệu lấy từ tài khoản demo. Khối có viền đứt màu chàm là phần MỚI; phần còn lại app đã có. Chưa có dòng mã nào được viết theo bản này.</p>
+  <p class="lead">Bản phác cho việc 2, 3, 4, 5 trong báo cáo audit (<code>docs/13-audit-he-dieu-hanh-doi-song.md</code>). Số liệu lấy từ tài khoản demo. Khối có viền đứt màu chàm là phần MỚI; phần còn lại app đã có. Chưa có dòng mã nào được viết theo bản này, trừ hai nhãn tab và thanh điều hướng Hũ | Chỉ số (đã lên bản live 28/11).</p>
+  <div class="nguyen-tac"><b>Nguyên tắc kế thừa toàn bộ</b> (Founder chốt 28/11/2026): không màn nào, không khái niệm nào, không dữ liệu nào đang có bị bỏ hay viết lại. Bốn nhóm giờ giữ nguyên. Nếp và thói quen giữ là hai thứ. Mọi thay đổi là <b>thêm</b>: thêm trường, thêm mối nối, thêm đường đi. Bảng "Kế thừa" bên dưới ghi từng màn giữ gì, thêm gì.</div>
 
   <div class="grid">
 
@@ -184,7 +196,8 @@ h1 { font-size: 26px; line-height: 1.25; }
         <div class="tabs"><span><b>Hôm nay</b></span><span>Thời gian</span><span>Tài chính</span><span>Mục tiêu</span><span>Hành trình</span></div>
       </div>
       <ul>
-        <li>Thói quen có một danh mục giờ. Ghi giờ vào danh mục đó là thói quen được đánh dấu.</li>
+        <li>Thói quen được chọn thêm một danh mục giờ (không bắt buộc). Ghi giờ vào danh mục đó là thói quen được đánh dấu.</li>
+        <li>Nếp giữ nguyên như hiện nay. Nếp tự sinh giờ; nếu giờ đó rơi vào danh mục của một thói quen thì thói quen cũng được đánh dấu.</li>
         <li>Thói quen thuộc mục tiêu nào thì giờ đó tính cho mục tiêu ấy.</li>
         <li>Gắn hạt với mục tiêu là lời mời, hỏi một lần, bỏ qua được. Chỉ hỏi khi câu trùng chữ với một thói quen hay mục tiêu.</li>
       </ul>
@@ -263,15 +276,92 @@ h1 { font-size: 26px; line-height: 1.25; }
         <li>Các tuần đã nhìn lại lưu ở tab Hành trình, cạnh Hũ và Chỉ số.</li>
       </ul>
     </section>
+
+    <!-- ───────────── Tab Hành trình -->
+    <section class="item">
+      <span class="viec">Tab Hành trình</span>
+      <h2>Một chỗ để nhìn lại</h2>
+      <p class="mo">Thanh điều hướng Hũ | Chỉ số đã có trên bản live. Concept thêm mục thứ ba là Nhìn lại, và nối các thẻ sang trụ khác.</p>
+      <div class="phone">
+        <div class="body">
+          <div class="row">
+            <div class="card" style="flex:1;padding:3px;display:flex;border-radius:12px">
+              <span style="flex:1;text-align:center;padding:7px 0;border-radius:10px;background:var(--brand);color:#fff;font-weight:700">Hũ</span>
+              <span class="moi" style="flex:1;text-align:center;padding:7px 0;color:var(--dim)">Nhìn lại</span>
+              <span style="flex:1;text-align:center;padding:7px 0;color:var(--dim)">Chỉ số</span>
+            </div>
+            <span class="card" style="padding:6px 12px;border-radius:50%">⋯</span>
+          </div>
+          <div class="card">
+            <b>Dòng thời gian · Tháng 11</b>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><span class="g s" style="width:16px;height:16px"></span><span class="g m" style="width:16px;height:16px"></span><span class="g k" style="width:16px;height:16px"></span><span class="g k" style="width:16px;height:16px"></span><span class="g m" style="width:16px;height:16px"></span><span class="g k" style="width:16px;height:16px"></span><span class="g m" style="width:16px;height:16px"></span><span class="g k" style="width:16px;height:16px"></span><span class="g s" style="width:16px;height:16px"></span><span class="g k" style="width:16px;height:16px"></span><span class="g k" style="width:16px;height:16px"></span></div>
+          </div>
+          <div class="card moi">
+            <div class="row"><span class="lbl">Hũ theo mảng đời</span><span class="ghi">mới</span></div>
+            <div class="li"><div style="flex:1"><b>Gia đình</b></div><span><span class="g k"></span> <span class="g k"></span> <span class="g k"></span> <span class="g k"></span> <span class="g m"></span></span></div>
+            <div class="li"><div style="flex:1"><b>Sự nghiệp</b></div><span><span class="g k"></span> <span class="g k"></span> <span class="g m"></span> <span class="g m"></span></span></div>
+            <div class="li"><div style="flex:1"><b>Sức khoẻ</b></div><span><span class="g k"></span> <span class="g m"></span></span></div>
+          </div>
+          <div class="card">
+            <div class="row" style="justify-content:flex-start"><span class="g s"></span><span class="sm">Chủ nhật, 22/11</span></div>
+            <div style="margin-top:4px">Hy vọng năm sau đưa bố mẹ đi Nhật ngắm lá đỏ.</div>
+            <div class="sm moi" style="margin-top:6px;padding:2px 4px"><b style="color:var(--brand-ink)">Vun thành mục tiêu ›</b></div>
+          </div>
+          <div class="card">
+            <div class="row" style="justify-content:flex-start"><span class="g k"></span><span class="sm">Thứ 5, 19/11</span></div>
+            <div style="margin-top:4px">Đọc xong cuốn sách thứ mười của năm.</div>
+            <div class="sm moi" style="margin-top:6px;padding:2px 4px"><span class="chip c-brand">Đọc 30 phút mỗi tối ›</span></div>
+          </div>
+        </div>
+        <div class="tabs"><span>Hôm nay</span><span>Thời gian</span><span>Tài chính</span><span>Mục tiêu</span><span><b>Hành trình</b></span></div>
+      </div>
+      <ul>
+        <li>Mọi thứ của màn Hũ hiện nay giữ nguyên: dòng thời gian, một năm qua, danh sách, hỏi lại muối sau 42 ngày.</li>
+        <li>"Hũ theo mảng đời" chỉ đếm hạt đã gắn mục tiêu. Hạt không gắn thì không xuất hiện ở đây, vẫn nằm trong hũ.</li>
+        <li>Trang "Hành trình của tôi" bên tab Mục tiêu trùng tên với tab này. Đề xuất đổi tên trang đó thành "Con đường mục tiêu"; chưa đổi.</li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="khoi">
+    <h2>Bản đồ liên kết giữa năm trụ</h2>
+    <p>Mười mối nối. Bốn mối đã có trong app. Sáu mối mới đều là thêm cột cho phép trống; không sửa cột nào đang dùng. Mối nào cũng tự điền hoặc hỏi một lần, không bắt người dùng gắn tay.</p>
+    <table>
+      <tr><th>#</th><th>Từ → Tới</th><th>Câu nó trả lời</th><th>Trạng thái</th><th>Dữ liệu thêm</th><th>Hiện ở đâu</th></tr>
+      <tr><td>1</td><td><b>Thói quen → Mục tiêu</b></td><td>Việc này phục vụ điều gì?</td><td class="co">Đã có</td><td>—</td><td>Mục tiêu, tab con Thói quen</td></tr>
+      <tr><td>2</td><td><b>Mục tiêu → Giờ dự định</b></td><td>Mục tiêu cần mấy giờ mỗi tuần, lấy từ đâu?</td><td class="co">Đã có</td><td>—</td><td>Thẻ Giành lại</td></tr>
+      <tr><td>3</td><td><b>Ghi → Cảnh báo</b></td><td>Khoản vừa ghi có làm vượt ngân sách không?</td><td class="co">Đã có</td><td>—</td><td>Ngay sau khi ghi</td></tr>
+      <tr><td>4</td><td><b>Mọi trụ → Chỉ số</b></td><td>Tôi đạt mấy chỉ số?</td><td class="co">Đã có</td><td>—</td><td>Hành trình › Chỉ số</td></tr>
+      <tr><td>5</td><td><b>Mục tiêu → Tài chính</b></td><td>Còn bao lâu tới đích tiền?</td><td class="moi-chu">Mới</td><td>Mục tiêu: chỉ số tài chính, đích</td><td>Chi tiết mục tiêu; thẻ ở Tài chính</td></tr>
+      <tr><td>6</td><td><b>Thói quen ↔ Giờ</b></td><td>Ghi giờ rồi có phải đánh dấu lần nữa không?</td><td class="moi-chu">Mới</td><td>Thói quen: danh mục giờ</td><td>Thẻ trả lời ở Hôm nay</td></tr>
+      <tr><td>7</td><td><b>Giờ → Mục tiêu</b></td><td>Tuần này thực tế so với dự định?</td><td class="moi-chu">Mới</td><td>Không thêm cột: suy từ mối 6 và mối 1</td><td>Chi tiết mục tiêu; Nhìn lại tuần</td></tr>
+      <tr><td>8</td><td><b>Hạt giống → Mục tiêu</b></td><td>Điều tôi ước đã thành việc tôi làm chưa?</td><td class="moi-chu">Mới</td><td>Mục tiêu: hạt gốc</td><td>Thẻ hạt giống; "vì sao" của mục tiêu</td></tr>
+      <tr><td>9</td><td><b>Kẹo, muối → Mục tiêu</b></td><td>Trên đường tới mục tiêu này tôi đã trải qua gì?</td><td class="moi-chu">Mới</td><td>Hạt: mục tiêu (trống được)</td><td>Chi tiết mục tiêu; Hũ theo mảng đời</td></tr>
+      <tr><td>10</td><td><b>Nhìn lại → Mục tiêu, thói quen</b></td><td>Tuần tới giữ hay đổi?</td><td class="moi-chu">Mới</td><td>Bảng mới: tuần đã nhìn lại</td><td>Hành trình › Nhìn lại</td></tr>
+    </table>
+    <p style="margin-top:12px">Mối tôi đề xuất <b>không</b> làm: gắn từng khoản chi vào mục tiêu; gắn từng hạt vào từng mục giờ; đổi bốn nhóm giờ thành sáu mảng đời. Câu "giờ của tôi chia theo mảng đời thế nào" trả lời được qua mối 6 và 7 mà không cần đụng bốn nhóm.</p>
+  </div>
+
+  <div class="khoi">
+    <h2>Kế thừa: từng màn giữ gì, thêm gì</h2>
+    <table>
+      <tr><th>Màn</th><th>Giữ nguyên</th><th>Thêm</th></tr>
+      <tr><td><b>Hôm nay</b></td><td>Thẻ Cuộc sống, ba ô số, chip mẫu, khung gõ, lời nhắc, 8 câu làm quen</td><td>Dòng "Đang hướng tới"; khối việc hôm nay; thẻ trả lời có thêm thói quen và mục tiêu</td></tr>
+      <tr><td><b>Thời gian</b></td><td>Bốn nhóm giờ, vòng tròn, dải Lãng phí, Từng tuần, nếp, danh mục</td><td>Không thêm gì trên màn. Danh mục giờ được một thói quen trỏ tới</td></tr>
+      <tr><td><b>Tài chính</b></td><td>Điểm sức khoẻ, Dòng tiền, ngân sách, Từng tháng, Tổng quan</td><td>Một thẻ nhỏ "Mục tiêu tài chính" dẫn sang mục tiêu, khi có</td></tr>
+      <tr><td><b>Mục tiêu</b></td><td>Lưới sáu mảng, ba tầng, tab con Thói quen, thẻ Giành lại, trang bốn chặng</td><td>Trang chi tiết mục tiêu: vì sao, đích, đang ở đâu, nguồn lực, hạt đã gắn</td></tr>
+      <tr><td><b>Hành trình</b></td><td>Hũ (dòng thời gian, một năm qua, danh sách, hỏi lại muối), Chỉ số, Thiết lập</td><td>Mục Nhìn lại; Hũ theo mảng đời; nút vun hạt giống</td></tr>
+    </table>
   </div>
 
   <div class="chu-thich">
-    <h2>Giả định tôi tự đặt trong bản này</h2>
+    <h2>Đã chốt và còn mở</h2>
     <ul>
-      <li>Tab đầu tên "Hôm nay", tab cuối tên "Hành trình". Đây là đề xuất trong báo cáo, Founder chưa chốt.</li>
-      <li>Thói quen và nếp đã gộp làm một (thói quen có danh mục giờ). Cũng chưa chốt.</li>
-      <li>Con số "12 / 100 người dùng", "cần khoảng 80tr", "Mua căn nhà nhỏ ở Quy Nhơn" là ví dụ minh hoạ, không có trong dữ liệu demo.</li>
-      <li>Ngưỡng: "đứng yên" là ba tuần liền dưới nửa dự định; "còn bao lâu" cần ba tháng mức dư. Hai ngưỡng này đặt tay, chưa kiểm.</li>
+      <li><b>Đã chốt:</b> tab đầu là "Hôm nay", tab cuối là "Hành trình" có thanh điều hướng; kế thừa toàn bộ.</li>
+      <li><b>Hệ quả của kế thừa:</b> thói quen và nếp không gộp; bốn nhóm giờ không đổi. Bản concept trước giả định gộp, nay đã sửa.</li>
+      <li><b>Số minh hoạ, không có trong dữ liệu demo:</b> "12 / 100 người dùng", "cần khoảng 80tr", "Mua căn nhà nhỏ ở Quy Nhơn", các hạt xếp theo mảng đời.</li>
+      <li><b>Ngưỡng đặt tay, chưa kiểm:</b> "đứng yên" là ba tuần liền dưới nửa dự định; "còn bao lâu" cần ba tháng mức dư.</li>
+      <li><b>Còn mở:</b> đổi tên trang "Hành trình của tôi" bên tab Mục tiêu; mục tiêu nào được ghim lên dòng "Đang hướng tới".</li>
     </ul>
   </div>
 </div>

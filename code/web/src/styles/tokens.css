@@ -3385,10 +3385,16 @@ button.ht-o {
   line-height: 1.45;
 }
 
-/* ─────────────── Đầu tab Tôi: chỉ một nút ⋯ vào Thiết lập (28/11/2026) */
-.dau-toi {
+/* ─────────────── Đầu tab Hành trình: Hũ | Chỉ số, và nút ⋯ vào Thiết lập (28/11/2026) */
+.ht-nav {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+}
+
+.ht-nav .seg {
+  flex: 1;
+  margin-top: 0;
 }
 
 .nut-them {

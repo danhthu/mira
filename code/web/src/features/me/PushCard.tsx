@@ -10,7 +10,7 @@ import { pushState, turnOff, turnOn, type PushState } from '../../lib/push';
  */
 const CHU: Record<PushState, string> = {
   unsupported:
-    'Trình duyệt này không nhận được thông báo đẩy. Lời nhắc vẫn hiện trong khung Nhật ký.',
+    'Trình duyệt này không nhận được thông báo đẩy. Lời nhắc vẫn hiện trong tab Hôm nay.',
   'ios-install':
     'Trên iPhone, cài Mira lên màn hình chính trước (thẻ Cài Mira bên dưới), rồi mở Mira từ biểu tượng đó để bật thông báo.',
   'server-off': 'Máy chủ chưa bật thông báo đẩy.',
