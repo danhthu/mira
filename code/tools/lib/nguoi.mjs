@@ -112,6 +112,7 @@ const dangDienRa = (events, d) => events.filter((e) => d >= e.batDau && d < e.ba
 export function songSauThang({ seed, job, stage, city, dungApp, tuyChon = {} }) {
   const giamMaSat = tuyChon.giamMaSat ?? 0;
   const nhacTuan = tuyChon.nhacTuan ?? false;
+  const ghiMoi = tuyChon.ghiMoi ?? 0;
   /**
    * `nhatKy` = người vốn đã có thói quen ghi chép hằng ngày (nhật ký, bullet journal,
    * sổ tay). Họ khác dân số chung ở bốn chỗ, và cả bốn đều là hệ quả của cùng một điều:
@@ -127,6 +128,8 @@ export function songSauThang({ seed, job, stage, city, dungApp, tuyChon = {} }) 
   // Dòng ngẫu nhiên riêng cho hũ khoảnh khắc: thêm vào sau nên phải tách ra, nếu không
   // chuỗi chính lệch đi và mọi con số đã báo cáo trước đó không so lại được.
   const rHu = rng(seed ^ 0x5bf03635);
+  // Dòng riêng cho tiền lãng phí (thêm 27/11/2026), cùng lý do tách như rHu.
+  const rTien = rng(seed ^ 0x2c1b3c6d);
   const t = traits(r);
   if (nhatKy) {
     t.toMo = 0.55 + t.toMo * 0.45;
@@ -160,8 +163,10 @@ export function songSauThang({ seed, job, stage, city, dungApp, tuyChon = {} }) 
   const coMucTieu = dungApp && rollMucTieu < pMucTieu;
 
   const moments = [];
+  /** Từng ngày, cho script nào cần dựng lại hàng ghi như app thấy (persona-tuan.mjs). */
+  const ngay = [];
   const tuan = [];
-  let w = { waste: 0, family: 0, golden: 0, work: 0, personal: 0, ghi: 0 };
+  let w = { waste: 0, family: 0, golden: 0, work: 0, personal: 0, ghi: 0, tien: 0 };
   const thang = [];
   let m = { thu: 0, ngay: 0 };
 
@@ -219,7 +224,10 @@ export function songSauThang({ seed, job, stage, city, dungApp, tuyChon = {} }) 
           // Nhắc chỉ có tác dụng khi người ta đã trượt vài ngày, và chỉ nhẹ.
           (nhacTuan && ngayKhongGhi >= 4 ? 1.35 : 1),
       );
-      ghiHomNay = r() < pGhi;
+      // ghiMoi: ép nhịp ghi (1 = mỗi ngày, 2 = cách ngày) để dựng persona. Vẫn rút r() như
+      // cũ để chuỗi ngẫu nhiên — và mọi số đã báo cáo — không lệch.
+      const roll = r();
+      ghiHomNay = ghiMoi > 0 ? d % ghiMoi === 0 : roll < pGhi;
       if (ghiHomNay) { soNgayGhi += 1; ngayKhongGhi = 0; } else { ngayKhongGhi += 1; }
       // Bỏ hẳn sau 12 ngày liền không ghi.
       if (ngayKhongGhi >= 12) { dangDung = false; boTuan = Math.floor(d / 7); }
@@ -241,6 +249,16 @@ export function songSauThang({ seed, job, stage, city, dungApp, tuyChon = {} }) 
       moments.push({ ngay: d, tuan: Math.floor(d / 7), muoi: rHu() < pMuoi });
     }
 
+    // Tiền lãng phí mỗi ngày (thêm 27/11/2026). TOÀN BỘ HỆ SỐ Ở ĐÂY DO NGƯỜI VIẾT ĐẶT TAY,
+    // không có nguồn: nền ~4% thu nhập, bốc đồng và căng thẳng đẩy lên như với giờ lãng
+    // phí, thỉnh thoảng một khoản bốc đồng lớn (8% số ngày, gấp 4–10 lần). App tác động
+    // bằng CÙNG hiệu lực với giờ — giả định chưa kiểm, vì N-201/N-202 đo hành vi chung.
+    const vung = rTien() < 0.08 ? 4 + rTien() * 6 : 0.4 + rTien() * 1.2;
+    const tienPhi =
+      Math.round(((thuNen / 30) * 0.04 * (0.6 + t.bocDong * 0.8) * (1 + cangThang * 0.6) *
+        Math.sqrt(nhan('waste')) * vung * (1 - hieuLuc)) / 1000) * 1000;
+    ngay.push({ d, tienPhi, work, waste, family, golden: Math.round(golden), personal: Math.round(personal), ghi: ghiHomNay });
+    w.tien += tienPhi;
     w.work += work; w.waste += waste; w.family += family; w.golden += golden;
     w.personal += personal; w.ghi += ghiHomNay ? 1 : 0;
 
@@ -253,10 +271,10 @@ export function songSauThang({ seed, job, stage, city, dungApp, tuyChon = {} }) 
     if (wd === 6) {
       tuanGhiDu = w.ghi >= 4 ? tuanGhiDu + 1 : 0;
       tuan.push({
-        work: w.work, waste: w.waste, family: w.family, golden: Math.round(w.golden),
+        tien: w.tien, work: w.work, waste: w.waste, family: w.family, golden: Math.round(w.golden),
         personal: Math.round(w.personal), daysLogged: w.ghi, dangDung, hieuLuc, cangThang,
       });
-      w = { waste: 0, family: 0, golden: 0, work: 0, personal: 0, ghi: 0 };
+      w = { waste: 0, family: 0, golden: 0, work: 0, personal: 0, ghi: 0, tien: 0 };
     }
     if (m.ngay === 30) {
       thang.push({ thu: Math.round(m.thu), chi: Math.round(chiNen), traNo });
@@ -266,7 +284,7 @@ export function songSauThang({ seed, job, stage, city, dungApp, tuyChon = {} }) 
 
   return {
     job, stage, city, traits: t, events, dungApp, coMucTieu, nhatKy,
-    boTuan, soNgayGhi, tuan, thang, moments,
+    boTuan, soNgayGhi, tuan, thang, moments, ngay,
     thuNen, chiNen, coNo, traNo, duNo0, thangTangLuong,
     hieuLucCuoi: hieuLuc,
   };

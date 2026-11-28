@@ -253,6 +253,8 @@ export interface MoneyCategory {
   /** Cùng khoá với danh mục thời gian — xem `CATEGORY_ICONS` và `CATEGORY_COLORS`. */
   readonly icon: CategoryIcon | null;
   readonly color: CategoryColor | null;
+  /** Ngân sách tháng, VND. null = chưa đặt. Chỉ danh mục chi tiêu và lãng phí. */
+  readonly monthlyBudget: number | null;
 }
 
 export interface MoneyCategoryCreate {
@@ -328,7 +330,12 @@ export type Intent =
        */
       readonly bucketGuessed: boolean;
     }
-  | { readonly kind: 'grain'; readonly grain: MomentKind; readonly text: string; readonly date: string }
+  | {
+      readonly kind: 'grain';
+      readonly grain: MomentKind;
+      readonly text: string;
+      readonly date: string;
+    }
   | {
       readonly kind: 'money';
       readonly cell: MoneyCell;
@@ -387,7 +394,8 @@ export type Intent =
  * `khongRo` là khi biết chắc đây LÀ câu hỏi nhưng không rõ hỏi gì — vẫn tốt hơn "Mira
  * chưa hiểu", vì nó trả lời đúng cái người ta cần biết: Mira làm được gì.
  */
-export type QuestionTopic = 'howToLog' | 'whereIsIt' | 'today' | 'thisWeek' | 'money' | 'jar' | 'unclear';
+export type QuestionTopic =
+  'howToLog' | 'whereIsIt' | 'today' | 'thisWeek' | 'money' | 'jar' | 'unclear';
 
 /**
  * Năm ô **dòng chảy**: tổng của nhiều lần trong tháng, nên tách được thành từng khoản.
@@ -399,6 +407,12 @@ export const MONEY_FLOW_CELLS = [
   'investment',
   'wastedMoney',
   'debtPayment',
+  // 29/11/2026: vay ngắn hạn để bù tháng thiếu, và trả lại khoản ấy. Vay là tiền VÀO
+  // nhưng không phải thu nhập: nó đứng ở thanh Nguồn tiền, phần sọc. Trả vay là tiền ra,
+  // tách khỏi "Trả nợ" (khoản trả góp đều đặn) để thấy rõ tháng nào đang trả cho tháng
+  // trước.
+  'shortTermLoan',
+  'loanRepayment',
 ] as const;
 
 export type MoneyFlowCell = (typeof MONEY_FLOW_CELLS)[number];
@@ -410,7 +424,18 @@ export type MoneyFlowCell = (typeof MONEY_FLOW_CELLS)[number];
  * rồi cộng là nhân đôi tài sản của người ta mỗi lần họ khai lại. Nên hai ô này VẪN gõ
  * tay một con số, và đó là chỗ duy nhất màn Tài chính còn ô nhập trực tiếp.
  */
-export const MONEY_LEVEL_CELLS = ['debtBalance', 'netWorth'] as const;
+export const MONEY_LEVEL_CELLS = [
+  'debtBalance',
+  'netWorth',
+  // 29/11/2026: cơ cấu tài sản và nợ, cho trang Tổng quan tài chính. Khi có đủ cơ cấu
+  // thì tài sản ròng và dư nợ SUY RA từ đây (máy chủ, `effectiveLevels`), hai ô cũ chỉ
+  // còn là số dự phòng cho người chưa khai chi tiết.
+  'realEstate',
+  'financialAssets',
+  'cashSavings',
+  'longTermDebt',
+  'shortTermDebt',
+] as const;
 
 export type MoneyLevelCell = (typeof MONEY_LEVEL_CELLS)[number];
 
@@ -430,6 +455,13 @@ export const MONEY_CELL_LABEL_VI: Record<MoneyCell, string> = {
   debtPayment: 'Trả nợ mỗi tháng',
   debtBalance: 'Dư nợ',
   netWorth: 'Tài sản ròng',
+  shortTermLoan: 'Vay ngắn hạn',
+  loanRepayment: 'Trả vay ngắn hạn',
+  realEstate: 'Bất động sản',
+  financialAssets: 'Đầu tư tài chính',
+  cashSavings: 'Tiền mặt, tiết kiệm',
+  longTermDebt: 'Nợ dài hạn',
+  shortTermDebt: 'Nợ ngắn hạn',
 };
 
 export interface TimeEntry {
@@ -462,8 +494,33 @@ export type TimeEntryUpdate = Partial<TimeEntryCreate>;
 
 // ─────────────────────────────────────────────────────────── khoảnh khắc (hũ)
 
-/** Viên kẹo là ngày vui, hạt muối là ngày nặng. Không có mức độ, không có thang điểm. */
-export type MomentKind = 'candy' | 'salt';
+/**
+ * Viên kẹo là ngày vui, hạt muối là ngày nặng. Không có mức độ, không có thang điểm.
+ * Hạt giống (29/11/2026) là một mong ước gieo cho tương lai: không vui không nặng, nên
+ * không tính vào phần ngọt của hũ.
+ */
+export type MomentKind = 'candy' | 'salt' | 'seed';
+
+/**
+ * Loại con của một hạt (29/11/2026). Không bắt buộc; null = chưa chọn.
+ *   kẹo : joy (một niềm vui), moment (một khoảnh khắc)
+ *   muối: challenge (một thử thách), sadness (một nỗi buồn)
+ *   giống: không có loại con.
+ */
+export type MomentTag = 'joy' | 'moment' | 'challenge' | 'sadness';
+
+export const MOMENT_TAGS: Record<MomentKind, readonly MomentTag[]> = {
+  candy: ['joy', 'moment'],
+  salt: ['challenge', 'sadness'],
+  seed: [],
+};
+
+export const MOMENT_TAG_LABEL_VI: Record<MomentTag, string> = {
+  joy: 'Một niềm vui',
+  moment: 'Một khoảnh khắc',
+  challenge: 'Một thử thách',
+  sadness: 'Một nỗi buồn',
+};
 
 /** Số ngày trước khi Mira hỏi lại một hạt muối. Hỏi đúng một lần, rồi thôi. */
 export const SALT_REVISIT_DAYS = 42;
@@ -475,6 +532,7 @@ export interface Moment {
   /** YYYY-MM-DD. Hũ đóng theo tháng, nên ngày là thứ duy nhất cần để xếp hạt. */
   readonly date: string;
   readonly kind: MomentKind;
+  readonly tag: MomentTag | null;
   /** Có thể rỗng: bấm kẹo hay muối mà không viết gì vẫn là một hạt. */
   readonly text: string | null;
   /** Chỉ hạt muối mới có. YYYY-MM-DD, bằng date + SALT_REVISIT_DAYS. */
@@ -485,6 +543,7 @@ export interface Moment {
 export interface MomentCreate {
   readonly date: string;
   readonly kind: MomentKind;
+  readonly tag?: MomentTag | null;
   readonly text?: string | null;
 }
 
@@ -499,6 +558,8 @@ export interface MomentCreate {
 export interface MomentUpdate {
   readonly text?: string | null;
   readonly kind?: MomentKind;
+  /** null = bỏ loại con. Đổi loại hạt mà loại con không hợp thì máy chủ tự bỏ. */
+  readonly tag?: MomentTag | null;
 }
 
 // ─────────────────────────────────────────────────────────── tài chính
@@ -529,6 +590,15 @@ export interface MoneyMonth {
   readonly debtPayment: number | null;
   readonly debtBalance: number | null;
   readonly netWorth: number | null;
+  /** Vay ngắn hạn trong tháng: tiền vào, nhưng không phải thu nhập. */
+  readonly shortTermLoan: number | null;
+  /** Trả lại khoản vay ngắn hạn, kể cả lãi. */
+  readonly loanRepayment: number | null;
+  readonly realEstate: number | null;
+  readonly financialAssets: number | null;
+  readonly cashSavings: number | null;
+  readonly longTermDebt: number | null;
+  readonly shortTermDebt: number | null;
   /**
    * Lần cuối tháng này được ghi, dạng ISO. null khi tháng chưa có bản ghi nào.
    *
@@ -561,9 +631,44 @@ export interface MoneyDerived {
   readonly thinExpense: boolean;
 }
 
+// ─────────────────────────────────────────────────────────── mục tiêu cá nhân (màn Chỉ số)
+
+/** Ba con số người dùng tự đặt. null = chưa đặt; Mira chỉ gợi ý, không tự ghi. */
+export interface PersonalTargets {
+  /** VND mỗi tuần. */
+  readonly wasteMoneyWeekly: number | null;
+  /** Phút mỗi ngày có ghi. */
+  readonly wasteMinutesDaily: number | null;
+  /** Phút mỗi tuần. */
+  readonly goldenMinutesWeekly: number | null;
+}
+
 // ─────────────────────────────────────────────────────────── mục tiêu
 
 export type GoalTier = 'long' | 'quarter' | 'rhythm';
+
+/**
+ * Mảng đời mà mục tiêu thuộc về (29/11/2026). Sáu mảng, đủ phủ mà không bắt người ta
+ * phân vân. null = chưa chọn: giao diện đoán theo chữ trong tên.
+ */
+export const GOAL_AREAS = [
+  'career',
+  'finance',
+  'health',
+  'family',
+  'experience',
+  'growth',
+] as const;
+export type GoalArea = (typeof GOAL_AREAS)[number];
+
+export const GOAL_AREA_LABEL_VI: Record<GoalArea, string> = {
+  career: 'Sự nghiệp',
+  finance: 'Tự do tài chính',
+  health: 'Sức khoẻ',
+  family: 'Gia đình',
+  experience: 'Trải nghiệm',
+  growth: 'Phát triển bản thân',
+};
 
 /** Trần số mục tiêu đang chạy cho từng tầng. Vượt trần thì phải bỏ bớt, không mua thêm. */
 export const GOAL_TIER_CAP: Record<GoalTier, number> = { long: 3, quarter: 2, rhythm: 5 };
@@ -576,6 +681,7 @@ export interface Goal {
   readonly tier: GoalTier;
   /** Diễn đạt bằng thứ muốn thêm, không bằng thứ muốn bớt. */
   readonly title: string;
+  readonly area: GoalArea | null;
   readonly weeklyMinutes: number;
   /** Luật khai nguồn: giờ mới lấy từ nhóm nào. V1 luôn là 'waste'. */
   readonly sourceBucket: TimeBucket;
@@ -590,6 +696,7 @@ export interface Goal {
 export interface GoalCreate {
   readonly tier: GoalTier;
   readonly title: string;
+  readonly area?: GoalArea | null;
   readonly weeklyMinutes: number;
   readonly sourceBucket?: TimeBucket;
 }
@@ -603,6 +710,8 @@ export interface GoalCreate {
  */
 export interface GoalUpdate {
   readonly title?: string;
+  /** Đổi mảng không đụng tới trần của tầng, nên sửa được. null = bỏ chọn. */
+  readonly area?: GoalArea | null;
   readonly weeklyMinutes?: number;
 }
 
@@ -631,6 +740,8 @@ export interface Habit {
   readonly title: string;
   /** Số lần mong muốn mỗi tuần, 1–7. */
   readonly targetPerWeek: number;
+  /** Mục tiêu thói quen này phục vụ. null = không gắn. */
+  readonly goalId: string | null;
   readonly startedOn: string;
   readonly endedOn: string | null;
 }
@@ -638,6 +749,7 @@ export interface Habit {
 export interface HabitCreate {
   readonly title: string;
   readonly targetPerWeek: number;
+  readonly goalId?: string | null;
 }
 
 /** Trần số thói quen đang chạy. Cùng dải "nhịp tuần 3–5" của tầng mục tiêu. */

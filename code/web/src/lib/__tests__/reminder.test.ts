@@ -5,7 +5,14 @@
  * việc họ làm sau đó là tắt hẳn — mất luôn cả những lời nhắc đáng giá.
  */
 import { describe, it, expect } from 'vitest';
-import { remindersDue, minutesOfHour, isoWeekday, shiftWeekday, loggedManually, type Reminder } from '../reminder';
+import {
+  remindersDue,
+  minutesOfHour,
+  isoWeekday,
+  shiftWeekday,
+  loggedManually,
+  type Reminder,
+} from '../reminder';
 import type { TimeEntry } from '@mira/contract';
 
 /** 25/11/2026 là thứ 4. 27/11 là thứ 6, 28/11 là thứ 7, 29/11 là chủ nhật. */

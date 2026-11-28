@@ -3,7 +3,7 @@ import type { AnswerRevisitDto, CreateMomentDto, UpdateMomentDto } from '../../s
 import type { MomentRow } from '../../shared/types/rows';
 import type { MomentKind } from '../../shared/types/enums';
 import type { Moment } from '../../entities/Moment';
-import { SALT_REVISIT_DAYS } from '../../shared/constants';
+import { MOMENT_TAGS, SALT_REVISIT_DAYS } from '../../shared/constants';
 import { MOMENT_QUERIES } from '../queries/moment';
 import { toMoment } from '../mappers/moment';
 import { newId } from '../id';
@@ -57,6 +57,7 @@ export class MomentRepository {
       dto.text ?? null,
       revisitAt,
       now,
+      dto.tag ?? null,
     ]);
     if (row === null) {
       throw new Error('Insert into moment returned no row');
@@ -78,6 +79,9 @@ export class MomentRepository {
       return null;
     }
     const kind = dto.kind ?? current.kind;
+    // Loại con đi theo loại hạt: đổi kẹo → muối thì "một niềm vui" không còn hợp, bỏ đi.
+    const tagMuon = dto.tag === undefined ? current.tag : dto.tag;
+    const tag = tagMuon !== null && MOMENT_TAGS[kind].includes(tagMuon) ? tagMuon : null;
     const revisitAt =
       kind === current.kind
         ? current.revisitAt
@@ -92,6 +96,7 @@ export class MomentRepository {
       revisitAt,
       new Date().toISOString(),
       userId,
+      tag,
     ]);
     return row === null ? null : toMoment(row);
   }

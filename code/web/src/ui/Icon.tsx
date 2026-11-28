@@ -296,9 +296,7 @@ const HINH: Record<IconName, JSX.Element> = {
   /** Tiền điện. */
   bolt: <path d="M13.4 2.6 4.8 13.4h6l-1.2 8 8.6-10.8h-6Z" />,
   /** Tiền nước. */
-  droplet: (
-    <path d="M12 2.8c0 0-6.4 6.6-6.4 11.1a6.4 6.4 0 0 0 12.8 0C18.4 9.4 12 2.8 12 2.8Z" />
-  ),
+  droplet: <path d="M12 2.8c0 0-6.4 6.6-6.4 11.1a6.4 6.4 0 0 0 12.8 0C18.4 9.4 12 2.8 12 2.8Z" />,
   wifi: (
     <>
       <path d="M2.8 8.6a13.4 13.4 0 0 1 18.4 0" />
@@ -400,9 +398,10 @@ const HINH: Record<IconName, JSX.Element> = {
   /** Hũ kẹo và muối. */
   jar: (
     <>
-      <path d="M8.3 3.5h7.4v2.2H8.3Z" />
-      <path d="M6.9 8.2a2.4 2.4 0 0 1 2.4-2.5h5.4a2.4 2.4 0 0 1 2.4 2.5v10a2.4 2.4 0 0 1-2.4 2.3H9.3a2.4 2.4 0 0 1-2.4-2.3Z" />
-      <path d="M6.9 12.4h10.2" />
+      {/* Vẽ to ra (28/11/2026): bản cũ hẹp, đứng cạnh bốn icon kia trông bé hẳn. */}
+      <path d="M7 2.2h10a.8.8 0 0 1 .8.8v2.2H6.2V3a.8.8 0 0 1 .8-.8Z" />
+      <path d="M4.4 9.2a4 4 0 0 1 4-4h7.2a4 4 0 0 1 4 4v9.6a3 3 0 0 1-3 3H7.4a3 3 0 0 1-3-3Z" />
+      <path d="M4.4 12.6h15.2" />
     </>
   ),
 };

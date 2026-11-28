@@ -53,6 +53,15 @@ export const env = {
    * Nhiều client ID thì ngăn bằng dấu phẩy (web và app có thể khác nhau).
    */
   googleClientId: process.env['GOOGLE_CLIENT_ID'] ?? '',
+  /**
+   * Khoá VAPID cho thông báo đẩy. Khoá riêng là BÍ MẬT: chỉ nằm trong .env, không in ra.
+   * Thiếu thì máy chủ vẫn chạy, chỉ không đẩy — lời nhắc trong khung chat vẫn còn.
+   */
+  push: {
+    publicKey: process.env['VAPID_PUBLIC_KEY'] ?? '',
+    privateKey: process.env['VAPID_PRIVATE_KEY'] ?? '',
+    subject: process.env['VAPID_SUBJECT'] ?? 'https://mira.joybit.one',
+  },
   /** Có cấu hình CSDL chưa — thiếu thì máy chủ không khởi động được. */
   hasDatabase: (process.env['DB_NAME'] ?? '') !== '' || (process.env['DB_HOST'] ?? '') !== '',
 };

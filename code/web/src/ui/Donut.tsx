@@ -67,6 +67,8 @@ export interface LegendRow {
   readonly label: string;
   readonly value: string;
   readonly valueColor?: string;
+  /** Dòng phụ nhỏ dưới con số, ví dụ số giờ dưới phần trăm. */
+  readonly sub?: string;
   /** Có `to` thì dòng này mở ra màn chi tiết; không có thì nó chỉ là chữ. */
   readonly to?: string;
 }
@@ -96,8 +98,28 @@ export function Legend({ rows }: { readonly rows: readonly LegendRow[] }) {
               }}
             />
             {row.label}
-            <span style={{ marginLeft: 'auto', fontWeight: 600, color: row.valueColor }}>
+            <span
+              style={{
+                marginLeft: 'auto',
+                fontWeight: 600,
+                color: row.valueColor,
+                textAlign: 'right',
+                lineHeight: 1.2,
+              }}
+            >
               {row.value}
+              {row.sub !== undefined && (
+                <span
+                  style={{
+                    display: 'block',
+                    fontSize: 11.5,
+                    fontWeight: 400,
+                    color: 'var(--fg-dim)',
+                  }}
+                >
+                  {row.sub}
+                </span>
+              )}
             </span>
             {row.to !== undefined && (
               <span style={{ color: 'var(--fg-faint)', marginLeft: 4 }}>›</span>
@@ -112,6 +134,7 @@ export function Legend({ rows }: { readonly rows: readonly LegendRow[] }) {
           fontSize: 13.5,
           whiteSpace: 'nowrap',
           color: 'inherit',
+          textDecoration: 'none',
         } as const;
 
         return row.to === undefined ? (

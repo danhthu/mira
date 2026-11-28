@@ -7,6 +7,8 @@ export interface Habit {
   readonly title: string;
   /** Số lần mong muốn mỗi tuần, 1–7. */
   readonly targetPerWeek: number;
+  /** Mục tiêu thói quen này phục vụ. null = không gắn. */
+  readonly goalId: string | null;
   readonly startedOn: string;
   readonly endedOn: string | null;
   readonly createdAt: string;

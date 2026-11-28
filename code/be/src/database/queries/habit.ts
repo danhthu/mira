@@ -44,9 +44,9 @@ export const HABIT_QUERIES = {
 
   insert: `
     INSERT INTO habit (
-      id, user_id, title, target_per_week, started_on, ended_on, created_at, updated_at
+      id, user_id, title, target_per_week, goal_id, started_on, ended_on, created_at, updated_at
     )
-    VALUES ($1, $2, $3, $4, $5, NULL, $6, $6)
+    VALUES ($1, $2, $3, $4, $7, $5, NULL, $6, $6)
     RETURNING *
   `,
 
@@ -54,6 +54,13 @@ export const HABIT_QUERIES = {
     UPDATE habit
     SET title = $2, target_per_week = $3, updated_at = $4
     WHERE id = $1 AND user_id = $5 AND ended_on IS NULL AND deleted_at IS NULL
+    RETURNING *
+  `,
+
+  setGoal: `
+    UPDATE habit
+    SET goal_id = $2, updated_at = $3
+    WHERE id = $1 AND user_id = $4 AND ended_on IS NULL AND deleted_at IS NULL
     RETURNING *
   `,
 

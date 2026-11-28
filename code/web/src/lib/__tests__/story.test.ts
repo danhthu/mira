@@ -15,16 +15,22 @@ import type { Moment, TimeBucket, TimeEntry } from '@mira/contract';
 import { buildStory } from '../story';
 
 let dem = 0;
-const muc = (
-  date: string,
-  minutes: number,
-  bucket: TimeBucket,
-  golden = false,
-): TimeEntry => ({ id: `e${(dem += 1)}`, date, minutes, bucket, golden, note: null, source: 'manual', routineId: null, categoryId: null });
+const muc = (date: string, minutes: number, bucket: TimeBucket, golden = false): TimeEntry => ({
+  id: `e${(dem += 1)}`,
+  date,
+  minutes,
+  bucket,
+  golden,
+  note: null,
+  source: 'manual',
+  routineId: null,
+  categoryId: null,
+});
 
 const hat = (date: string, kind: Moment['kind']): Moment => ({
   id: `m${(dem += 1)}`,
   date,
+  tag: null,
   kind,
   text: null,
   revisitAt: null,
@@ -183,7 +189,9 @@ describe('doCauChuyen', () => {
     expect(ra.tuan).toHaveLength(6);
     expect(ra.tuan.filter((t) => t.tone === 'vui').length).toBeGreaterThanOrEqual(3);
     // Vẫn xếp theo thứ tự thời gian sau khi cắt.
-    expect([...ra.tuan].map((t) => t.so)).toEqual([...ra.tuan].map((t) => t.so).sort((a, b) => a - b));
+    expect([...ra.tuan].map((t) => t.so)).toEqual(
+      [...ra.tuan].map((t) => t.so).sort((a, b) => a - b),
+    );
   });
 
   it('không có gì để đọc thì im, không nổ', () => {

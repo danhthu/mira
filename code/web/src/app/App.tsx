@@ -1,18 +1,23 @@
 import { useEffect, useState } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import type { User } from '@mira/contract';
 import { TabBar } from '../ui/TabBar';
+import { AlertHost } from '../ui/AlertHost';
 import { AuthScreen } from '../features/auth/AuthScreen';
 import { WelcomeScreen } from '../features/auth/WelcomeScreen';
 import { ChatScreen } from '../features/chat/ChatScreen';
-import { HomeScreen } from '../features/home/HomeScreen';
 import { TimeScreen } from '../features/time/TimeScreen';
 import { BucketScreen } from '../features/time/BucketScreen';
 import { JarScreen } from '../features/home/JarScreen';
 import { MoneyScreen } from '../features/money/MoneyScreen';
 import { MoneyCellScreen } from '../features/money/MoneyCellScreen';
 import { GoalScreen } from '../features/goal/GoalScreen';
+import { JourneyScreen } from '../features/goal/JourneyScreen';
 import { MeScreen } from '../features/me/MeScreen';
+import { KpiScreen } from '../features/kpi/KpiScreen';
+import { WeeksScreen } from '../features/time/WeeksScreen';
+import { MonthsScreen } from '../features/money/MonthsScreen';
+import { FinOverviewScreen } from '../features/money/FinOverviewScreen';
 import { hasToken, closeSession } from '../lib/session';
 import { store } from '../lib/store';
 
@@ -84,16 +89,21 @@ export function App() {
     <BrowserRouter>
       <div className="screen">
         <Routes>
-          {/* Màn đầu là chat: đây là chỗ GÕ. Bản cũ (bốn thẻ số rồi ô viết ở đáy)
-              còn ở /tom-tat cho lúc muốn liếc nhanh mọi con số. */}
+          {/* Màn đầu là chat: đây là chỗ GÕ. Màn tóm tắt cũ /tom-tat đã bỏ (28/11/2026, audit):
+              không tab nào dẫn tới, số và chữ đã cũ. Link cũ thì về Nhật ký. */}
           <Route path="/" element={<ChatScreen />} />
-          <Route path="/tom-tat" element={<HomeScreen />} />
+          <Route path="/tom-tat" element={<Navigate to="/" replace />} />
           <Route path="/thoi-gian" element={<TimeScreen />} />
+          <Route path="/thoi-gian/tung-tuan" element={<WeeksScreen />} />
           <Route path="/thoi-gian/:bucket" element={<BucketScreen />} />
           <Route path="/hu" element={<JarScreen />} />
           <Route path="/tai-chinh" element={<MoneyScreen />} />
+          <Route path="/tai-chinh/tung-thang" element={<MonthsScreen />} />
+          <Route path="/tai-chinh/tong-quan" element={<FinOverviewScreen />} />
           <Route path="/tai-chinh/:cell" element={<MoneyCellScreen />} />
           <Route path="/muc-tieu" element={<GoalScreen />} />
+          <Route path="/muc-tieu/hanh-trinh" element={<JourneyScreen />} />
+          <Route path="/chi-so" element={<KpiScreen />} />
           <Route
             path="/toi"
             element={
@@ -101,6 +111,7 @@ export function App() {
             }
           />
         </Routes>
+        <AlertHost />
         <TabBar />
       </div>
     </BrowserRouter>

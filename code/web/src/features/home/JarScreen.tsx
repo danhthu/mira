@@ -1,6 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { Moment, MomentKind } from '@mira/contract';
+import type { Moment, MomentKind, MomentTag } from '@mira/contract';
+import {
+  grainDot,
+  GRAIN_KINDS,
+  GRAIN_LABEL,
+  MOMENT_TAGS,
+  storyTitle,
+  tagLabel,
+} from '../../lib/grain';
 import { store } from '../../lib/store';
 import { useAsync } from '../../lib/useAsync';
 import { addDays, labelDay, today } from '../../lib/date';
@@ -38,17 +46,23 @@ export function JarScreen() {
   // Hai thứ kéo người ta quay lại, tải riêng để một cái hỏng không kéo sập cả hũ.
   const due = useAsync(() => store.momentsDue(day), [day]);
   const hatCu = pickOldGrain(hat.filter((m) => m.date >= cuTu && m.date <= cuDen));
-  const keo = hat.filter((m) => m.kind === 'candy').length;
-  const muoi = hat.length - keo;
+  const giong = hat.filter((m) => m.kind === 'seed').length;
+  const thangNay = day.slice(0, 7);
 
   return (
     <div className="screen-body">
-      <div className="row">
-        <div className="title">Hũ</div>
-        <Link to="/toi" className="sm">
-          Tôi ›
+      {/* Tab này mang nhãn "Tôi" (28/11/2026, theo ý Founder): bỏ tiêu đề, góc phải là nút
+          ⋯ vào Thiết lập. */}
+      <div className="dau-toi">
+        <Link to="/toi" className="nut-them" aria-label="Thiết lập">
+          <span aria-hidden="true">⋯</span>
         </Link>
       </div>
+
+      {/* Dòng thời gian tháng này (29/11/2026, theo bản thiết kế Founder gửi). */}
+      {!state.loading && (
+        <Timeline month={thangNay} hat={hat.filter((m) => m.date.startsWith(thangNay))} />
+      )}
 
       <DueSalt
         due={due.data ?? []}
@@ -65,26 +79,27 @@ export function JarScreen() {
         </div>
       )}
 
+      {/* Không đếm số (28/11/2026, theo ý Founder): nhìn hũ là thấy tương quan kẹo, muối,
+          giống. Chú giải chỉ nói hạt nào là hạt nào. */}
       <div className="card">
-        <div className="row">
-          <div>
-            <div className="big">{hat.length}</div>
-            <div className="sm" style={{ marginTop: 4 }}>
-              hạt trong một năm
-            </div>
-          </div>
-          <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--candy)' }}>{keo} kẹo</div>
-            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--salt)', marginTop: 4 }}>
-              {muoi} muối
-            </div>
-          </div>
+        <b style={{ fontSize: 16 }}>Một năm qua</b>
+        {hat.length > 0 && <Jar kinds={hat.slice(0, 60).map((m) => m.kind)} />}
+        <div className="song__giai">
+          <span>
+            <i style={grainDot('candy')} />
+            kẹo
+          </span>
+          <span>
+            <i style={grainDot('salt')} />
+            muối
+          </span>
+          {giong > 0 && (
+            <span>
+              <i style={grainDot('seed')} />
+              hạt giống
+            </span>
+          )}
         </div>
-        {hat.length > 0 && (
-          <div style={{ marginTop: 14 }}>
-            <Jar kinds={hat.slice(0, 60).map((m) => m.kind)} />
-          </div>
-        )}
       </div>
 
       {state.loading && <p className="empty">Đang mở hũ…</p>}
@@ -135,6 +150,7 @@ function GrainRow({ m, onChanged }: { readonly m: Moment; readonly onChanged: ()
         </div>
         <div className="row-foot" style={{ marginTop: 3 }}>
           <div className="sm" style={{ minWidth: 0 }}>
+            {m.tag !== null ? `${tagLabel(m.tag)} · ` : ''}
             {labelDay(m.date)}
             {khoa ? ` · ${REVISIT_ANSWER_VI[m.revisitAnswer as string] ?? ''}` : ''}
           </div>
@@ -163,21 +179,73 @@ function GrainRow({ m, onChanged }: { readonly m: Moment; readonly onChanged: ()
   );
 }
 
+/**
+ * Dòng thời gian một tháng: mỗi hạt một viên, theo thứ tự ngày, số dưới viên là ngày.
+ * Bên dưới là "Một vài câu chuyện": ba hạt có chữ gần nhất, gọi bằng loại con của nó.
+ */
+function Timeline({ month, hat }: { readonly month: string; readonly hat: readonly Moment[] }) {
+  const xuoi = [...hat].sort((a, b) => a.date.localeCompare(b.date));
+  const chuyen = hat.filter((m) => m.text !== null && m.text.trim() !== '').slice(0, 3);
+  const thang = Number(month.slice(5, 7));
+  return (
+    <section className="card dtg">
+      <div className="dtg__ten">Dòng thời gian · Tháng {thang}</div>
+      {xuoi.length === 0 ? (
+        <p className="empty">Tháng này chưa có hạt nào.</p>
+      ) : (
+        <div className="dtg__hang">
+          {/* Cùng hình với hạt ở mọi chỗ khác, không ghi ngày (28/11/2026, theo ý Founder):
+              nhìn là thấy tương quan, không cần đếm. Ngày nằm trong title. */}
+          {xuoi.map((m) => (
+            <i
+              key={m.id}
+              className="dtg__hat"
+              style={grainDot(m.kind)}
+              title={`${GRAIN_LABEL[m.kind]} · ${Number(m.date.slice(8, 10))}/${thang}`}
+            />
+          ))}
+        </div>
+      )}
+      {chuyen.length > 0 && (
+        <>
+          <div className="dtg__chuyen-ten">Một vài câu chuyện</div>
+          <ul className="dtg__chuyen">
+            {chuyen.map((m) => (
+              <li key={m.id}>
+                <i style={grainDot(m.kind)} aria-hidden="true" />
+                <div>
+                  <b>
+                    {m.date.slice(8, 10)}/{m.date.slice(5, 7)} · {storyTitle(m)}
+                  </b>
+                  <span>{m.text}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
 /** Sửa chữ của một hạt, và đổi nó sang hũ kia. */
 function EditGrain({ m, onDone }: { readonly m: Moment; readonly onDone: () => void }) {
   const [text, setText] = useState(m.text ?? '');
   const [kind, setKind] = useState<MomentKind>(m.kind);
+  const [tag, setTag] = useState<MomentTag | null>(m.tag);
   const [busy, setDangChay] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
 
+  // Loại con phải hợp với loại hạt: đổi kẹo → muối thì "một niềm vui" bỏ đi.
+  const tagHop = tag !== null && MOMENT_TAGS[kind].includes(tag) ? tag : null;
   const newText = text.trim() === '' ? null : text.trim();
-  const changed = newText !== m.text || kind !== m.kind;
+  const changed = newText !== m.text || kind !== m.kind || tagHop !== m.tag;
 
   async function save(): Promise<void> {
     setDangChay(true);
     setLoi(null);
     try {
-      await store.updateMoment(m.id, { text: newText, kind });
+      await store.updateMoment(m.id, { text: newText, kind, tag: tagHop });
       onDone();
     } catch (cause: unknown) {
       setLoi(cause instanceof Error ? cause.message : 'Không lưu được.');
@@ -187,13 +255,29 @@ function EditGrain({ m, onDone }: { readonly m: Moment; readonly onDone: () => v
 
   return (
     <div className="edit">
-      <div className="pills pills--small">
-        {(['candy', 'salt'] as const).map((k) => (
+      <div className="pills pills--wrap">
+        {GRAIN_KINDS.map((k) => (
           <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>
-            {k === 'candy' ? 'Kẹo' : 'Muối'}
+            {GRAIN_LABEL[k]}
           </button>
         ))}
       </div>
+
+      {/* Loại con: chạm lần nữa để bỏ chọn. Hạt giống không có loại con. */}
+      {MOMENT_TAGS[kind].length > 0 && (
+        <div className="pills pills--wrap" style={{ marginTop: 8 }}>
+          {MOMENT_TAGS[kind].map((t) => (
+            <button
+              key={t}
+              type="button"
+              aria-pressed={tagHop === t}
+              onClick={() => setTag(tagHop === t ? null : t)}
+            >
+              {tagLabel(t)}
+            </button>
+          ))}
+        </div>
+      )}
 
       <input
         className="edit__text"
@@ -209,7 +293,9 @@ function EditGrain({ m, onDone }: { readonly m: Moment; readonly onDone: () => v
         <p className="sm" style={{ marginTop: 8, lineHeight: 1.5 }}>
           {kind === 'salt'
             ? 'Thành hạt muối thì Mira sẽ hỏi lại sau 42 ngày kể từ ngày của hạt.'
-            : 'Thành hạt kẹo thì bỏ luôn hẹn hỏi lại.'}
+            : m.kind === 'salt'
+              ? `Thành ${GRAIN_LABEL[kind].toLowerCase()} thì bỏ luôn hẹn hỏi lại.`
+              : `Thành ${GRAIN_LABEL[kind].toLowerCase()}.`}
         </p>
       )}
 

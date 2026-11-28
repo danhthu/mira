@@ -39,9 +39,9 @@ export const MOMENT_QUERIES = {
     INSERT INTO moment (
       id, user_id, date, kind, text,
       revisit_at, revisit_answer,
-      created_at, updated_at
+      created_at, updated_at, tag
     )
-    VALUES ($1, $2, $3, $4, $5, $6, NULL, $7, $7)
+    VALUES ($1, $2, $3, $4, $5, $6, NULL, $7, $7, $8)
     RETURNING *
   `,
 
@@ -50,7 +50,7 @@ export const MOMENT_QUERIES = {
   // người dùng đã nói về quá khứ của chính mình.
   update: `
     UPDATE moment
-    SET text = $2, kind = $3, revisit_at = $4, updated_at = $5
+    SET text = $2, kind = $3, revisit_at = $4, updated_at = $5, tag = $7
     WHERE id = $1 AND user_id = $6 AND revisit_answer IS NULL AND deleted_at IS NULL
     RETURNING *
   `,

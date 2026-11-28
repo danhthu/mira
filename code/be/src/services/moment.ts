@@ -3,22 +3,26 @@ import type { Moment } from '../entities/Moment';
 import type { MomentRepository } from '../database/repositories/MomentRepository';
 import { alreadyAnswered, badRequest, notFound } from '../shared/errors';
 import { assertDate } from './time';
+import { MOMENT_TAGS } from '../shared/constants';
 
 export interface MomentDeps {
   readonly moments: MomentRepository;
 }
 
-const KINDS = ['candy', 'salt'] as const;
+const KINDS = ['candy', 'salt', 'seed'] as const;
 const ANSWERS = ['same', 'lighter', 'gone'] as const;
 
 export async function createMoment(deps: MomentDeps, userId: string, dto: CreateMomentDto): Promise<Moment> {
   assertDate(dto.date, 'date');
   if (!KINDS.includes(dto.kind)) {
-    throw badRequest('kind phải là candy hoặc salt');
+    throw badRequest('kind phải là candy, salt hoặc seed');
+  }
+  if (dto.tag != null && !MOMENT_TAGS[dto.kind].includes(dto.tag)) {
+    throw badRequest(`tag "${dto.tag}" không hợp với hạt ${dto.kind}`);
   }
   // Chữ được phép rỗng: bấm kẹo hay muối mà không viết gì vẫn là một hạt.
   const text = dto.text == null || dto.text.trim() === '' ? null : dto.text.trim();
-  return deps.moments.create(userId, { date: dto.date, kind: dto.kind, text });
+  return deps.moments.create(userId, { date: dto.date, kind: dto.kind, tag: dto.tag ?? null, text });
 }
 
 /**

@@ -22,7 +22,6 @@ import { moneyStyle } from '../../lib/categoryStyle';
  * nhuộm theo màu ô — xem `ui/Icon.tsx` để biết vì sao không còn emoji.
  */
 
-
 /** "2026-11-25" → "25/11". */
 const ngayGon = (d: string): string => {
   const [, m, ng] = d.split('-');
@@ -45,9 +44,11 @@ export function MoneyCatalog({
         return (
           <div className="card" key={o.cell}>
             <div className="row">
-              <div className="label">{MONEY_CELL_LABEL_VI[o.cell]}</div>
-              <Link to={`/tai-chinh/${o.cell}`} className="sm">
-                {vnd(o.total)} ›
+              <div className="label">
+                {MONEY_CELL_LABEL_VI[o.cell]} · <span className="label__so">{vnd(o.total)}</span>
+              </div>
+              <Link to={`/tai-chinh/${o.cell}`} className="xem-het">
+                Xem tất cả <span aria-hidden="true">›</span>
               </Link>
             </div>
 
@@ -61,24 +62,24 @@ export function MoneyCatalog({
                 MONEY_CELL_ICON[o.cell],
               );
               return (
-              <Link
-                to={`/tai-chinh/${o.cell}`}
-                key={`${o.cell}|${r.categoryId ?? ''}`}
-                className="cat-row"
-              >
-                <div className="cat-row__icon" style={{ color: kieu.color }}>
-                  <Icon name={kieu.icon} size={19} />
-                </div>
-                <div className="cat-row__giua">
-                  <div className="cat-row__name">{r.name}</div>
-                  {/* Số lần nói một chuyện khác với tổng: 1,2tr trong 20 lần là ăn trưa,
-                      1,2tr trong 1 lần là một cái gì khác hẳn. */}
-                  <div className="sm">
-                    {r.count} lần · đã nhập {ngayGon(r.lastDate)}
+                <Link
+                  to={`/tai-chinh/${o.cell}`}
+                  key={`${o.cell}|${r.categoryId ?? ''}`}
+                  className="cat-row"
+                >
+                  <div className="cat-row__icon" style={{ color: kieu.color }}>
+                    <Icon name={kieu.icon} size={19} />
                   </div>
-                </div>
-                <b style={{ color: kieu.color }}>{vnd(r.total)}</b>
-              </Link>
+                  <div className="cat-row__giua">
+                    <div className="cat-row__name">{r.name}</div>
+                    {/* Số lần nói một chuyện khác với tổng: 1,2tr trong 20 lần là ăn trưa,
+                      1,2tr trong 1 lần là một cái gì khác hẳn. */}
+                    <div className="sm">
+                      {r.count} lần · đã nhập {ngayGon(r.lastDate)}
+                    </div>
+                  </div>
+                  <b style={{ color: kieu.color }}>{vnd(r.total)}</b>
+                </Link>
               );
             })}
           </div>

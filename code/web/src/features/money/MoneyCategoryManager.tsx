@@ -49,8 +49,7 @@ export function MoneyCategoryManager({
         </div>
       </button>
 
-      {open &&
-        categories.map((d) => <ManagerRow key={d.id} d={d} onChanged={onChanged} />)}
+      {open && categories.map((d) => <ManagerRow key={d.id} d={d} onChanged={onChanged} />)}
     </div>
   );
 }
@@ -126,10 +125,10 @@ function ManagerRow({
               type="button"
               className="edit__save"
               disabled={
-              name.trim() === '' ||
-              busy ||
-              (name.trim() === d.name && icon === d.icon && color === d.color)
-            }
+                name.trim() === '' ||
+                busy ||
+                (name.trim() === d.name && icon === d.icon && color === d.color)
+              }
               onClick={() => void save()}
             >
               Lưu

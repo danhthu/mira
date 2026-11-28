@@ -15,10 +15,13 @@ export type TimeBucket = 'work' | 'family' | 'personal' | 'waste';
 export type TimeEntrySource = 'manual' | 'widget' | 'nep';
 
 /** Viên kẹo là ngày vui, hạt muối là ngày nặng. Không có mức độ ở giữa. */
-export type MomentKind = 'candy' | 'salt';
+export type MomentKind = 'candy' | 'salt' | 'seed';
+export type MomentTag = 'joy' | 'moment' | 'challenge' | 'sadness';
 export type SaltAnswer = 'same' | 'lighter' | 'gone';
 
 export type GoalTier = 'long' | 'quarter' | 'rhythm';
+
+export type GoalArea = 'career' | 'finance' | 'health' | 'family' | 'experience' | 'growth';
 
 export type MediaType = 'photo' | 'audio';
 
@@ -31,4 +34,6 @@ export type MoneyFlowCell =
   | 'monthlyExpense'
   | 'investment'
   | 'wastedMoney'
-  | 'debtPayment';
+  | 'debtPayment'
+  | 'shortTermLoan'
+  | 'loanRepayment';

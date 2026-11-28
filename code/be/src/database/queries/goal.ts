@@ -46,15 +46,15 @@ export const GOAL_QUERIES = {
     INSERT INTO goal (
       id, user_id, tier, title, weekly_minutes, source_bucket,
       started_on, expires_on, ended_on, handed_over_to,
-      created_at, updated_at
+      created_at, updated_at, area
     )
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULL, NULL, $9, $9)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULL, NULL, $9, $9, $10)
     RETURNING *
   `,
 
   update: `
     UPDATE goal
-    SET title = $2, weekly_minutes = $3, updated_at = $4
+    SET title = $2, weekly_minutes = $3, updated_at = $4, area = $6
     WHERE id = $1 AND user_id = $5 AND ended_on IS NULL AND deleted_at IS NULL
     RETURNING *
   `,

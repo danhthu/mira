@@ -8,7 +8,7 @@
  * được câu "lời nhắc nào tới hạn" thì nó đã đoán múi giờ, và đoán sai thì lời nhắc chín
  * giờ tối nhảy ra lúc hai giờ chiều.
  *
- * MIRA KHÔNG GỬI THÔNG BÁO ĐẨY, VÀ KHÔNG HỨA LÀ CÓ
+ * KHUNG CHAT LÀ ĐƯỜNG LUÔN CÓ; ĐẨY LÀ LỚP THÊM (27/11/2026, xem be/src/services/push.ts)
  *
  * Đẩy thật đòi service worker, Push API, khoá VAPID và một máy chủ luôn bật — mà máy chủ
  * Mira đang nằm trên laptop. Hứa "nhắc" rồi im lặng là cách nhanh nhất làm hỏng niềm tin

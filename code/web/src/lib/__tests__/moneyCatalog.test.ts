@@ -9,6 +9,7 @@ const dm = (id: string, name: string, cell: MoneyCategory['cell']): MoneyCategor
   archivedAt: null,
   icon: null,
   color: null,
+  monthlyBudget: null,
 });
 
 const k = (

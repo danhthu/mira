@@ -9,6 +9,7 @@ function toHabit(row: HabitRow): Habit {
     id: row.id,
     title: row.title,
     targetPerWeek: row.target_per_week,
+    goalId: row.goal_id ?? null,
     startedOn: row.started_on,
     endedOn: row.ended_on,
     createdAt: row.created_at,
@@ -51,7 +52,12 @@ export class HabitRepository {
     return row === null ? 0 : row.n;
   }
 
-  async create(userId: string, title: string, targetPerWeek: number): Promise<Habit> {
+  async create(
+    userId: string,
+    title: string,
+    targetPerWeek: number,
+    goalId: string | null = null,
+  ): Promise<Habit> {
     const now = new Date().toISOString();
     const row = await this.db.queryOne<HabitRow>(HABIT_QUERIES.insert, [
       newId(),
@@ -60,6 +66,7 @@ export class HabitRepository {
       targetPerWeek,
       today(),
       now,
+      goalId,
     ]);
     if (row === null) {
       throw new Error('Insert into habit returned no row');
@@ -72,6 +79,16 @@ export class HabitRepository {
       id,
       title,
       targetPerWeek,
+      new Date().toISOString(),
+      userId,
+    ]);
+    return row === null ? null : toHabit(row);
+  }
+
+  async setGoal(userId: string, id: string, goalId: string | null): Promise<Habit | null> {
+    const row = await this.db.queryOne<HabitRow>(HABIT_QUERIES.setGoal, [
+      id,
+      goalId,
       new Date().toISOString(),
       userId,
     ]);

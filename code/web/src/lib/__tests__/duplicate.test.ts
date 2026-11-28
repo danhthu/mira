@@ -8,7 +8,14 @@ import { describe, it, expect } from 'vitest';
 import { stripDiacritics, entrySignature } from '../duplicate';
 
 const g = (p: Partial<Parameters<typeof entrySignature>[0]> = {}) =>
-  entrySignature({ date: '2026-11-25', minutes: 20, bucket: 'personal', note: 'Thể dục', categoryId: null, ...p });
+  entrySignature({
+    date: '2026-11-25',
+    minutes: 20,
+    bucket: 'personal',
+    note: 'Thể dục',
+    categoryId: null,
+    ...p,
+  });
 
 describe('boDau', () => {
   it('⚑ hạ chữ thường TRƯỚC khi bỏ dấu', () => {
@@ -45,7 +52,9 @@ describe('chuKyGio', () => {
   it('⚑ mục có danh mục ký bằng ID, không phải tên', () => {
     // Tên danh mục đổi được; id thì không. Ký bằng tên thì đổi tên một cái là mọi mục cũ
     // bỗng hết trùng nhau.
-    expect(g({ note: null, categoryId: 'dm-1' })).toBe(g({ note: 'tên gì cũng được', categoryId: 'dm-1' }));
+    expect(g({ note: null, categoryId: 'dm-1' })).toBe(
+      g({ note: 'tên gì cũng được', categoryId: 'dm-1' }),
+    );
     expect(g({ note: null, categoryId: 'dm-1' })).not.toBe(g({ note: null, categoryId: 'dm-2' }));
   });
 

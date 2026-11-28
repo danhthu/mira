@@ -1,15 +1,10 @@
 /**
  * Thiết lập nhắc.
  *
- * MỘT CÂU PHẢI NÓI THẲNG TRÊN MÀN HÌNH: MIRA KHÔNG GỬI THÔNG BÁO ĐẨY.
- *
- * Người dùng thấy chữ "nhắc" thì mặc định hiểu là điện thoại sẽ rung lên. Đẩy thật đòi
- * service worker, Push API, khoá VAPID và một máy chủ luôn bật — mà máy chủ Mira đang
- * nằm trên laptop. Để họ tưởng có rồi tối không thấy gì là hỏng niềm tin vào mọi con số
- * khác trong app, chứ không chỉ hỏng tính năng này.
- *
- * Nên dòng chữ ở đây nói đúng cái đang có: lời nhắc nằm trong khung chat, mở Mira là
- * thấy. Một việc, làm được thật.
+ * Lời nhắc có hai đường (27/11/2026):
+ *   1. Trong khung Nhật ký: mở Mira là thấy. Luôn có.
+ *   2. Thông báo đẩy về thiết bị đã bật (`PushCard`). Chỉ khi máy chủ Mira đang chạy —
+ *      máy chủ nằm trên laptop, nên thẻ đẩy nói thẳng điều đó. Đừng sửa thành lời hứa.
  */
 import { useState } from 'react';
 import { REMINDER_CAP, type Reminder } from '@mira/contract';
@@ -17,6 +12,7 @@ import { store } from '../../lib/store';
 import { useAsync } from '../../lib/useAsync';
 import { today } from '../../lib/date';
 import { shiftWeekday } from '../../lib/reminder';
+import { PushCard } from './PushCard';
 
 const THU = [
   { so: '1', ten: 'T2' },
@@ -74,9 +70,11 @@ export function ReminderSettings() {
       <div className="label">NHẮC GHI</div>
 
       <p className="sm" style={{ marginTop: 8, lineHeight: 1.5 }}>
-        Lời nhắc hiện <b>trong khung Nhật ký</b> khi bạn mở Mira, không phải thông báo đẩy
-        về điện thoại. Ghi được một mục trong ngày thì hôm đó Mira thôi nhắc.
+        Lời nhắc hiện <b>trong khung Nhật ký</b> khi bạn mở Mira, và thành thông báo trên điện thoại
+        nếu bạn bật bên dưới. Ghi được một mục trong ngày thì hôm đó Mira thôi nhắc.
       </p>
+
+      <PushCard />
 
       {ds.length === 0 && !moGo && (
         <p className="sm faint" style={{ marginTop: 12 }}>
@@ -87,7 +85,9 @@ export function ReminderSettings() {
       {ds.map((n: Reminder) => (
         <div key={n.id} className="row" style={{ marginTop: 14 }}>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 700, fontSize: 17, opacity: n.enabled ? 1 : 0.45 }}>{n.at}</div>
+            <div style={{ fontWeight: 700, fontSize: 17, opacity: n.enabled ? 1 : 0.45 }}>
+              {n.at}
+            </div>
             <div className="sm" style={{ marginTop: 2 }}>
               {shiftWeekday(n.days)}
               {n.enabled ? '' : ' · đang tắt'}

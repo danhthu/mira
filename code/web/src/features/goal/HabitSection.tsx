@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { HABIT_CAP, type HabitWeek } from '@mira/contract';
+import { HABIT_CAP, type Goal, type HabitWeek } from '@mira/contract';
+import { groupByGoal } from '../../lib/habits';
 import { store } from '../../lib/store';
 import { addDays, today } from '../../lib/date';
 
@@ -13,13 +14,17 @@ const WEEKDAY = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 export function HabitSection({
   weekStart,
   weeks,
+  goals,
   onChanged,
 }: {
   readonly weekStart: string;
   readonly weeks: readonly HabitWeek[];
+  /** Mục tiêu đang chạy, để gắn thói quen vào. */
+  readonly goals: readonly Goal[];
   readonly onChanged: () => void;
 }) {
   const [title, setTitle] = useState('');
+  const [goalId, setGoalId] = useState('');
   const [target, setTarget] = useState('4');
   const [error, setError] = useState<string | null>(null);
   const day = today();
@@ -29,7 +34,7 @@ export function HabitSection({
     const targetPerWeek = Number(target);
     if (title.trim() === '') return;
     try {
-      await store.createHabit({ title, targetPerWeek });
+      await store.createHabit({ title, targetPerWeek, goalId: goalId === '' ? null : goalId });
       setTitle('');
       setError(null);
       onChanged();
@@ -43,66 +48,113 @@ export function HabitSection({
     onChanged();
   }
 
+  async function link(habitId: string, id: string): Promise<void> {
+    try {
+      await store.setHabitGoal(habitId, id === '' ? null : id);
+      setError(null);
+      onChanged();
+    } catch (cause: unknown) {
+      setError(cause instanceof Error ? cause.message : 'Không gắn được mục tiêu');
+    }
+  }
+
+  const tongXong = weeks.reduce((t, w) => t + w.done, 0);
+  const tongDat = weeks.reduce((t, w) => t + w.habit.targetPerWeek, 0);
+
   return (
     <>
-      <div className="label" style={{ marginTop: 6 }}>
-        Thói quen tuần này
+      <div className="row" style={{ marginTop: 6 }}>
+        <div className="label">Thói quen tuần này</div>
+        {weeks.length > 0 && (
+          <div className="sm">
+            {tongXong}/{tongDat} lần
+          </div>
+        )}
       </div>
 
       {weeks.length === 0 ? (
         <p className="empty">Chưa có thói quen nào. Tối đa {HABIT_CAP}.</p>
       ) : (
-        weeks.map(({ habit, done, dates }) => (
-          <div className="card" key={habit.id} style={{ padding: '14px 18px' }}>
-            <div className="row">
-              <div style={{ fontSize: 16, fontWeight: 600, minWidth: 0 }}>{habit.title}</div>
-              <div style={{ fontWeight: 700, color: done >= habit.targetPerWeek ? 'var(--green)' : 'var(--fg)' }}>
-                {done}/{habit.targetPerWeek}
+        groupByGoal(weeks, goals).flatMap(({ goal, habits }) => [
+          <div className="sm thoiquen__nhom" key={`nhom-${goal?.id ?? 'le'}`}>
+            {goal === null ? 'Không gắn mục tiêu' : `→ ${goal.title}`}
+          </div>,
+          ...habits.map(({ habit, done, dates }) => (
+            <div className="card" key={habit.id} style={{ padding: '14px 18px' }}>
+              <div className="row">
+                <div style={{ fontSize: 16, fontWeight: 600, minWidth: 0 }}>{habit.title}</div>
+                <div
+                  style={{
+                    fontWeight: 700,
+                    color: done >= habit.targetPerWeek ? 'var(--green)' : 'var(--fg)',
+                  }}
+                >
+                  {done}/{habit.targetPerWeek}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: 6, marginTop: 12 }}>
+                {WEEKDAY.map((label, index) => {
+                  const date = addDays(weekStart, index);
+                  const checked = dates.includes(date);
+                  const future = date > day;
+                  return (
+                    <button
+                      key={date}
+                      type="button"
+                      aria-pressed={checked}
+                      aria-label={`${habit.title} ${label}`}
+                      disabled={future}
+                      onClick={() => void toggle(habit.id, date, !checked)}
+                      style={{
+                        flex: 1,
+                        height: 38,
+                        borderRadius: 10,
+                        fontSize: 12,
+                        fontWeight: 600,
+                        background: checked ? 'var(--green)' : 'var(--screen)',
+                        color: checked ? '#fff' : future ? 'var(--fg-faint)' : 'var(--fg-dim)',
+                        border: `1px solid ${checked ? 'var(--green)' : 'var(--line)'}`,
+                        opacity: future ? 0.5 : 1,
+                      }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="row" style={{ marginTop: 10 }}>
+                <select
+                  className="thoiquen__gan"
+                  aria-label={`Mục tiêu của ${habit.title}`}
+                  value={
+                    habit.goalId !== null && goals.some((g) => g.id === habit.goalId)
+                      ? habit.goalId
+                      : ''
+                  }
+                  onChange={(event) => void link(habit.id, event.target.value)}
+                >
+                  <option value="">Không gắn mục tiêu</option>
+                  {goals.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      → {g.title}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void store.endHabit(habit.id).then(onChanged);
+                  }}
+                  style={{ fontSize: 14, color: 'var(--fg-dim)', flex: 'none' }}
+                >
+                  Dừng
+                </button>
               </div>
             </div>
-
-            <div style={{ display: 'flex', gap: 6, marginTop: 12 }}>
-              {WEEKDAY.map((label, index) => {
-                const date = addDays(weekStart, index);
-                const checked = dates.includes(date);
-                const future = date > day;
-                return (
-                  <button
-                    key={date}
-                    type="button"
-                    aria-pressed={checked}
-                    aria-label={`${habit.title} ${label}`}
-                    disabled={future}
-                    onClick={() => void toggle(habit.id, date, !checked)}
-                    style={{
-                      flex: 1,
-                      height: 38,
-                      borderRadius: 10,
-                      fontSize: 12,
-                      fontWeight: 600,
-                      background: checked ? 'var(--green)' : 'var(--screen)',
-                      color: checked ? '#fff' : future ? 'var(--fg-faint)' : 'var(--fg-dim)',
-                      border: `1px solid ${checked ? 'var(--green)' : 'var(--line)'}`,
-                      opacity: future ? 0.5 : 1,
-                    }}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                void store.endHabit(habit.id).then(onChanged);
-              }}
-              style={{ marginTop: 10, fontSize: 14, color: 'var(--fg-dim)' }}
-            >
-              Dừng thói quen này
-            </button>
-          </div>
-        ))
+          )),
+        ])
       )}
 
       <div className="card">
@@ -144,6 +196,25 @@ export function HabitSection({
             ))}
           </select>
           <span className="sm">lần mỗi tuần</span>
+        </div>
+        {goals.length > 0 && (
+          <select
+            id="habit-goal"
+            className="thoiquen__gan"
+            value={goalId}
+            onChange={(event) => setGoalId(event.target.value)}
+            disabled={full}
+            style={{ marginTop: 10, width: '100%' }}
+          >
+            <option value="">Không gắn mục tiêu</option>
+            {goals.map((g) => (
+              <option key={g.id} value={g.id}>
+                Phục vụ: {g.title}
+              </option>
+            ))}
+          </select>
+        )}
+        <div className="row" style={{ marginTop: 10 }}>
           <button
             type="button"
             onClick={() => void create()}
@@ -173,8 +244,8 @@ export function HabitSection({
       </div>
 
       <p className="empty">
-        Bỏ một tuần thì tuần sau đếm lại từ đầu. Mira không đếm chuỗi ngày và không hỏi vì
-        sao bạn bỏ.
+        Bỏ một tuần thì tuần sau đếm lại từ đầu. Mira không đếm chuỗi ngày và không hỏi vì sao bạn
+        bỏ.
       </p>
     </>
   );

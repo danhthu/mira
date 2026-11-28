@@ -23,7 +23,9 @@ const muc = (p: Partial<TimeEntry> & { minutes: number; date: string }): TimeEnt
 
 /** n mục giống nhau, mỗi mục một ngày lùi dần. */
 const lap = (n: number, p: Partial<TimeEntry> & { minutes: number }, tuNgay = 25): TimeEntry[] =>
-  Array.from({ length: n }, (_, i) => muc({ ...p, date: `2026-11-${String(tuNgay - i).padStart(2, '0')}` }));
+  Array.from({ length: n }, (_, i) =>
+    muc({ ...p, date: `2026-11-${String(tuNgay - i).padStart(2, '0')}` }),
+  );
 
 describe('goiYNhanh', () => {
   it('rút việc hay ghi nhất lên trước', () => {
@@ -52,7 +54,9 @@ describe('goiYNhanh', () => {
   });
 
   it('giữ nguyên ô và cờ giờ vàng của mục gốc', () => {
-    const r = quickSuggestion(lap(3, { note: 'Chơi với con', minutes: 60, bucket: 'family', golden: true }));
+    const r = quickSuggestion(
+      lap(3, { note: 'Chơi với con', minutes: 60, bucket: 'family', golden: true }),
+    );
     expect(r[0]).toMatchObject({ bucket: 'family', golden: true });
   });
 
@@ -72,7 +76,9 @@ describe('goiYNhanh', () => {
   });
 
   it('không vượt quá số phím tối đa', () => {
-    const nhieu = Array.from({ length: 12 }, (_, i) => lap(3, { note: `Việc ${i}`, minutes: 60 })).flat();
+    const nhieu = Array.from({ length: 12 }, (_, i) =>
+      lap(3, { note: `Việc ${i}`, minutes: 60 }),
+    ).flat();
     expect(quickSuggestion(nhieu).length).toBeLessThanOrEqual(MAX_SUGGESTIONS);
   });
 

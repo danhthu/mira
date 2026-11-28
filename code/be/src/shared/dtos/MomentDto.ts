@@ -1,8 +1,9 @@
-import type { MomentKind, SaltAnswer } from '../types/enums';
+import type { MomentKind, MomentTag, SaltAnswer } from '../types/enums';
 
 export interface CreateMomentDto {
   date: string;
   kind: MomentKind;
+  tag?: MomentTag | null;
   /** Được phép bỏ trống: hạt không chữ vẫn là một hạt. */
   text?: string | null;
 }
@@ -20,6 +21,8 @@ export interface UpdateMomentDto {
    * không có hẹn nào.
    */
   kind?: MomentKind;
+  /** undefined = giữ (nếu còn hợp với loại hạt), null = bỏ. */
+  tag?: MomentTag | null;
 }
 
 /** Trả lời câu hỏi lại sau 42 ngày. Mira chỉ hỏi một lần nên chỉ ghi được một lần. */

@@ -17,6 +17,8 @@ import { MoneyEntryRepository } from '../database/repositories/MoneyEntryReposit
 import { CategoryRepository } from '../database/repositories/CategoryRepository';
 import { ChatLogRepository } from '../database/repositories/ChatLogRepository';
 import { UserRepository } from '../database/repositories/UserRepository';
+import { PushRepository } from '../database/repositories/PushRepository';
+import type { PushConfig } from '../services/push';
 import type { AuthDeps } from '../services/auth';
 import { DomainError } from '../shared/errors';
 
@@ -60,6 +62,9 @@ export interface AppDeps {
   readonly chatLog: ChatLogRepository;
   readonly auth: AuthDeps;
   readonly wakingMinutesPerWeek?: number;
+  readonly push: PushRepository;
+  /** Khoá VAPID. Rỗng = không đẩy. */
+  readonly pushConfig: PushConfig;
 }
 
 export function buildDeps(
@@ -68,6 +73,7 @@ export function buildDeps(
   ttlSeconds: number,
   wakingMinutesPerWeek: number | undefined,
   googleClientId: string,
+  pushConfig: PushConfig = { publicKey: '', privateKey: '', subject: '' },
 ): AppDeps {
   const users = new UserRepository(db);
   return {
@@ -86,6 +92,8 @@ export function buildDeps(
     categories: new CategoryRepository(db),
     chatLog: new ChatLogRepository(db),
     auth: { users, jwtSecret, ttlSeconds, googleClientId },
+    push: new PushRepository(db),
+    pushConfig,
   };
 }
 

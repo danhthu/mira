@@ -8,6 +8,7 @@ import { env } from './env';
 import { PostgresAdapter } from './database/PostgresAdapter';
 import { buildApp } from './http/app';
 import { buildDeps } from './http/engine';
+import { startReminderPush } from './services/push';
 
 async function main(): Promise<void> {
   if (!env.hasDatabase) {
@@ -24,8 +25,16 @@ async function main(): Promise<void> {
   }
 
   const db = new PostgresAdapter();
+  const deps = buildDeps(
+    db,
+    env.jwtSecret,
+    env.jwtTtlSec,
+    env.wakingHoursPerDay * 60 * 7,
+    env.googleClientId,
+    env.push,
+  );
   const app = buildApp({
-    deps: buildDeps(db, env.jwtSecret, env.jwtTtlSec, env.wakingHoursPerDay * 60 * 7, env.googleClientId),
+    deps,
     corsOrigins: env.corsOrigins,
     logger: env.logger,
   });
@@ -44,6 +53,12 @@ async function main(): Promise<void> {
   });
 
   await app.listen({ port: env.port, host: env.host });
+
+  // Lời nhắc tới hạn thì đẩy về thiết bị đã bật thông báo. Xem services/push.ts.
+  const dungDay = startReminderPush(deps.push, env.push, (msg, err) =>
+    err === undefined ? app.log.info(msg) : app.log.error({ err }, msg),
+  );
+  process.on('exit', dungDay);
 }
 
 main().catch((error: unknown) => {

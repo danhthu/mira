@@ -1,19 +1,23 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { store } from '../../lib/store';
 import { useAsync } from '../../lib/useAsync';
-import { topWaste, wasteName, wasteTrend } from '../../lib/waste';
-import { WasteBand } from '../../ui/WasteBand';
+import type { WasteTrend } from '../../lib/waste';
+import { WasteRow } from '../../ui/WasteBand';
 import { monthOf, today } from '../../lib/date';
 import { CashFlow } from './CashFlow';
+import { FinHeader } from './FinHeader';
+import { splitIncome } from '../../lib/incomeKind';
+import { splitExpense } from '../../lib/expenseKind';
 import { MoneyForm } from './MoneyForm';
 import { MoneyEntryRow } from './MoneyEntryRow';
 import { MoneyCatalog } from './MoneyCatalog';
 import { groupByDay } from '../../lib/byDay';
 import { DayHead } from '../../ui/DayHead';
-import { Icon } from '../../ui/Icon';
 import { Sheet } from '../../ui/Sheet';
 import { AddButton } from '../../ui/AddButton';
-import { months as fmtMonths, perMille, vnd } from '../../lib/format';
+import { BudgetCard } from './BudgetCard';
+import { vnd } from '../../lib/format';
 
 /**
  * Màn Tài chính. **Chỉ còn phần đọc** — ô nhập nằm sau nút cộng ở góc dưới.
@@ -34,12 +38,6 @@ import { months as fmtMonths, perMille, vnd } from '../../lib/format';
  * hiện. Một viên bấm vào rồi chẳng đổi gì là một lời hứa hão.
  */
 type Moc = 'thang' | 'quy' | 'nam';
-
-const MOC: Record<Moc, { label: string; lui: number }> = {
-  thang: { label: 'Tháng', lui: 1 },
-  quy: { label: 'Quý', lui: 3 },
-  nam: { label: 'Năm', lui: 12 },
-};
 
 /** YYYY-MM lùi `n` tháng. */
 function monthsBack(thang: string, n: number): string {
@@ -66,23 +64,32 @@ const monthLabel = (thang: string): string => {
 };
 
 export function MoneyScreen() {
-  const [mark, setMoc] = useState<Moc>('thang');
-  // Lùi bao nhiêu bước, mỗi bước dài bằng mốc đang chọn.
-  const [lui, setLui] = useState(0);
-  const month = monthsBack(monthOf(today()), lui * MOC[mark].lui);
+  // Bỏ viên Tháng · Quý · Năm và nút lùi/tới (29/11/2026, theo ý Founder): màn này nói
+  // tháng hiện tại. Tháng cũ mở từ "Xem tất cả" (màn Từng tháng), đi qua `?thang=`.
+  const [q] = useSearchParams();
+  const nay = monthOf(today());
+  const chon = q.get('thang');
+  const month = chon !== null && /^\d{4}-\d{2}$/.test(chon) && chon <= nay ? chon : nay;
+  const lui = month === nay ? 0 : 1;
+  const mark: Moc = 'thang';
   const state = useAsync(async () => {
     const truoc = monthsBack(month, 1);
     // Tháng đang chạy: so tới đúng ngày này của tháng trước. Tháng đã qua: so trọn tháng.
     const denNgay = lui === 0 ? `${truoc}-${today().slice(8, 10)}` : ngayCuoiThang(truoc);
-    const [tien, khoan, danhMuc, khoanTruoc] = await Promise.all([
+    const [tien, khoan, danhMuc, khoanTruoc, thuBaThang] = await Promise.all([
       store.getMoney(month),
       // Cả tháng: từ mùng 1 tới ngày 31. Ngày 31 không có thật ở tháng ngắn, nhưng so
       // chuỗi thì "2026-02-28" vẫn nhỏ hơn "2026-02-31", nên khoảng này luôn phủ đủ.
       store.listMoneyEntries(`${month}-01`, ngayCuoiThang(month)),
       store.listMoneyCategories(),
       store.listMoneyEntries(`${truoc}-01`, denNgay),
+      // Ba tháng trước, để đoán khoản thu nào là thường xuyên (lib/incomeKind).
+      store
+        .listMoneyEntries(`${monthsBack(month, 3)}-01`, ngayCuoiThang(truoc))
+        .then((xs) => xs.filter((e) => e.cell === 'netIncome'))
+        .catch(() => []),
     ]);
-    return { tien, khoan, danhMuc, khoanTruoc };
+    return { tien, khoan, danhMuc, khoanTruoc, thuBaThang };
   }, [month]);
 
   const [sheetOpen, setMoKhay] = useState(false);
@@ -99,156 +106,54 @@ export function MoneyScreen() {
 
   return (
     <div className="screen-body">
-      <div className="row">
-        <div className="title">Tài chính</div>
-        <div className="sm">{monthLabel(month)}</div>
-      </div>
-
-      <div className="pills">
-        {(['thang', 'quy', 'nam'] as const).map((k) => (
-          <button
-            key={k}
-            type="button"
-            aria-pressed={mark === k}
-            onClick={() => {
-              setMoc(k);
-              setLui(0);
-            }}
-          >
-            {MOC[k].label}
-          </button>
-        ))}
-      </div>
-
-      {/* Lùi lại được. Trước đây màn này đóng cứng ở tháng hiện tại, mà một con số vốn
-          tự do đứng một mình không nói được nó đang lên hay xuống. */}
-      <div className="lui">
-        <button type="button" onClick={() => setLui(lui + 1)}>
-          ‹ {MOC[mark].label} trước
-        </button>
-        <span>{lui === 0 ? 'Mới nhất' : `Lùi ${lui} ${MOC[mark].label.toLowerCase()}`}</span>
-        <button type="button" disabled={lui === 0} onClick={() => setLui(Math.max(0, lui - 1))}>
-          {MOC[mark].label} sau ›
-        </button>
-      </div>
+      {/* Dải Mức dư đứng thay tiêu đề: đây là con số người ta liếc mỗi tháng, và thanh tab
+          đã nói đây là màn Tài chính. */}
+      {/* Dải Tổng quan tài chính đứng thay tiêu đề (29/11/2026): điểm sức khoẻ và tài sản
+          ròng, chạm vào mở trang chi tiết. Mức dư cũ nay nằm trong điểm, phần Mức dư. */}
+      <FinHeader row={row} month={month} freeMonths={derived?.freeCapitalMonths ?? null} />
 
       {/* Vòng dòng tiền đứng trước: "tháng này tiền vào đi đâu" là câu người ta hỏi
           đầu tiên khi mở màn Tài chính. Vốn tự do là câu hỏi dài hạn, đứng sau. */}
-      <CashFlow row={row} />
-
-      {/* Mức dư ra một dải riêng, theo concept. Trước đây nó là một dòng phụ nấp trong
-          thẻ Vốn tự do — mà đây là con số người ta liếc mỗi tháng, không phải chú thích. */}
-      <MucDu perMille={derived?.surplusPerMille ?? null} coDauTu={(row?.investment ?? 0) > 0} />
+      <CashFlow
+        row={row}
+        income={splitIncome(khoan, state.data?.thuBaThang ?? [], danhMuc)}
+        expense={splitExpense(khoan, danhMuc)}
+        title={lui === 0 ? 'Dòng tiền tháng này' : `Dòng tiền ${monthLabel(month).toLowerCase()}`}
+      />
 
       {/* Lãng phí ra một nút riêng (27/11/2026): đây là khoản người ta bớt được. */}
-      <WasteBand
+      {/* Một dòng (29/11/2026, theo ý Founder): tên, tăng/giảm theo phần trăm so cùng kỳ
+          tháng trước, số tiền. Từng mục nằm ở màn chi tiết. */}
+      <WasteRow
         to="/tai-chinh/wastedMoney"
         title={lui === 0 ? 'Lãng phí tháng này' : `Lãng phí ${monthLabel(month).toLowerCase()}`}
         value={row?.wastedMoney == null || row.wastedMoney === 0 ? null : vnd(row.wastedMoney)}
-        share={
-          row?.wastedMoney == null || row.netIncome == null || row.netIncome <= 0
-            ? null
-            : `≈ ${Math.round((row.wastedMoney * 100) / row.netIncome)}% thu nhập`
-        }
-        top={topWaste(
-          khoan
-            .filter((e) => e.cell === 'wastedMoney')
-            .map((e) => ({
-              name: wasteName(danhMuc.find((d) => d.id === e.categoryId)?.name, e.note),
-              amount: e.amount,
-            })),
-        ).map((t) => ({ name: t.name, value: vnd(t.amount) }))}
         trend={
           state.data === null || state.data === undefined
             ? null
-            : wasteTrend(
+            : xuTien(
                 // Cả hai phía đều cộng từ từng khoản, để so táo với táo.
                 khoan.filter((e) => e.cell === 'wastedMoney').reduce((t, e) => t + e.amount, 0),
                 state.data.khoanTruoc
                   .filter((e) => e.cell === 'wastedMoney')
                   .reduce((t, e) => t + e.amount, 0),
-                vnd,
-                lui === 0 ? 'cùng kỳ tháng trước' : 'tháng trước',
-                10_000,
               )
         }
-        empty="Chưa ghi khoản lãng phí nào. Mua thứ không cần thì gõ “lãng phí 200k” bên Nhật ký."
       />
 
-      <div className="card">
-        <div className="label">Vốn tự do</div>
-        <div className="big" style={{ marginTop: 8, color: 'var(--deep)' }}>
-          {fmtMonths(derived?.freeCapitalMonths ?? null)}
-          <span style={{ fontSize: 15, fontWeight: 400, marginLeft: 6 }}>tháng</span>
-        </div>
-        <div className="sm" style={{ marginTop: 4 }}>
-          {derived?.thinExpense === true
-            ? 'Tháng này mới ghi vài khoản chi. Ghi thêm vài ngày nữa thì Mira mới chia được.'
-            : 'Tài sản ròng chia cho chi tiêu tháng'}
-        </div>
-      </div>
-
-      {/* Nợ nói bằng MỘT CÂU trước, rồi mới tới ba con số. Số tháng tự do bị giữ lại là
-          số phân biệt mạnh nhất trong mười một số đã đo, nên nó đứng đầu câu. */}
-      {row !== null && row.debtBalance !== null && row.debtBalance > 0 && (
-        <div className="card">
-          <div className="label">Nợ</div>
-          <p className="debt">
-            {derived?.monthsHeldByDebt == null ? (
-              <>
-                Còn <b>{vnd(row.debtBalance)}</b>.{' '}
-                {derived?.thinExpense === true
-                  ? 'Ghi chi tiêu thêm vài ngày thì Mira quy được nó ra bao nhiêu tháng tự do.'
-                  : 'Nhập chi tiêu tháng thì Mira quy được nó ra bao nhiêu tháng tự do.'}
-              </>
-            ) : (
-              <>
-                Đang giữ lại <b>{fmtMonths(derived.monthsHeldByDebt)} tháng</b> tự do của bạn.
-              </>
-            )}
-          </p>
-          <div className="debt__figures">
-            <div>
-              <b>{vnd(row.debtBalance)}</b>
-              <span>còn lại</span>
-            </div>
-            <div>
-              <b className="debt__monthly">
-                {row.debtPayment !== null && row.debtPayment > 0 ? vnd(row.debtPayment) : '—'}
-              </b>
-              <span>mỗi tháng</span>
-            </div>
-            <div>
-              <b>
-                {row.debtPayment !== null && row.debtPayment > 0
-                  ? payoffMonth(row.debtBalance, row.debtPayment)
-                  : '—'}
-              </b>
-              <span>trả xong</span>
-            </div>
-          </div>
-
-          {/* Thanh tiến độ: đã trả bao nhiêu phần. Mẫu số là dư nợ CỘNG phần đã trả
-              trong tháng — Mira không lưu tổng khoản vay ban đầu, nên đây là phần trăm
-              của một tháng, không phải của cả khoản vay. Câu dưới nói rõ điều đó. */}
-          {row.debtPayment !== null && row.debtPayment > 0 && (
-            <div className="bar" style={{ marginTop: 12, height: 10 }}>
-              <i
-                style={{
-                  width: `${Math.min(100, Math.round((row.debtPayment * 100) / (row.debtBalance + row.debtPayment)))}%`,
-                  background: 'var(--waste)',
-                }}
-              />
-            </div>
-          )}
-
-          <div className="sm" style={{ marginTop: 10, lineHeight: 1.55 }}>
-            {row.debtPayment !== null && row.debtPayment > 0
-              ? `Trả ${vnd(row.debtPayment)} mỗi tháng · ${payoffSentence(row.debtBalance, row.debtPayment)}`
-              : 'Nhập khoản trả mỗi tháng để biết bao giờ xong.'}
-          </div>
-        </div>
+      {/* Ngân sách chỉ có nghĩa theo tháng: ở mốc quý hay năm thì ẩn. */}
+      {mark === 'thang' && state.data !== null && state.data !== undefined && (
+        <BudgetCard
+          month={month}
+          today={today()}
+          categories={danhMuc}
+          entries={khoan}
+          onChanged={state.reload}
+        />
       )}
+
+      {/* Bỏ thẻ Vốn tự do và thẻ Nợ (29/11/2026, theo ý Founder): số tháng tự do và tổng nợ
+          đã đứng ở dải Tổng quan tài chính, chi tiết nợ ở trang Tổng quan. */}
 
       {/* TẦNG CATALOG — chỗ bản đầu bỏ sót, và bỏ sót nó thì cả màn vô dụng.
           Vòng dòng tiền nói "chi tiêu 900k"; danh sách phẳng nói "60k, 55k, 40k…" ba
@@ -324,79 +229,15 @@ export function MoneyScreen() {
 }
 
 /**
- * Dải "mức dư tháng này".
- *
- * Mấy cột nhỏ bên phải KHÔNG phải dữ liệu — chúng là một thước, vẽ đúng mức đang đạt
- * trên năm nấc. Concept vẽ chúng như một biểu đồ; vẽ một biểu đồ từ một con số duy nhất
- * là nói dối, nên ở đây chúng là thước và chỉ có thế.
+ * Tăng/giảm lãng phí, viết gọn cho hàng nền tối: "↓ 50k". Dưới 10k coi như bằng: lệch
+ * một ly trà đá không phải xu hướng. Chưa có tháng trước để so thì nói thẳng.
  */
-function MucDu({
-  perMille: pm,
-  coDauTu,
-}: {
-  readonly perMille: number | null;
-  readonly coDauTu: boolean;
-}) {
-  // Năm nấc: 0, 10%, 20%, 30%, 40% trở lên.
-  const nac = pm === null ? -1 : Math.min(4, Math.floor(pm / 100));
-
-  return (
-    <div className={pm !== null && pm < 0 ? 'mucdu is-am' : 'mucdu'}>
-      <div className="mucdu__dau">
-        {/* Chồng xu, không phải cái túi tiền: túi tiền là icon của tab Tài chính, dùng
-            lại ở đây thì hai thứ khác nhau mang cùng một dấu. */}
-        <Icon name="coins" size={19} />
-        <span>Mức dư tháng này</span>
-      </div>
-      <div className="mucdu__thuoc" aria-hidden="true">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <i
-            key={i}
-            className={i <= nac ? 'is-on' : undefined}
-            style={{ height: `${(i + 1) * 20}%` }}
-          />
-        ))}
-      </div>
-      <b>{perMille(pm)}</b>
-      {coDauTu && (
-        <div className="mucdu__chu">
-          Sau chi tiêu, lãng phí và trả nợ. Đầu tư không trừ vào đây.
-        </div>
-      )}
-    </div>
-  );
-}
-
-/**
- * Mốc "trả xong" dạng ngắn: "8/2029". Dùng cho ba con số trên thẻ Nợ.
- *
- * Cũng KHÔNG tính lãi, giống `xongVao` bên dưới — Mira không hỏi lãi suất, nên tính lãi
- * là bịa một tham số. Câu dài bên dưới nói rõ điều đó; con số ngắn này không có chỗ, nên
- * nó phải luôn đi kèm câu ấy.
- */
-function payoffMonth(duNo: number, traMoiThang: number): string {
-  const monthCount = Math.ceil(duNo / traMoiThang);
-  if (monthCount > 12 * 60) return 'rất lâu';
-  const d = new Date();
-  d.setUTCDate(1);
-  d.setUTCMonth(d.getUTCMonth() + monthCount);
-  return `${d.getUTCMonth() + 1}/${d.getUTCFullYear()}`;
-}
-
-/**
- * Bao giờ trả xong, nếu giữ nguyên mức trả hiện tại.
- *
- * Cố tình **không tính lãi**. Mira không hỏi lãi suất, nên tính lãi là bịa một tham số.
- * Con số này là mốc lạc quan nhất có thể, và câu chữ phải nói đúng như vậy.
- */
-function payoffSentence(duNo: number, traMoiThang: number): string {
-  const monthCount = Math.ceil(duNo / traMoiThang);
-  if (monthCount > 12 * 60) return 'hơn sáu mươi năm nếu giữ mức trả này';
-  const d = new Date();
-  d.setUTCDate(1);
-  d.setUTCMonth(d.getUTCMonth() + monthCount);
-  const mark = `${d.getUTCMonth() + 1}/${d.getUTCFullYear()}`;
-  return monthCount >= 12
-    ? `xong khoảng ${mark} nếu giữ mức trả này, chưa tính lãi`
-    : `xong khoảng ${mark}, chưa tính lãi`;
+function xuTien(now: number, before: number): WasteTrend | null {
+  // Theo phần trăm (29/11/2026): "↓ 71%". Tháng trước bằng 0 thì không có mẫu số: để
+  // trống (28/11/2026, theo ý Founder — không viết "chưa so được").
+  if (before === 0) return null;
+  const d = now - before;
+  if (Math.abs(d) <= 10_000) return { text: '→ như cũ', good: null };
+  const p = Math.round((Math.abs(d) * 100) / before);
+  return d < 0 ? { text: `↓ ${p}%`, good: true } : { text: `↑ ${p}%`, good: false };
 }

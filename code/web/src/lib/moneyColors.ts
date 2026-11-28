@@ -19,6 +19,10 @@ export const MONEY_CELL_COLOR: Record<MoneyFlowCell, string> = {
   wastedMoney: 'var(--waste-ink)',
   investment: 'var(--work-ink)',
   debtPayment: 'var(--navy)',
+  // Vay và trả vay: cam đất, cùng một màu để nhận ra là một cặp. Không đỏ: vay để bù
+  // một tháng thiếu không phải lỗi, Mira chỉ cho thấy nó.
+  shortTermLoan: 'var(--candy)',
+  loanRepayment: 'var(--candy)',
 };
 
 /**
@@ -35,4 +39,6 @@ export const MONEY_CELL_ICON: Record<MoneyFlowCell, IconName> = {
   investment: 'chart',
   wastedMoney: 'bin',
   debtPayment: 'bank',
+  shortTermLoan: 'arrowIn',
+  loanRepayment: 'arrowOut',
 };

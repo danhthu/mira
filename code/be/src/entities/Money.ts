@@ -15,6 +15,11 @@ export interface Money {
   readonly month: string;
   readonly debtBalance: number | null;
   readonly netWorth: number | null;
+  readonly realEstate: number | null;
+  readonly financialAssets: number | null;
+  readonly cashSavings: number | null;
+  readonly longTermDebt: number | null;
+  readonly shortTermDebt: number | null;
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly deletedAt: string | null;

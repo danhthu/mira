@@ -24,6 +24,14 @@ export function vnd(value: number | null): string {
   if (value === null) return UNKNOWN;
   const sign = value < 0 ? '−' : '';
   const n = Math.abs(value);
+  // Từ một tỷ trở lên đọc bằng tỷ: "9,4 tỷ", không phải "9400tr" (29/11/2026, khi có tài
+  // sản theo cơ cấu).
+  if (n >= 1_000_000_000) {
+    const ty = n / 1_000_000_000;
+    return `${sign}${Number(ty.toFixed(ty >= 100 ? 0 : 1))
+      .toString()
+      .replace('.', ',')} tỷ`;
+  }
   if (n >= 1_000_000) {
     const tr = n / 1_000_000;
     return `${sign}${(tr >= 100 ? Math.round(tr) : Number(tr.toFixed(1))).toString().replace('.', ',')}tr`;
@@ -39,6 +47,19 @@ export function perMille(value: number | null): string {
 }
 
 /** 9.47 tháng → "9,5". null → "?". */
+/**
+ * Số tháng tự do, một cách ghi cho mọi màn (28/11/2026, audit): trước đây Nhật ký ghi
+ * "1124", Chỉ số "1124,0", Tài chính "10 năm+".
+ *   dưới 10   → một chữ số lẻ: "6,5"
+ *   10 – 119  → số nguyên: "36"
+ *   từ 120    → "10 năm+": quá mười năm thì con số chính xác không còn nói thêm gì.
+ */
+export function freeMonths(value: number | null): string | null {
+  if (value === null) return null;
+  if (value >= 120) return '10 năm+';
+  return value < 10 ? value.toFixed(1).replace('.', ',') : String(Math.floor(value));
+}
+
 export function months(value: number | null): string {
   if (value === null) return UNKNOWN;
   return value.toFixed(1).replace('.', ',');

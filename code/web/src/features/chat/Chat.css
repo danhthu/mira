@@ -274,7 +274,8 @@
 }
 
 .y__keo,
-.y__muoi {
+.y__muoi,
+.y__giong {
   width: 11px;
   height: 11px;
   display: inline-block;
@@ -283,12 +284,19 @@
 
 .y__keo {
   border-radius: 999px;
-  background: var(--candy);
+  background: var(--joy);
+  box-shadow: inset 0 0 0 1.5px var(--joy-edge);
 }
 
 .y__muoi {
   border-radius: 3px;
-  background: var(--salt);
+  background: var(--salt-grain);
+  box-shadow: inset 0 0 0 1.5px var(--salt-edge);
+}
+
+.y__giong {
+  border-radius: 50%;
+  background: var(--seed);
 }
 
 /*
@@ -616,4 +624,178 @@
   align-items: center;
   gap: 12px;
   margin-top: 16px;
+}
+
+/* ─────────────── Đầu tab Nhật ký (29/11/2026, theo bản thiết kế Founder gửi) */
+.song {
+  /* Nền xanh lá nhạt (30/11/2026, theo ý Founder: hồng "đỏ ghê quá"). Không viền. */
+  padding: 16px 16px 12px;
+  background: var(--song-soft);
+  border-radius: var(--radius-lg);
+  color: var(--fg);
+  flex: none;
+}
+
+.song__tren {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.song__hu {
+  flex: none;
+  width: 60px;
+  height: 89px;
+}
+
+.song__giua {
+  flex: 1;
+  min-width: 0;
+}
+
+.song__dau {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 17px;
+}
+
+.song__so em {
+  margin-left: 6px;
+  font-style: normal;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--fg-muted);
+}
+
+.song__so {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.song__so--tot {
+  color: var(--song-ink);
+}
+
+.song__so small {
+  margin-left: 5px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--fg-dim);
+}
+
+.song__thanh {
+  margin-top: 10px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--salt-grain);
+  box-shadow: inset 0 0 0 1px var(--salt-edge);
+  overflow: hidden;
+}
+
+.song__thanh i {
+  display: block;
+  height: 100%;
+  background: var(--joy);
+  border-radius: 999px;
+}
+
+/* Một hàng (28/11/2026, theo ý Founder): nhãn ngắn "đường, muối, giống", không xuống dòng. */
+.song__giai {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 12px;
+  white-space: nowrap;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--fg-dim);
+}
+
+.song__giai span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.song__giai i {
+  width: 10px;
+  height: 10px;
+}
+
+.song__giai b {
+  color: var(--fg);
+}
+
+/* Ba ô số trong thẻ: ba cột, mỗi cột ba hàng — biểu tượng, số, nhãn. Không nền, không viền;
+   một đường kẻ mảnh tách khỏi phần hũ. */
+.song__so3 {
+  display: flex;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--song-line);
+}
+
+.o3 {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 2px;
+  text-decoration: none;
+  color: var(--fg);
+  text-align: center;
+}
+
+.o3 svg {
+  flex: none;
+}
+
+.o3__so {
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.o3__nhan {
+  font-size: 12px;
+  color: var(--fg-dim);
+  white-space: nowrap;
+}
+
+.o3__xu {
+  margin-left: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-style: normal;
+  vertical-align: 2px;
+}
+
+.o3__xu--tot {
+  color: var(--family-ink);
+}
+
+.o3__xu--de-y {
+  color: var(--waste-ink);
+}
+
+.o3--tudo svg {
+  color: var(--work-ink);
+}
+
+.o3--banthan svg {
+  color: var(--personal-ink);
+}
+
+.o3--phi svg {
+  color: var(--waste-ink);
 }

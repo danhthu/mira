@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { topWaste, wasteName } from '../../lib/waste';
 import { BUCKET_LABEL_VI, TIME_BUCKETS, type TimeBucket } from '@mira/contract';
 import { store } from '../../lib/store';
 import { useAsync } from '../../lib/useAsync';
@@ -15,8 +17,10 @@ import { AddButton } from '../../ui/AddButton';
 import { TimeCatalog } from './TimeCatalog';
 import { Icon } from '../../ui/Icon';
 import { ownTimeMinutes, ownTimePerMille } from '../../lib/ownTime';
-import { topWaste, wasteName, wasteTrend } from '../../lib/waste';
-import { WasteBand } from '../../ui/WasteBand';
+import { fourWeekTrend, weekStarts, weeklySeries } from '../../lib/weekly';
+import { DayBars } from '../../ui/DayBars';
+import { WasteRow } from '../../ui/WasteBand';
+import { afterTime } from '../../ui/AlertHost';
 
 const COLOR = BUCKET_FILL;
 
@@ -27,19 +31,27 @@ const COLOR = BUCKET_FILL;
 export function TimeScreen() {
   const day = today();
   const week = weekStartOf(day);
+  // Số ngày đã qua trong tuần, tính cả hôm nay: thứ Hai là 1, Chủ nhật là 7.
+  const soNgay = [0, 1, 2, 3, 4, 5, 6].findIndex((i) => addDays(week, i) === day) + 1;
+  const tongPhut = Math.max(1, soNgay) * 24 * 60;
   const state = useAsync(async () => {
     // Chạy nếp TRƯỚC khi đọc: hàng do nếp sinh phải có mặt trong tổng tuần ngay lần
     // mở đầu tiên, không phải chờ lần mở sau.
     const ngayNep = await store.runRoutines(day);
-    const [summary, entries, previous, nep, categories] = await Promise.all([
+    const tu = addDays(week, -77);
+    const den = addDays(week, 6);
+    const [summary, entries, previous, nep, categories, history, moments] = await Promise.all([
       store.weekSummary(week),
       store.listTimeEntries(week, addDays(week, 6)),
       // Bốn tuần trước, chỉ để tìm nếp cho gợi ý một chạm.
       store.listTimeEntries(addDays(week, -28), addDays(week, -1)),
       store.listRoutines(),
       store.listCategories(),
+      // Mười hai tuần cho thẻ "Từng tuần". Hạt và tiền hỏng thì thẻ vẫn vẽ phần giờ.
+      store.listTimeEntries(tu, den),
+      store.listMoments(tu, den).catch(() => []),
     ]);
-    return { summary, entries, previous, nep, ngayNep, categories };
+    return { summary, entries, previous, nep, ngayNep, categories, history, moments };
   }, [week]);
 
   const [bucket, setBucket] = useState<TimeBucket>('family');
@@ -63,6 +75,7 @@ export function TimeScreen() {
       note: note.trim() === '' ? null : note.trim(),
       categoryId,
     });
+    afterTime({ date: today(), minutes: value, bucket });
     setNote('');
     setMoKhay(false);
     state.reload();
@@ -70,6 +83,15 @@ export function TimeScreen() {
 
   const summary = state.data?.summary ?? null;
   const entries = state.data?.entries ?? [];
+  // Những ngày tuần này ghi quá 24 giờ: gần như chắc chắn là ghi trùng.
+  const quaNgay = (() => {
+    const theoNgay = new Map<string, number>();
+    for (const e of entries) theoNgay.set(e.date, (theoNgay.get(e.date) ?? 0) + e.minutes);
+    return [...theoNgay]
+      .filter(([, m]) => m > 24 * 60)
+      .map(([date, minutes]) => ({ date, minutes }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+  })();
   // Hôm nay đã ghi rồi thì không gợi ý nữa: gợi ý lúc đó chỉ mời ghi trùng.
   const loggedToday = entries.some((e) => e.date === day);
   const nep =
@@ -77,11 +99,14 @@ export function TimeScreen() {
       ? null
       : findRoutine([...(state.data?.previous ?? []), ...entries], day);
   const family = summary?.slices.find((s) => s.bucket === 'family') ?? null;
-  const prevFamily = summary?.previous?.slices.find((s) => s.bucket === 'family') ?? null;
   const waste = summary?.slices.find((s) => s.bucket === 'waste') ?? null;
 
-  const familyDiff =
-    family !== null && prevFamily !== null ? family.minutes - prevFamily.minutes : null;
+  const weeks = weekStarts(week);
+  const history = state.data?.history ?? [];
+  const moments = state.data?.moments ?? [];
+  // Dòng xu hướng của dải Lãng phí dùng đúng phép so của thẻ Từng tuần: bốn tuần với bốn
+  // tuần, mỗi ngày có ghi. So "cùng kỳ tuần trước" đúng chiều 45% số lần (thay-doi.mjs).
+  const wasteTrend4 = fourWeekTrend(weeklySeries('waste', weeks, week, history, moments), 10);
   const goldenShare =
     summary !== null && family !== null && family.minutes > 0
       ? Math.round((summary.goldenMinutes * 100) / family.minutes)
@@ -89,110 +114,132 @@ export function TimeScreen() {
 
   return (
     <div className="screen-body">
-      <div className="row">
-        <div className="title">Thời gian</div>
-        <div className="sm">{labelDay(day)}</div>
-      </div>
-
-      {nep !== null && (
-        <Suggestion
-          nep={nep}
-          onSave={async (entry) => {
-            await store.createTimeEntry(entry);
-            state.reload();
-          }}
-          onDismiss={() => setBoGoiY(true)}
-        />
-      )}
-
-      <div style={{ display: 'flex', alignItems: 'center', marginTop: 4 }}>
-        <Donut
-          parts={(summary?.slices ?? []).map((s) => ({
-            color: COLOR[s.bucket],
-            value: s.perMille / 10,
-          }))}
-        >
-          {/* Tâm vòng nói ĐÃ GHI bao nhiêu trên bao nhiêu giờ tỉnh. Trước đây chỉ có "119h
-              giờ tỉnh", nên nửa vòng xám không ai biết là gì và mọi phần trăm bên cạnh
-              trông nhỏ đi một nửa. */}
-          <div style={{ fontSize: 23, fontWeight: 700 }}>
-            {summary === null ? '—' : fmtMinutes(summary.loggedMinutes)}
-          </div>
-          <div className="sm" style={{ marginTop: 2 }}>
-            {summary === null ? 'giờ tỉnh' : `đã ghi / ${fmtMinutes(summary.wakingMinutes)}`}
-          </div>
-        </Donut>
-        <Legend
-          rows={TIME_BUCKETS.map((b): LegendRow => {
-            const slice = summary?.slices.find((s) => s.bucket === b) ?? null;
-            return {
-              color: COLOR[b],
-              label: BUCKET_LABEL_VI[b],
-              value: slice === null ? '—' : perMille(slice.perMille),
-              to: `/thoi-gian/${b}`,
-            };
-          }).concat(
-            // Phần xám của vòng phải có tên. Không có dòng này thì cột phần trăm cộng lại
-            // chỉ được một nửa mà không ai giải thích vì sao.
-            summary === null
-              ? []
-              : [
-                  {
-                    color: 'var(--line)',
-                    label: 'Chưa ghi',
-                    value: perMille(
-                      Math.max(0, 1000 - summary.slices.reduce((t, s) => t + s.perMille, 0)),
-                    ),
-                    valueColor: 'var(--fg-dim)',
-                  },
-                ],
-          )}
-        />
-      </div>
-
-      {/* Dải giữa màn, y khuôn "Mức dư tháng này" bên Tài chính: một con số liếc là biết. */}
+      {/* Dải "Cho mình và gia đình" đứng thay tiêu đề: một con số liếc là biết, và thanh
+          tab đã nói đây là màn Thời gian. */}
       <ChoMinh
         perMille={summary === null ? null : ownTimePerMille(summary.slices, summary.loggedMinutes)}
         phut={summary === null ? 0 : ownTimeMinutes(summary.slices)}
         daGhi={summary?.loggedMinutes ?? 0}
       />
 
-      <WasteBand
+      {nep !== null && (
+        <Suggestion
+          nep={nep}
+          onSave={async (entry) => {
+            await store.createTimeEntry(entry);
+            afterTime(entry);
+            state.reload();
+          }}
+          onDismiss={() => setBoGoiY(true)}
+        />
+      )}
+
+      {/* Tổng quan tuần này (28/11/2026, theo bản thiết kế): vòng, chú giải có cả số giờ,
+          rồi bảy cột từng ngày. Nhãn nhóm nằm ngoài thẻ, "Xem tất cả" mở mười hai tuần. */}
+      <section className="card tq">
+        <div className="row">
+          <div className="label">Tổng quan tuần này</div>
+          <Link to="/thoi-gian/tung-tuan" className="xem-het">
+            Xem tất cả <span aria-hidden="true">›</span>
+          </Link>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center' }}>
+          {/* Một mẫu số cho cả vòng (28/11/2026, audit): tâm ghi 24h × số ngày đã qua, nên
+              từng phần cũng chia cho đúng số đó. Trước đây phần trăm lấy perMille của máy
+              chủ, tính trên giờ thức CẢ TUẦN — tâm một số, vòng một số. */}
+          <Donut
+            parts={(summary?.slices ?? []).map((s) => ({
+              color: COLOR[s.bucket],
+              value: (s.minutes * 100) / tongPhut,
+            }))}
+          >
+            {/* Tâm vòng (28/11/2026, theo ý Founder): tổng giờ của tuần tính đủ 24 giờ mỗi
+                ngày, từ thứ Hai tới hôm nay. Không phải giờ đã ghi: con số đó ở dải trên. */}
+            <b className="tq__tong">{soNgay * 24}h</b>
+            <span className="tq__phu">{soNgay} ngày × 24h</span>
+          </Donut>
+          <Legend
+            rows={TIME_BUCKETS.map((b): LegendRow => {
+              const slice = summary?.slices.find((s) => s.bucket === b) ?? null;
+              return {
+                color: COLOR[b],
+                label: BUCKET_LABEL_VI[b],
+                value:
+                  slice === null ? '—' : perMille(Math.round((slice.minutes * 1000) / tongPhut)),
+                to: `/thoi-gian/${b}`,
+              };
+            }).concat(
+              // Phần xám của vòng phải có tên. Không có dòng này thì cột phần trăm cộng lại
+              // chỉ được một nửa mà không ai giải thích vì sao.
+              summary === null
+                ? []
+                : [
+                    {
+                      color: 'var(--line)',
+                      // Giờ ngủ nằm trong phần này: tâm vòng tính đủ 24h mỗi ngày.
+                      label: 'Ngủ, chưa ghi',
+                      value: perMille(
+                        Math.max(
+                          0,
+                          1000 -
+                            Math.round(
+                              (summary.slices.reduce((t, s) => t + s.minutes, 0) * 1000) / tongPhut,
+                            ),
+                        ),
+                      ),
+                      valueColor: 'var(--fg-dim)',
+                    },
+                  ],
+            )}
+          />
+        </div>
+        <DayBars week={week} today={day} entries={entries} />
+        {/* Một ngày chỉ có 24 giờ (28/11/2026, audit): ngày 26/11 từng ghi 36,9h vì mục bị
+            ghi trùng, và màn không nói gì. Quá 24h thì nói thẳng, kèm lối sửa. */}
+        {quaNgay.length > 0 && (
+          <p className="canh-bao-ngay">
+            {quaNgay.map((q) => `${labelDay(q.date)} ghi ${fmtMinutes(q.minutes)}`).join('; ')}: quá
+            24 giờ, có thể có mục ghi trùng. Mở từng nhóm bên dưới để xoá bớt.
+          </p>
+        )}
+      </section>
+
+      {/* Gọn một dòng, nền tối (28/11/2026): số giờ làm tròn và tăng/giảm. Từng mục nằm
+          ở màn chi tiết. Mũi tên so trung bình mỗi ngày, cùng phép so của thẻ Từng tuần. */}
+      <WasteRow
         to="/thoi-gian/waste"
         title="Lãng phí tuần này"
+        sub={(() => {
+          const top = topWaste(
+            entries
+              .filter((e) => e.bucket === 'waste')
+              .map((e) => ({
+                name: wasteName(
+                  (state.data?.categories ?? []).find((c) => c.id === e.categoryId)?.name,
+                  e.note,
+                ),
+                amount: e.minutes,
+              })),
+          ).slice(0, 2);
+          return top.length === 0
+            ? null
+            : `Chủ yếu: ${top.map((t) => t.name.toLowerCase()).join(', ')}`;
+        })()}
+        // Cùng cách ghi với nhóm Lãng phí bên dưới ("17h 18m"), không làm tròn riêng.
         value={waste === null || waste.minutes === 0 ? null : fmtMinutes(waste.minutes)}
-        // Không ghi phần trăm: vòng tròn ngay trên đã có "Lãng phí x%" (chia giờ tỉnh). Ghi thêm
-        // một phần trăm khác mẫu số ở đây thì hai con số cãi nhau trên cùng một màn.
-        share={null}
-        top={topWaste(
-          entries
-            .filter((e) => e.bucket === 'waste')
-            .map((e) => ({
-              name: wasteName(
-                (state.data?.categories ?? []).find((c) => c.id === e.categoryId)?.name,
-                e.note,
-              ),
-              amount: e.minutes,
-            })),
-        ).map((t) => ({ name: t.name, value: fmtMinutes(t.amount) }))}
-        trend={wasteTrend(
-          waste?.minutes ?? 0,
-          // Cùng kỳ tuần trước: từ đầu tuần trước tới đúng thứ này của tuần trước.
-          (state.data?.previous ?? []).some((e) => e.date >= addDays(week, -7))
-            ? (state.data?.previous ?? [])
-                .filter(
-                  (e) =>
-                    e.bucket === 'waste' &&
-                    e.date >= addDays(week, -7) &&
-                    e.date <= addDays(day, -7),
-                )
-                .reduce((t, e) => t + e.minutes, 0)
-            : null,
-          fmtMinutes,
-          'cùng kỳ tuần trước',
-          15,
-        )}
-        empty="Tuần này chưa ghi giờ lãng phí nào. Gõ “lướt điện thoại 1 tiếng” bên Nhật ký là có."
+        trend={
+          // Chưa đủ tuần để so, hoặc kỳ trước bằng 0: để trống (28/11/2026, theo ý Founder).
+          wasteTrend4 === null || wasteTrend4.before <= 0
+            ? null
+            : wasteTrend4.dir === 0
+              ? { text: '→ như cũ', good: null }
+              : {
+                  // Phần trăm so với cũ (28/11/2026).
+                  text: `${wasteTrend4.dir === -1 ? '↓' : '↑'} ${Math.round((Math.abs(wasteTrend4.now - wasteTrend4.before) * 100) / wasteTrend4.before)}%`,
+                  // Mấy tuần nặng thì số lên không tô màu: không trách.
+                  good: wasteTrend4.dir === -1 ? true : wasteTrend4.hard ? null : false,
+                }
+        }
       />
 
       {GOLDEN_HOURS && (
@@ -216,37 +263,6 @@ export function TimeScreen() {
           <div className="sm" style={{ marginTop: 9 }}>
             Giờ vàng tính lúc bạn thật sự có mặt. Ngồi cùng nhà mà mỗi người một màn hình thì không
             tính.
-          </div>
-        </div>
-      )}
-
-      {summary?.previous != null && (
-        <div className="card">
-          <span className="flag ok">So với tuần trước</span>
-          <div style={{ fontSize: 20, fontWeight: 700, marginTop: 12 }}>
-            {familyDiff === null || familyDiff === 0
-              ? 'Giờ gia đình gần như không đổi'
-              : familyDiff > 0
-                ? `Giờ gia đình nhiều hơn ${fmtMinutes(familyDiff)}`
-                : `Giờ gia đình ít hơn ${fmtMinutes(-familyDiff)}`}
-          </div>
-          <div className="statrow">
-            <div>
-              <div className="n">{fmtMinutes(summary.loggedMinutes)}</div>
-              <div className="sm">Đã ghi</div>
-            </div>
-            <div>
-              <div className="n" style={{ color: 'var(--green)' }}>
-                {family === null ? '—' : fmtMinutes(family.minutes)}
-              </div>
-              <div className="sm">Gia đình</div>
-            </div>
-            <div>
-              <div className="n" style={{ color: 'var(--amber)' }}>
-                {waste === null ? '—' : fmtMinutes(waste.minutes)}
-              </div>
-              <div className="sm">Lãng phí</div>
-            </div>
           </div>
         </div>
       )}
@@ -397,10 +413,19 @@ function ChoMinh({
   const nac = pm === null ? -1 : Math.min(4, Math.floor(pm / 100));
 
   return (
-    <div className="mucdu">
-      <div className="mucdu__dau">
-        <Icon name="heart" size={19} />
-        <span>Cho mình và gia đình</span>
+    // Bản nhẹ (28/11/2026, theo thiết kế): hai dòng. Dòng một là tên, thước và con số;
+    // dòng hai là một câu ngắn. Viền mảnh, nền nhạt, biểu tượng trong vòng tròn xanh.
+    <div className="cm">
+      <span className="cm__icon" aria-hidden="true">
+        <Icon name="heart" size={16} />
+      </span>
+      <div className="cm__giua">
+        <b className="cm__ten">Cho mình &amp; gia đình</b>
+        <span className="cm__chu">
+          {pm === null
+            ? 'Chưa ghi giờ tuần này'
+            : `${fmtMinutes(phut)} / ${fmtMinutes(daGhi)} đã ghi`}
+        </span>
       </div>
       <div className="mucdu__thuoc" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((i) => (
@@ -411,12 +436,7 @@ function ChoMinh({
           />
         ))}
       </div>
-      <b>{perMille(pm)}</b>
-      <div className="mucdu__chu">
-        {pm === null
-          ? 'Ghi giờ tuần này thì dải này có số.'
-          : `${fmtMinutes(phut)} gia đình và cá nhân, trên ${fmtMinutes(daGhi)} đã ghi tuần này.`}
-      </div>
+      <b className="cm__so">{perMille(pm)}</b>
     </div>
   );
 }

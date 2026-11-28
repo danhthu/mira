@@ -68,3 +68,43 @@ export function WasteBand({
     </Link>
   );
 }
+
+/**
+ * Dải Lãng phí gọn một dòng, nền tối để làm điểm nhấn (màn Thời gian, 28/11/2026 theo ý
+ * Founder): chỉ số giờ làm tròn và mũi tên tăng/giảm. Danh sách từng mục nằm ở màn chi
+ * tiết, chạm vào là tới.
+ */
+export function WasteRow({
+  to,
+  title,
+  value,
+  sub = null,
+  trend,
+}: {
+  readonly to: string;
+  readonly title: string;
+  readonly value: string | null;
+  /** Dòng phụ dưới tên, ví dụ "Chủ yếu: lướt điện thoại". */
+  readonly sub?: string | null;
+  /** `good`: true khi ít đi (xanh), false khi nhiều lên (hổ phách), null là đứng yên. */
+  readonly trend: WasteTrend | null;
+}) {
+  return (
+    <Link to={to} className="phi-row">
+      <Icon name="hourglass" size={18} />
+      <span className="phi-row__ten">
+        {title}
+        {sub !== null && <small>{sub}</small>}
+      </span>
+      {trend !== null && (
+        <span
+          className={`phi-row__xu${trend.good === true ? ' phi-row__xu--tot' : trend.good === false ? ' phi-row__xu--xau' : ''}`}
+        >
+          {trend.text}
+        </span>
+      )}
+      <b>{value ?? '—'}</b>
+      <i aria-hidden>›</i>
+    </Link>
+  );
+}

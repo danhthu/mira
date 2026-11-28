@@ -1,169 +1,293 @@
 /**
- * Vòng dòng tiền tháng: thu nhập vào, bốn khoản ra, còn lại ở giữa.
+ * Dòng tiền tháng: NGUỒN TIỀN ở trên, SỬ DỤNG TIỀN ở dưới (29/11/2026, theo bản thiết kế
+ * Founder gửi). Thay cho vòng dòng tiền.
  *
- * ──────────────────────── KHÁC CONCEPT MỘT CHỖ QUAN TRỌNG ────────────────────────
+ * ─────────────────────── VÌ SAO BỎ VÒNG ───────────────────────
  *
- * Concept vẽ thu nhập thành một lát NGANG HÀNG với chi tiêu, đầu tư, lãng phí. Nhưng thu
- * nhập không phải một lát — nó là **cái bánh**, còn ba khoản kia là phần bị cắt đi. Xếp
- * chúng cạnh nhau trong một vòng thì tổng vòng không có nghĩa gì, và một người tiêu hết
- * sạch lại nhìn giống một người tiêu một nửa.
+ * Vòng chỉ có một mẫu số. Tháng chi vượt thu rồi vay bù thì vòng phải chọn: lấy thu nhập
+ * làm mẫu thì các lát tràn quá 100%, lấy tổng ra làm mẫu thì khoản vay biến mất. Hai thanh
+ * tách được hai câu: tiền từ đâu (thu nhập, và phần sọc là đi vay), rồi tiền đi đâu (mỗi ô
+ * to theo số tiền, phần trăm so với thu nhập).
  *
- * Nên ở đây: **vòng là thu nhập**, các lát là chỗ nó đi — chi tiêu, đầu tư, lãng phí,
- * trả nợ — và phần xanh còn lại là tiền ở lại với bạn. Giữa vòng là con số đó.
+ * Khung của phần Sử dụng = thu nhập + vay. Còn thiếu mà chưa ghi vay thì phần thiếu là
+ * một đoạn sọc riêng ở thanh Nguồn, gọi đúng tên "chưa rõ nguồn bù", không đoán là vay.
  *
- * Tiêu quá thu thì vòng kín hết và giữa vòng là số âm. Không bôi đỏ cảnh cáo, không thêm
- * dấu than: con số tự nói.
+ * ─────────────────────── MÀU ───────────────────────
  *
- * ─────────────────── ĐẦU TƯ NẰM TRONG VÒNG MÀ KHÔNG PHẢI MỘT KHOẢN MẤT ───────────────────
- *
- * Đầu tư rời tay nhưng không rời người: nó chuyển sang tài sản ròng. Vẫn phải vẽ, vì
- * không vẽ thì "còn lại" nói sai — tiền ấy không còn trong túi tháng này. Nhưng phải nói
- * rõ nó khác lãng phí, nếu không hai lát cạnh nhau sẽ đọc như hai lỗi giống nhau.
- *
- * Đó cũng là chỗ con số giữa vòng KHÁC "mức dư" ở thẻ dưới: mức dư không trừ đầu tư. Hai
- * số khác nhau cạnh nhau mà không giải thích là chỗ người ta tưởng app tính sai.
+ * Thâm hụt và phần sọc ở thanh Nguồn tô ĐỎ, đúng bản thiết kế. Founder mở ngoại lệ cho
+ * ràng buộc cứng số 3 ở chỗ này (29/11/2026): một tháng tiêu quá thu là tín hiệu cần nhìn
+ * thấy ngay. Các ô dùng bộ token `--tile-*`, đủ tối để chữ trắng đạt 4,5:1 —
+ * `npm run check-colors` canh.
  */
 import type { MoneyFlowCell, MoneyMonth } from '@mira/contract';
 import { Link } from 'react-router-dom';
 import { vnd } from '../../lib/format';
+import type { IncomeSplit } from '../../lib/incomeKind';
+import type { ExpenseSplit } from '../../lib/expenseKind';
 
-/** Một lát của vòng. */
-interface Lat {
+interface O {
   readonly ten: string;
   readonly so: number;
   readonly color: string;
-  /** Ô tiền để bấm xuống. `null` với "Còn lại" — nó là phần dư, không phải một ô. */
+  readonly soc?: boolean;
   readonly cell: MoneyFlowCell | null;
 }
 
-/** "2026-11-25T…" → "25/11". Mốc ngày, không có giờ: nhịp của màn này là tháng. */
-function shortDate(iso: string): string | null {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  return `${d.getDate()}/${d.getMonth() + 1}`;
+interface Rect {
+  readonly o: O;
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
 }
 
-export function CashFlow({ row }: { readonly row: MoneyMonth | null }) {
+/**
+ * Chia khung theo kiểu cắt đôi: nhóm đầu gom tới khi đủ nửa tổng, cắt theo cạnh dài, rồi
+ * chia tiếp từng nửa. Ô lớn nhất đứng một mình ở góc trái, như bản thiết kế.
+ */
+function chia(os: readonly O[], x: number, y: number, w: number, h: number): Rect[] {
+  if (os.length === 0) return [];
+  const [dau] = os;
+  if (os.length === 1 && dau !== undefined) return [{ o: dau, x, y, w, h }];
+  const tong = os.reduce((t, o) => t + o.so, 0);
+  let k = 0;
+  let a = 0;
+  while (k < os.length - 1 && a + (os[k]?.so ?? 0) <= tong / 2) {
+    a += os[k]?.so ?? 0;
+    k += 1;
+  }
+  if (k === 0) {
+    a = os[0]?.so ?? 0;
+    k = 1;
+  }
+  const A = os.slice(0, k);
+  const B = os.slice(k);
+  const r = a / tong;
+  return w >= h
+    ? [...chia(A, x, y, w * r, h), ...chia(B, x + w * r, y, w * (1 - r), h)]
+    : [...chia(A, x, y, w, h * r), ...chia(B, x, y + h * r, w, h * (1 - r))];
+}
+
+export function CashFlow({
+  row,
+  title,
+  income,
+  expense,
+}: {
+  readonly row: MoneyMonth | null;
+  readonly title: string;
+  /** Thu nhập tách thường xuyên / phát sinh. Tổng hai phần bằng `row.netIncome`. */
+  readonly income: IncomeSplit;
+  /** Chi tiêu tách thiết yếu / hưởng thụ. Tổng hai phần bằng `row.monthlyExpense`. */
+  readonly expense: ExpenseSplit;
+}) {
   const thu = row?.netIncome ?? null;
-  const chi = row?.monthlyExpense ?? 0;
-  const invest = row?.investment ?? 0;
-  const wasted = row?.wastedMoney ?? 0;
-  const debt = row?.debtPayment ?? 0;
 
-  const enteredOn = row?.updatedAt == null ? null : shortDate(row.updatedAt);
-
-  // Chưa nhập thu nhập thì KHÔNG vẽ. Vẽ một vòng không có mẫu số là vẽ một tỷ lệ bịa.
+  // Chưa nhập thu nhập thì KHÔNG vẽ. Phần trăm không có mẫu số là phần trăm bịa.
   if (thu === null || thu <= 0) {
     return (
       <div className="card">
-        <div className="label">Dòng tiền tháng</div>
+        <div className="label">{title}</div>
         <p className="empty" style={{ marginTop: 10 }}>
-          Nhập <b>thu nhập ròng</b> thì Mira vẽ được tháng này: tiền vào bao nhiêu, đi đâu,
-          còn lại bao nhiêu. Bấm dấu <b>+</b> ở góc dưới.
+          Nhập <b>thu nhập ròng</b> thì Mira vẽ được tháng này: tiền từ đâu, đi đâu, còn lại bao
+          nhiêu. Bấm dấu <b>+</b> ở góc dưới.
         </p>
       </div>
     );
   }
 
-  const ra = chi + invest + wasted + debt;
-  const left = thu - ra;
+  const chi = row?.monthlyExpense ?? 0;
+  const phi = row?.wastedMoney ?? 0;
+  const dauTu = row?.investment ?? 0;
+  const traNo = row?.debtPayment ?? 0;
+  const traVay = row?.loanRepayment ?? 0;
+  const vay = row?.shortTermLoan ?? 0;
 
-  /**
-   * THỨ TỰ NÀY LÀ MỘT RÀNG BUỘC MÀU, KHÔNG PHẢI SỞ THÍCH.
-   *
-   * Hai lát kề nhau trên vòng phải phân biệt được bằng độ sáng. Thứ tự tự nhiên của
-   * concept — chi tiêu, đầu tư, lãng phí, trả nợ — đặt đỏ cạnh xanh đậm, tỉ lệ 1,24:
-   * dưới ngưỡng, và trên điện thoại ngoài nắng hai lát ấy dính thành một mảng.
-   *
-   * Thứ tự dưới đây đạt cả năm cặp kề nhau, kể cả cặp đầu-cuối vì vòng thì khép kín.
-   * `npm run check-colors` canh chỗ này — đổi thứ tự thì phải đổi cả `VONG_TIEN` bên đó.
-   */
-  const slice: readonly Lat[] = ([
-    { ten: 'Chi tiêu', so: chi, color: 'var(--red)', cell: 'monthlyExpense' },
-    { ten: 'Lãng phí', so: wasted, color: 'var(--waste)', cell: 'wastedMoney' },
-    { ten: 'Đầu tư', so: invest, color: 'var(--work)', cell: 'investment' },
-    { ten: 'Trả nợ', so: debt, color: 'var(--navy)', cell: 'debtPayment' },
-    { ten: 'Còn lại', so: Math.max(0, left), color: 'var(--family)', cell: null },
-  ] as const satisfies readonly Lat[]).filter((x) => x.so > 0);
+  const ra = chi + phi + dauTu + traNo + traVay;
+  // Cân đối của tháng: thu nhập trừ MỌI khoản ra, kể cả đầu tư. Khác "mức dư" (không trừ
+  // đầu tư): câu ở đây là "tháng này tiền có đủ chảy không", và tiền gửi tiết kiệm cũng
+  // phải có nguồn.
+  const can = thu - ra;
+  const thieuChuaRo = Math.max(0, -can - vay);
+  const conLai = Math.max(0, can + vay);
+  const nho = Math.abs(can) < thu * 0.01;
 
-  // Tiêu quá thu: mẫu số là TỔNG ĐÃ RA, không phải thu nhập. Lấy thu nhập làm mẫu số thì
-  // các lát cộng lại vượt quá vòng và hình vẽ vô nghĩa.
-  const denominator = Math.max(thu, ra);
+  // Một dòng nhỏ (29/11/2026, theo ý Founder): "Thu nhập: 15tr, hụt: −2,2tr". Chỉ nói
+  // khi HỤT (28/11/2026): phần dư đã nằm trong ô Còn lại của biểu đồ, nói lại là đếm hai lần.
+  const hut = can < 0 && !nho;
 
-  const R = 52;
-  const CHU_VI = 2 * Math.PI * R;
-  let passed = 0;
+  const khung = thu + vay + thieuChuaRo;
+  const hepTx = income.regular > 0 && income.regular / khung < 0.3;
+  const pct = (n: number) => `${Math.round((n * 100) / thu)}%`;
+
+  const os: readonly O[] = (
+    [
+      // Chi tiêu tách hai ô (29/11/2026, theo bản thiết kế): thiết yếu và hưởng thụ.
+      // Hai phần không khớp tổng (chưa tải xong khoản lẻ) thì giữ một ô Chi tiêu.
+      ...(expense.essential + expense.leisure === chi
+        ? [
+            {
+              ten: 'Thiết yếu',
+              so: expense.essential,
+              color: 'var(--tile-expense)',
+              cell: 'monthlyExpense' as const,
+            },
+            {
+              ten: 'Hưởng thụ',
+              so: expense.leisure,
+              color: 'var(--tile-leisure)',
+              cell: 'monthlyExpense' as const,
+            },
+          ]
+        : [
+            {
+              ten: 'Chi tiêu',
+              so: chi,
+              color: 'var(--tile-expense)',
+              cell: 'monthlyExpense' as const,
+            },
+          ]),
+      { ten: 'Đầu tư', so: dauTu, color: 'var(--tile-invest)', cell: 'investment' },
+      { ten: 'Lãng phí', so: phi, color: 'var(--tile-waste)', cell: 'wastedMoney' },
+      { ten: 'Trả nợ', so: traNo, color: 'var(--tile-debt)', cell: 'debtPayment' },
+      {
+        ten: 'Trả vay ngắn hạn',
+        so: traVay,
+        color: 'var(--tile-repay)',
+        soc: true,
+        cell: 'loanRepayment',
+      },
+      { ten: 'Còn lại', so: conLai, color: 'var(--tile-left)', cell: null },
+    ] as const satisfies readonly O[]
+  )
+    .filter((o) => o.so > 0)
+    .sort((a, b) => b.so - a.so);
+
+  // Khung danh nghĩa 340 × 300 để chọn hướng cắt; vẽ ra bằng phần trăm.
+  const W = 340;
+  const H = 190;
+  const rects = chia(os, 0, 0, W, H);
 
   return (
-    <div className="card">
+    <section className="card dt" aria-label={title}>
       <div className="row">
-        <div className="label">Dòng tiền tháng</div>
-        {/* "Đã nhập · 25/11": nhịp nhập của màn này là THÁNG, mà nhịp gõ chat là NGÀY.
-            Người mở giữa tháng cần biết mấy con số đang nhìn là của hôm nào. */}
-        {enteredOn !== null && <div className="sm">Đã nhập · {enteredOn}</div>}
+        <div className="label">{title}</div>
+        <Link to="/tai-chinh/tung-thang" className="xem-het">
+          Xem tất cả <span aria-hidden="true">›</span>
+        </Link>
       </div>
 
-      <div className="cf">
-        <svg className="cf__ring" viewBox="0 0 130 130" role="img" aria-label="Dòng tiền tháng">
-          {/* Xoay −90° để lát đầu bắt đầu từ đỉnh vòng, chỗ mắt nhìn vào trước. */}
-          <g transform="translate(65,65) rotate(-90)">
-            <circle r={R} className="cf__track" />
-            {slice.map((l) => {
-              const phan = (l.so / denominator) * CHU_VI;
-              const el = (
-                <circle
-                  key={l.ten}
-                  r={R}
-                  className="cf__slice"
-                  stroke={l.color}
-                  strokeDasharray={`${phan} ${CHU_VI}`}
-                  strokeDashoffset={-passed}
-                />
-              );
-              passed += phan;
-              return el;
-            })}
-          </g>
-          <text x="65" y="62" textAnchor="middle" className="cf__amount">
-            {left >= 0 ? `+${vnd(left)}` : vnd(left)}
-          </text>
-          <text x="65" y="78" textAnchor="middle" className="cf__caption">
-            {left >= 0 ? 'còn lại' : 'thiếu'}
-          </text>
-        </svg>
+      <div className="dt__so dt__so--nho">
+        Thu nhập: <b>{vnd(thu)}</b>
+        {hut && (
+          <>
+            , <b className="dt__hut">hụt: {vnd(can)}</b>
+          </>
+        )}
+      </div>
 
-        <div className="cf__list">
-          <Link className="cf__row" to="/tai-chinh/netIncome">
-            <i style={{ background: 'var(--family-ink)' }} />
-            <span>Thu nhập</span>
-            <b style={{ color: 'var(--green)' }}>+{vnd(thu)}</b>
+      <div className="dt__nguon">
+        {/* Thu nhập hai màu (29/11/2026): thường xuyên và phát sinh. Phần nào quá hẹp
+            thì không chữ, tên và số nằm ở dòng chú dưới thanh. */}
+        {income.regular > 0 && (
+          <Link
+            to="/tai-chinh/netIncome"
+            className="dt__thu"
+            style={{ flexGrow: income.regular / khung }}
+            aria-label={`Thu nhập thường xuyên ${vnd(income.regular)}`}
+          >
+            {income.regular / khung >= 0.3 ? `Thường xuyên ${vnd(income.regular)}` : ''}
           </Link>
-          {slice
-            .filter((l) => l.ten !== 'Còn lại')
-            .map((l) => (
-              <Link className="cf__row" to={`/tai-chinh/${l.cell ?? ''}`} key={l.ten}>
-                <i style={{ background: l.color }} />
-                <span>{l.ten}</span>
-                <b>−{vnd(l.so)}</b>
-              </Link>
-            ))}
+        )}
+        {income.extra > 0 && (
+          <Link
+            to="/tai-chinh/netIncome"
+            className="dt__thu dt__thu--ps"
+            style={{ flexGrow: income.extra / khung }}
+            aria-label={`Thu nhập phát sinh ${vnd(income.extra)}`}
+          >
+            {/* Không nhãn (28/11/2026, theo ý Founder): màu đoạn đã nói đây là phần thêm. */}
+          </Link>
+        )}
+        {income.regular + income.extra === 0 && (
+          <Link to="/tai-chinh/netIncome" className="dt__thu" style={{ flexGrow: thu / khung }}>
+            Thu nhập {vnd(thu)}
+          </Link>
+        )}
+        {vay > 0 && (
+          <Link
+            to="/tai-chinh/shortTermLoan"
+            className="dt__vay"
+            style={{ flexGrow: vay / khung }}
+            aria-label={`Vay ngắn hạn ${vnd(vay)}`}
+          />
+        )}
+        {thieuChuaRo > 0 && (
+          <span
+            className="dt__vay dt__vay--chua"
+            style={{ flexGrow: thieuChuaRo / khung }}
+            aria-label={`Còn thiếu ${vnd(thieuChuaRo)}`}
+          />
+        )}
+      </div>
+      {/* Phần thiếu chưa rõ nguồn: chỉ còn đoạn sọc, không nhãn (29/11/2026). Câu cuối thẻ
+          đã nói con số. */}
+      {/* Dòng chú dưới thanh: chỉ cho phần quá hẹp không ghi chữ được bên trong. */}
+      {(vay > 0 || hepTx) && (
+        <div className="dt__nguon-chu">
+          {hepTx && <span className="dt__chu-tx">Thường xuyên {vnd(income.regular)}</span>}
+          {vay > 0 && <span>Vay ngắn hạn {vnd(vay)}</span>}
         </div>
+      )}
+
+      {/* Khung kiểu bản đồ nhiệt chứng khoán (29/11/2026): chữ nằm giữa ô, ô vừa thì chỉ
+          còn phần trăm, ô nhỏ thì không chữ. Tên và số đầy đủ nằm ở chú giải màu bên dưới. */}
+      <div className="dt__map">
+        {rects.map(({ o, x, y, w, h }) => {
+          const muc = w >= 110 && h >= 64 ? 'du' : w >= 52 && h >= 34 ? 'so' : 'trong';
+          return (
+            <Link
+              key={o.ten}
+              to={o.cell === null ? '/tai-chinh/netIncome' : `/tai-chinh/${o.cell}`}
+              className={`dt__o${o.soc === true ? ' dt__o--soc' : ''}`}
+              aria-label={`${o.ten} ${pct(o.so)} · ${vnd(o.so)}`}
+              style={{
+                left: `${(x * 100) / W}%`,
+                top: `${(y * 100) / H}%`,
+                width: `${(w * 100) / W}%`,
+                height: `${(h * 100) / H}%`,
+                ['--o' as string]: o.color,
+              }}
+            >
+              {muc === 'du' && <b>{o.ten}</b>}
+              {muc !== 'trong' && <span>{pct(o.so)}</span>}
+            </Link>
+          );
+        })}
+      </div>
+      <div className="dt__giai">
+        {os.map((o) => (
+          <span key={o.ten}>
+            <i className={o.soc === true ? 'is-soc' : undefined} style={{ background: o.color }} />
+            {/* Chỉ tên (29/11/2026): số tiền đọc ở nhãn từng nhóm bên dưới. */}
+            {o.ten}
+          </span>
+        ))}
       </div>
 
-      {/* Nói thẳng những gì KHÔNG nằm trong vòng. Một biểu đồ dòng tiền mà thiếu một
-          khoản chi lớn thì nó không sai một chút — nó sai hẳn, và người đọc không biết. */}
-      {chi === 0 && (
-        <p className="sm" style={{ marginTop: 10 }}>
-          Chưa nhập chi tiêu tháng, nên vòng này mới chỉ có tiền vào.
-        </p>
-      )}
-
-      {invest > 0 && (
-        <p className="sm" style={{ marginTop: 10, lineHeight: 1.55 }}>
-          {vnd(invest)} đầu tư không mất đi — nó rời túi tháng này và chuyển sang tài sản
-          ròng. Vì vậy mức dư ở thẻ dưới không trừ nó.
-        </p>
-      )}
-    </div>
+      <p className="sm dt__chu">
+        {vay > 0 && (
+          <>Khung tổng = {vnd(khung)} (thu nhập + vay). Phần sọc ở thanh Nguồn là tiền đi vay. </>
+        )}
+        {vay > 0 && dauTu > 0 && (
+          <>
+            Chú ý: vừa vay {vnd(vay)} vừa đầu tư {vnd(dauTu)}, nên dừng ô đầu tư trước khi vay.{' '}
+          </>
+        )}
+        {traVay > 0 && (
+          <>Khoản vay tháng trước quay lại thành ô sọc "Trả vay ngắn hạn", chiếm chỗ của Đầu tư. </>
+        )}
+      </p>
+    </section>
   );
 }

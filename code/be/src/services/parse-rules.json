@@ -293,6 +293,19 @@
     "moneyOnly": true
   },
   "mood": {
+    "wish": [
+      "uoc",
+      "uoc gi",
+      "uoc mo",
+      "uoc mong",
+      "mong uoc",
+      "hy vong",
+      "hi vong",
+      "mong rang",
+      "mot ngay nao do",
+      "sau nay se"
+    ],
+    "$wishNote": "Hạt giống (29/11/2026): một mong ước cho tương lai. Xét TRƯỚC vui và buồn — 'ước gì con vui' là mong ước, không phải ngày vui. Không nhận chữ 'mong' trần: bỏ dấu xong 'mong' trùng 'mỏng', 'móng'.",
     "$note": "Xét trên CẢ CÂU, và chỉ khi không đọc được giờ hay tiền. Được phép dài, khác hẳn tuKhoaO: nhận nhầm ở đây chỉ là một hạt thừa. KHÔNG nhận chữ trần mơ hồ — bỏ dấu xong thì 'khó' với 'kho' (kho cá) giống hệt nhau, 'ổn' với 'ồn' cũng vậy.",
     "happy": [
       "vui",

@@ -212,11 +212,13 @@
 /* Kẹo tròn, muối vuông — phân biệt bằng hình chứ không chỉ bằng màu. */
 .wel__candy {
   border-radius: 999px;
-  background: var(--candy);
+  background: var(--joy);
+  box-shadow: inset 0 0 0 1.5px var(--joy-edge);
 }
 .wel__salt {
   border-radius: 3px;
-  background: var(--salt);
+  background: var(--salt-grain);
+  box-shadow: inset 0 0 0 1.5px var(--salt-edge);
 }
 .wel__two {
   display: flex;

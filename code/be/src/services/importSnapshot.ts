@@ -16,8 +16,8 @@ import { HabitRepository } from '../database/repositories/HabitRepository';
 import { RoutineRepository } from '../database/repositories/RoutineRepository';
 import { CategoryRepository } from '../database/repositories/CategoryRepository';
 import { MoneyEntryRepository } from '../database/repositories/MoneyEntryRepository';
-import type { MoneyFlowCell, TimeBucket } from '../shared/types/enums';
-import { MONEY_FLOW_CELLS, TIME_BUCKETS } from '../shared/constants';
+import type { GoalArea, MomentTag, MoneyFlowCell, TimeBucket } from '../shared/types/enums';
+import { GOAL_AREAS, MOMENT_TAGS, MONEY_FLOW_CELLS, TIME_BUCKETS } from '../shared/constants';
 import { badRequest } from '../shared/errors';
 
 export interface ImportResult {
@@ -131,8 +131,9 @@ export async function importSnapshot(db: IDatabase, userId: string, raw: unknown
     let hat = 0;
     for (const x of mang('moments')) {
       const m = x as Record<string, unknown>;
-      if (typeof m.date !== 'string' || (m.kind !== 'candy' && m.kind !== 'salt')) continue;
-      await moments.create(userId, { date: m.date, kind: m.kind, text: stringOrNull(m.text) });
+      if (typeof m.date !== 'string' || (m.kind !== 'candy' && m.kind !== 'salt' && m.kind !== 'seed')) continue;
+      const tag = typeof m.tag === 'string' && MOMENT_TAGS[m.kind].includes(m.tag) ? (m.tag as MomentTag) : null;
+      await moments.create(userId, { date: m.date, kind: m.kind, tag, text: stringOrNull(m.text) });
       hat += 1;
     }
 
@@ -180,17 +181,20 @@ export async function importSnapshot(db: IDatabase, userId: string, raw: unknown
     }
 
     let mucTieu = 0;
+    const goalMoi = new Map<string, string>();
     for (const x of mang('goals')) {
       const g = x as Record<string, unknown>;
       const tier = g.tier;
       if (tier !== 'long' && tier !== 'quarter' && tier !== 'rhythm') continue;
       if (typeof g.title !== 'string' || !isInteger(g.weeklyMinutes)) continue;
-      await goals.create(userId, {
+      const taoMT = await goals.create(userId, {
         tier,
         title: g.title,
+        area: (GOAL_AREAS as readonly unknown[]).includes(g.area) ? (g.area as GoalArea) : null,
         weeklyMinutes: g.weeklyMinutes,
         sourceBucket: laBucket(g.sourceBucket) ? g.sourceBucket : undefined,
       });
+      if (typeof g.id === 'string') goalMoi.set(g.id, taoMT.id);
       mucTieu += 1;
     }
 
@@ -202,7 +206,8 @@ export async function importSnapshot(db: IDatabase, userId: string, raw: unknown
       const h = x as Record<string, unknown>;
       if (typeof h.title !== 'string' || !isInteger(h.targetPerWeek)) continue;
       if (h.targetPerWeek < 1 || h.targetPerWeek > 7) continue;
-      const tao = await habits.create(userId, h.title, h.targetPerWeek);
+      const gMoi = typeof h.goalId === 'string' ? (goalMoi.get(h.goalId) ?? null) : null;
+      const tao = await habits.create(userId, h.title, h.targetPerWeek, gMoi);
       if (typeof h.id === 'string') idMoi.set(h.id, tao.id);
       thoiQuen += 1;
     }

@@ -10,12 +10,11 @@ import {
 } from '@mira/contract';
 import { store } from '../../lib/store';
 import { useAsync } from '../../lib/useAsync';
-import { quickSuggestion } from '../../lib/suggestion';
 import { entrySignature } from '../../lib/duplicate';
 import { AnswerQuestion, type AnswerSource } from './AnswerQuestion';
 import { remindersDue, loggedManually, shiftWeekday, type Reminder } from '../../lib/reminder';
 import { addDays, labelDay, monthOf, today, weekStartOf } from '../../lib/date';
-import { minutes as fmtMinutes, months as fmtMonths, vnd, UNKNOWN } from '../../lib/format';
+import { minutes as fmtMinutes, vnd } from '../../lib/format';
 import {
   ONBOARD_STEPS,
   SKIP_ALL,
@@ -26,7 +25,17 @@ import {
 } from '../../lib/onboarding';
 import { oldGrainCaption, oldGrainRange, pickOldGrain } from '../../lib/oldGrain';
 import { EditWritten } from './EditWritten';
+import { afterMoney, afterTime } from '../../ui/AlertHost';
 import './Chat.css';
+import {
+  DiaryTile,
+  LifeStrip,
+  freeMonthsText,
+  minuteTrend,
+  monthTrend,
+  wholeHours,
+} from './LifeStrip';
+import { GRAIN_LABEL } from '../../lib/grain';
 
 /**
  * Màn Nhật ký, dạng chat.
@@ -120,18 +129,6 @@ const GOI_Y: readonly string[] = [
   'nhắc tôi uống nước lúc 3 giờ chiều',
 ];
 
-/**
- * Câu của một phím Ghi nhanh, để điền vào ô gõ: "đi lại đi làm 2h", "nhà cửa 30 phút",
- * "lướt điện thoại 5h06". Dạng nào cũng là dạng bộ đọc đã có bài kiểm.
- */
-function cauNhanh(label: string, minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  const thoiLuong =
-    h === 0 ? `${m} phút` : m === 0 ? `${h}h` : `${h}h${String(m).padStart(2, '0')}`;
-  return `${label.toLowerCase()} ${thoiLuong}`;
-}
-
 /** Có ít nhất một ý ghi được. Câu chỉ toàn "chưa hiểu" và "không ghi" thì là không. */
 const ghiDuoc = (kq: ParseResult): boolean =>
   kq.yChi.some(
@@ -179,10 +176,12 @@ export function ChatScreen() {
     // chạy ở đây thì ba ô số đầu màn thiếu giờ nếp cho tới khi ai đó mở Thời gian. Hỏng
     // thì thôi, màn vẫn chạy — nếp chỉ đỡ việc gõ.
     await store.runRoutines(day).catch(() => []);
-    const [summary, money, ganDay, nhac, hatDs, danhMuc, muoiToiHan, hatXua, nep] =
-      await Promise.all([
+    const [summary, money, moneyTruoc, ganDay, nhac, hatDs, muoiToiHan, hatXua] = await Promise.all(
+      [
         store.weekSummary(weekStartOf(day)),
         store.getMoney(monthOf(day)),
+        // Tháng trước, cho dòng xu hướng của ô Tháng tự do.
+        store.getMoney(monthOf(addDays(`${monthOf(day)}-01`, -1))).catch(() => null),
         // Hai tuần đổ lại, để rút phím Ghi nhanh. Lấy cả đời thì phím tắt đóng băng theo
         // thói quen năm ngoái, mà việc của màn này là ghi chuyện hôm nay.
         store.listTimeEntries(addDays(day, -SUGGESTION_WINDOW_DAYS), day),
@@ -190,25 +189,13 @@ export function ChatScreen() {
         // Hũ 90 ngày, để trả lời "hũ ra sao". Cùng một lượt song song với mọi thứ khác nên
         // không thêm nhịp chờ nào.
         store.listMoments(addDays(day, -GRAIN_WINDOW_DAYS), day),
-        // Tên danh mục cho phím Ghi nhanh. Hỏng thì phím chỉ thiếu nhãn, màn vẫn chạy.
-        store.listCategories().catch(() => []),
         // Hai thứ kéo người ta quay lại. Trước 26/11/2026 chúng nằm ở hai màn không ai mở.
         store.momentsDue(day).catch(() => []),
         store.listMoments(cuTu, cuDen).catch(() => []),
-        store.listRoutines().catch(() => []),
-      ]);
+      ],
+    );
 
-    // Việc nào nếp đã lo hôm nay thì không mời ghi tay nữa: chạm phím là ghi hai lần.
-    const thu = String(((new Date(`${day}T00:00:00`).getDay() + 6) % 7) + 1);
-    const nepHomNay = nep.filter((n) => n.days.includes(thu));
-    const doNepLo = (e: (typeof ganDay)[number]): boolean =>
-      e.routineId !== null ||
-      nepHomNay.some((n) =>
-        n.categoryId !== null
-          ? n.categoryId === e.categoryId
-          : n.bucket === e.bucket &&
-            n.title.trim().toLowerCase() === (e.note ?? '').trim().toLowerCase(),
-      );
+    // Hàng phím Ghi nhanh đã bỏ (29/11/2026): không còn tải danh mục, nếp để rút phím.
 
     // Giờ lấy từ đồng hồ TRÌNH DUYỆT, không phải máy chủ: "21:00" nghĩa là chín giờ tối
     // chỗ người dùng đang ngồi.
@@ -223,18 +210,18 @@ export function ChatScreen() {
       keo: hatDs.filter((h) => h.kind === 'candy').length,
       muoi: hatDs.filter((h) => h.kind === 'salt').length,
     };
+    // Riêng tháng này, cho dải Cuộc sống: hũ đóng theo tháng.
+    const thangNay = hatDs.filter((h) => h.date.startsWith(monthOf(day)));
+    const hatThang = thangNay.map((h) => h.kind);
 
     return {
       summary,
       money,
-      goi: quickSuggestion(
-        ganDay.filter((e) => !doNepLo(e)),
-        undefined,
-        new Map(danhMuc.map((d) => [d.id, d.name])),
-      ),
+      moneyTruoc,
       denHan,
       ganDay,
       hat,
+      hatThang,
       muoiToiHan: muoiToiHan.length,
       hatCu: pickOldGrain(hatXua),
     };
@@ -417,6 +404,9 @@ export function ChatScreen() {
       reminder: [],
       byIndex: {},
     };
+    // Cảnh báo vượt ngân sách/mục tiêu: tính SAU khi ghi hết cả câu, để "ăn 200k, cafe 50k"
+    // đọc đúng tổng chứ không đọc dở giữa hai lần ghi.
+    const daGhi: (() => void)[] = [];
     try {
       for (const [i, y] of yChi.entries()) {
         if (y.kind === 'time') {
@@ -430,6 +420,7 @@ export function ChatScreen() {
           });
           veT.time.push(ra.id);
           veT.byIndex[i] = ra.id;
+          daGhi.push(() => afterTime(y));
           // Thêm ngay, không chờ tải lại: câu kế tiếp có thể tới trước khi tải xong.
           known.current.add(rateKey(y));
         } else if (y.kind === 'grain') {
@@ -451,6 +442,14 @@ export function ChatScreen() {
             });
             veT.money.push(ra.id);
             veT.byIndex[i] = ra.id;
+            daGhi.push(() =>
+              afterMoney({
+                date: y.date,
+                amount: y.vnd,
+                cell: y.cell as MoneyFlowCell,
+                categoryId: y.categoryId,
+              }),
+            );
           } else {
             // Ô mức: đọc trước khi ghi, để Hoàn tác trả lại đúng con số cũ.
             const hienCo = (await store.getMoney(y.month)).month;
@@ -460,6 +459,7 @@ export function ChatScreen() {
         }
       }
       setDong((d) => d.map((x) => (x.id === id ? { ...x, saved: true, saving: false, veT } : x)));
+      for (const f of daGhi) f();
     } catch (cause: unknown) {
       // Hỏng giữa chừng: phần đã ghi vẫn còn, nên phải nói ra và vẫn cho gỡ phần đó.
       setDong((d) =>
@@ -541,16 +541,10 @@ export function ChatScreen() {
   const summary = tomTat.data?.summary ?? null;
   const derived = tomTat.data?.money.derived ?? null;
   const waste = summary?.slices.find((s) => s.bucket === 'waste') ?? null;
-  /**
-   * Giờ Gia đình tuần — thay chỗ ô "giờ vàng tuần".
-   *
-   * Giờ vàng là tập con của Gia đình, và Founder tạm bỏ khái niệm đó. Ô này giữ nguyên
-   * chỗ, nguyên màu, nguyên phép so với tuần trước — chỉ đổi mẫu số từ "một phần Gia
-   * đình" sang "cả Gia đình".
-   */
-  const giaDinh = summary?.slices.find((s) => s.bucket === 'family')?.minutes ?? null;
-  const giaDinhTruoc =
-    summary?.previous?.slices.find((s) => s.bucket === 'family')?.minutes ?? null;
+  // Ô giữa đổi từ Gia đình sang BẢN THÂN (29/11/2026, theo bản thiết kế Founder gửi).
+  const banThan = summary?.slices.find((s) => s.bucket === 'personal')?.minutes ?? null;
+  const banThanTruoc = summary?.previous?.slices.find((s) => s.bucket === 'personal')?.minutes ?? 0;
+  const phiTruoc = summary?.previous?.slices.find((s) => s.bucket === 'waste')?.minutes ?? 0;
 
   /**
    * Nguyên liệu để Mira trả lời câu hỏi.
@@ -567,85 +561,53 @@ export function ChatScreen() {
     keo: tomTat.data?.hat.keo ?? 0,
     muoi: tomTat.data?.hat.muoi ?? 0,
   };
-  const goi = tomTat.data?.goi ?? [];
   const denHan = tomTat.data?.denHan ?? [];
-
-  /**
-   * Chênh giờ vàng so tuần trước.
-   *
-   * `previous` đã là **null khi không so được** — tuần trước trống, hoặc tuần này ghi ít
-   * ngày hơn. Máy chủ giữ chốt đó, client không được tự nối lại: so tổng 3 ngày với tổng
-   * 7 ngày thì cái gì cũng "giảm", và Mira từng báo "lãng phí giảm 26h" đúng kiểu đó.
-   */
-  const lechVang =
-    summary?.previous == null || giaDinh === null || giaDinhTruoc === null
-      ? null
-      : giaDinh - giaDinhTruoc;
-
-  /** Lãng phí chiếm bao nhiêu phần giờ tỉnh. Chưa ghi gì thì không có mẫu số để chia. */
-  const tyLePhi =
-    summary === null || summary.wakingMinutes === 0 || waste === null || waste.minutes === 0
-      ? null
-      : Math.round((waste.minutes * 100) / summary.wakingMinutes);
 
   return (
     <div className="chat">
-      <div className="chat__dau">
-        <div>
-          <div className="title" style={{ fontSize: 21 }}>
-            {labelDay(day)}
-          </div>
-          <div className="sm" style={{ marginTop: 2 }}>
-            Mira
-          </div>
-        </div>
-        <Link to="/toi" className="sm">
-          Tôi ›
-        </Link>
-      </div>
+      {/* Bỏ dòng ngày + "Tôi ›" (29/11/2026, theo ý Founder): màn mở thẳng vào thẻ Cuộc
+          sống. Màn Tôi vẫn vào được từ Hũ. */}
 
-      {/*
-        Ba con số, không phải mười hai. Đây là màn để GÕ, phần đọc số nằm ở các tab kia.
-
-        Mỗi ô có thêm một DÒNG ĐỌC THỨ HAI. Một con số trần thì ngày thứ chín không còn
-        gì để nhìn — mà giữ cho mới mẻ là đòn bẩy +49% trong giả lập. Dòng thứ hai nói
-        con số ấy đang đi hướng nào, hoặc nó lớn cỡ nào so với cả ngày.
-
-        Dòng ấy VẮNG khi chưa đủ căn cứ, không điền bừa một số 0.
-      */}
-      <div className="chat__so">
-        <Link to="/tai-chinh" className="chat__o chat__o--tudo">
-          <b>{fmtMonths(derived?.freeCapitalMonths ?? null)}</b>
-          <span>tháng tự do</span>
-          {derived?.thinExpense === true && <i className="chat__phu">ghi chi thêm vài ngày</i>}
-          {derived?.surplusPerMille != null && (
-            <i className="chat__phu">dư {Math.round(derived.surplusPerMille / 10)}% thu nhập</i>
-          )}
-        </Link>
-        <Link to="/thoi-gian/family" className="chat__o chat__o--vang">
-          <b style={{ color: 'var(--green)' }}>
-            {giaDinh === null || giaDinh === 0 ? UNKNOWN : fmtMinutes(giaDinh)}
-          </b>
-          <span>gia đình tuần</span>
-          {lechVang !== null && (
-            <i
-              className="chat__phu"
-              style={{ color: lechVang >= 0 ? 'var(--green)' : 'var(--fg-muted)' }}
-            >
-              {lechVang >= 0 ? '▲' : '▼'} {fmtMinutes(Math.abs(lechVang))} so tuần trước
-            </i>
-          )}
-        </Link>
-        <Link to="/thoi-gian/waste" className="chat__o chat__o--phi">
-          <b style={{ color: 'var(--amber)' }}>
-            {waste === null || waste.minutes === 0 ? UNKNOWN : fmtMinutes(waste.minutes)}
-          </b>
-          <span>lãng phí tuần</span>
-          {tyLePhi !== null && <i className="chat__phu">≈ {tyLePhi}% giờ tỉnh</i>}
-        </Link>
-      </div>
+      {/* Dải Cuộc sống (29/11/2026, theo ý Founder): hạt đường, hạt muối tháng này. Cùng
+          khuôn dải đầu màn Thời gian. */}
+      {/* Đầu tab Nhật ký (29/11/2026, theo bản thiết kế Founder gửi): thẻ Cuộc sống có cái
+          hũ, rồi ba ô số — tháng tự do, bản thân tuần, lãng phí tuần — mỗi ô một dòng xu
+          hướng so kỳ trước. Dòng xu hướng VẮNG khi chưa so được, không điền bừa số 0. */}
 
       <div className="chat__cuon">
+        {/* Thẻ Cuộc sống nằm TRONG vùng cuộn (28/11/2026, theo ý Founder): cả thẻ và chat
+            cuộn chung, chỉ ô gõ đứng yên. Thẻ đứng ngoài thì chat chỉ còn một khe. */}
+        <LifeStrip hat={tomTat.data?.hatThang ?? null}>
+          <DiaryTile
+            to="/tai-chinh"
+            tone="tudo"
+            icon="wallet"
+            label="tháng tự do"
+            value={freeMonthsText(derived?.freeCapitalMonths ?? null)}
+            trend={monthTrend(
+              derived?.freeCapitalMonths ?? null,
+              tomTat.data?.moneyTruoc?.derived.freeCapitalMonths ?? null,
+            )}
+          />
+          <DiaryTile
+            to="/thoi-gian/personal"
+            tone="banthan"
+            icon="person"
+            label="bản thân tuần"
+            value={banThan === null || banThan === 0 ? null : wholeHours(banThan)}
+            trend={summary?.previous == null ? null : minuteTrend(banThan, banThanTruoc, true)}
+          />
+          <DiaryTile
+            to="/thoi-gian/waste"
+            tone="phi"
+            icon="hourglass"
+            label="lãng phí tuần"
+            value={waste === null || waste.minutes === 0 ? null : wholeHours(waste.minutes)}
+            trend={
+              summary?.previous == null ? null : minuteTrend(waste?.minutes ?? 0, phiTruoc, false)
+            }
+          />
+        </LifeStrip>
         {/*
           Lời nhắc đã quá giờ, nằm NGAY TRONG dòng trò chuyện chứ không phải một hộp
           thoại nhảy ra. Mở Mira lên là thấy, cùng chỗ với mọi thứ khác Mira nói.
@@ -665,7 +627,9 @@ export function ChatScreen() {
           </div>
         ))}
 
-        {dong.length === 0 && buoc === null && (
+        {/* Lời mời và chip mẫu LUÔN nằm đầu vùng cuộn (28/11/2026, theo ý Founder): trước
+            đây gõ một câu là chúng biến mất, cuộn lên cũng không thấy. */}
+        {buoc === null && (
           <div className="chat__moi">
             {(tomTat.data?.muoiToiHan ?? 0) > 0 && (
               <Link to="/hu" className="chat__toihan">
@@ -750,35 +714,7 @@ export function ChatScreen() {
         <div ref={duoi} />
       </div>
 
-      {/*
-        Ghi nhanh: một chạm thay vì một câu.
-
-        Phím rút từ CHÍNH nhật ký người dùng, không phải một danh sách gõ cứng. Mẫu tham
-        khảo có tám ô cố định (Vận động, Ăn uống, Đọc sách…) — đẹp trong ảnh, nhưng đó là
-        danh mục của người thiết kế. Người ngồi đây đi làm 8 tiếng, đi lại 2 tiếng, ăn tối
-        30 phút; đó mới là phím đúng.
-
-        Chưa đủ dữ liệu thì hàng này KHÔNG hiện. Một hàng phím rỗng là thêm một khoảng
-        trống bấm được, không phải một lối tắt.
-      */}
-      {goi.length > 0 && (
-        <div className="chat__nhanh">
-          {goi.map((g) => (
-            <button
-              key={g.khoa}
-              type="button"
-              className="nhanh"
-              disabled={reading}
-              // 27/11/2026: chạm là ĐIỀN vào ô gõ, không ghi luôn. Founder muốn sửa số
-              // trước khi gửi — hôm nay đi lại 1 tiếng chứ không phải 2 như mọi hôm.
-              onClick={() => dien(cauNhanh(g.label, g.minutes))}
-            >
-              <b>{g.label}</b>
-              <span>{fmtMinutes(g.minutes)}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      {/* Bỏ hàng phím Ghi nhanh trên ô gõ (29/11/2026, theo ý Founder). */}
 
       <div className="chat__go">
         <input
@@ -1005,8 +941,10 @@ function IntentCard({
     return (
       <Mo onOpen={onOpen}>
         <b>
-          <i className={y.grain === 'candy' ? 'y__keo' : 'y__muoi'} />{' '}
-          {y.grain === 'candy' ? 'Viên kẹo' : 'Hạt muối'}
+          <i
+            className={y.grain === 'candy' ? 'y__keo' : y.grain === 'seed' ? 'y__giong' : 'y__muoi'}
+          />{' '}
+          {GRAIN_LABEL[y.grain]}
           {y.date !== homNay ? ` · ${labelDay(y.date)}` : ''}
         </b>
         <span>{y.text}</span>

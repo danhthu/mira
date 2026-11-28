@@ -1,8 +1,9 @@
-import type { GoalTier, TimeBucket } from '../types/enums';
+import type { GoalArea, GoalTier, TimeBucket } from '../types/enums';
 
 export interface CreateGoalDto {
   tier: GoalTier;
   title: string;
+  area?: GoalArea | null;
   weeklyMinutes: number;
   /** Luật khai nguồn. Bỏ trống thì mặc định lấy từ nhóm lãng phí. */
   sourceBucket?: TimeBucket;
@@ -10,6 +11,8 @@ export interface CreateGoalDto {
 
 export interface UpdateGoalDto {
   title?: string;
+  /** undefined = giữ nguyên; null = bỏ chọn. */
+  area?: GoalArea | null;
   weeklyMinutes?: number;
 }
 

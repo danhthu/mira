@@ -169,7 +169,7 @@ export function buildStory(
     const w = monday(m.date);
     const h = hat.get(w) ?? { keo: 0, muoi: 0 };
     if (m.kind === 'candy') h.keo += 1;
-    else h.muoi += 1;
+    else if (m.kind === 'salt') h.muoi += 1;
     hat.set(w, h);
   }
 

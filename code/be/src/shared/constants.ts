@@ -1,4 +1,4 @@
-import type { DunbarRing, GoalTier, TimeBucket, TimeEntrySource , MoneyFlowCell } from './types/enums';
+import type { DunbarRing, GoalArea, GoalTier, TimeBucket, TimeEntrySource , MoneyFlowCell } from './types/enums';
 
 // Giá trị mặc định phải khớp DEFAULT trong migrations: repository ghi giá trị tường
 // minh cho mọi cột nên DEFAULT của DB không bao giờ được dùng tới.
@@ -22,6 +22,23 @@ export const QUARTER_GOAL_DAYS = 90;
  * Trần số mục tiêu đang chạy mỗi tầng. Vượt trần thì phải bỏ bớt — Mira không bán
  * việc gỡ trần, vì chính cái trần mới là thứ chữa bệnh đặt quá nhiều.
  */
+/** Sáu mảng đời của mục tiêu, khớp CHECK ở migration 019. */
+export const GOAL_AREAS: readonly GoalArea[] = [
+  'career',
+  'finance',
+  'health',
+  'family',
+  'experience',
+  'growth',
+];
+
+/** Loại con hợp lệ cho từng loại hạt, khớp CHECK ở migration 020. */
+export const MOMENT_TAGS: Record<'candy' | 'salt' | 'seed', readonly string[]> = {
+  candy: ['joy', 'moment'],
+  salt: ['challenge', 'sadness'],
+  seed: [],
+};
+
 export const GOAL_TIER_CAP: Record<GoalTier, number> = { long: 3, quarter: 2, rhythm: 5 };
 
 /**
@@ -90,4 +107,6 @@ export const MONEY_FLOW_CELLS: readonly MoneyFlowCell[] = [
   'investment',
   'wastedMoney',
   'debtPayment',
+  'shortTermLoan',
+  'loanRepayment',
 ];

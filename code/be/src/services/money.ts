@@ -75,9 +75,67 @@ export async function buildMonth(
     investment: lay('investment'),
     wastedMoney: lay('wastedMoney'),
     debtPayment: lay('debtPayment'),
-    debtBalance: row?.debtBalance ?? null,
-    netWorth: row?.netWorth ?? null,
+    shortTermLoan: lay('shortTermLoan'),
+    loanRepayment: lay('loanRepayment'),
+    ...effectiveLevels(row),
     updatedAt: moc,
+  };
+}
+
+type Levels = Pick<
+  MoneyMonth,
+  | 'debtBalance'
+  | 'netWorth'
+  | 'realEstate'
+  | 'financialAssets'
+  | 'cashSavings'
+  | 'longTermDebt'
+  | 'shortTermDebt'
+>;
+
+/**
+ * Tài sản ròng và dư nợ HIỆU LỰC (29/11/2026).
+ *
+ * Người đã khai cơ cấu (ba loại tài sản, hai loại nợ) thì hai số tổng SUY RA từ cơ cấu:
+ * tài sản ròng = tổng tài sản − tổng nợ, dư nợ = nợ dài hạn + nợ ngắn hạn. Hai cột cũ
+ * không bị ghi đè, chỉ thôi được đọc — xoá cơ cấu đi là số cũ hiện lại nguyên vẹn.
+ *
+ * Chưa khai ô cơ cấu nào thì dùng hai số gõ tay như trước. Khai một nửa (có tài sản,
+ * chưa có nợ) thì phần thiếu tính là 0 ở phía cơ cấu: người khai tài sản mà bỏ trống nợ
+ * thường là không nợ, và trộn một nửa cơ cấu với một nửa số cũ là cộng hai hệ quy chiếu.
+ */
+export function effectiveLevels(
+  row: {
+    readonly debtBalance: number | null;
+    readonly netWorth: number | null;
+    readonly realEstate: number | null;
+    readonly financialAssets: number | null;
+    readonly cashSavings: number | null;
+    readonly longTermDebt: number | null;
+    readonly shortTermDebt: number | null;
+  } | null,
+): Levels {
+  const r = row ?? {
+    debtBalance: null,
+    netWorth: null,
+    realEstate: null,
+    financialAssets: null,
+    cashSavings: null,
+    longTermDebt: null,
+    shortTermDebt: null,
+  };
+  const assetParts = [r.realEstate, r.financialAssets, r.cashSavings];
+  const debtParts = [r.longTermDebt, r.shortTermDebt];
+  const coCoCau = [...assetParts, ...debtParts].some((v) => v !== null);
+  const sum = (xs: readonly (number | null)[]) => xs.reduce<number>((t, v) => t + (v ?? 0), 0);
+  return {
+    realEstate: r.realEstate,
+    financialAssets: r.financialAssets,
+    cashSavings: r.cashSavings,
+    longTermDebt: r.longTermDebt,
+    shortTermDebt: r.shortTermDebt,
+    debtBalance: coCoCau ? sum(debtParts) : r.debtBalance,
+    netWorth: coCoCau ? sum(assetParts) - sum(debtParts) : r.netWorth,
   };
 }
 

@@ -7,9 +7,11 @@
  */
 import type {
   Goal,
+  GoalArea,
   GoalTier,
   Moment,
   MomentKind,
+  MomentTag,
   MoneyMonth,
   SaltAnswer,
   TimeBucket,
@@ -21,7 +23,7 @@ import { asObject, requireQuery } from './engine';
 // TIME_BUCKETS lấy từ constants nội bộ chứ không từ @mira/contract: mọi import từ
 // contract trong `be` phải là `import type` để tầng này không phụ thuộc runtime vào
 // một package ESM, trong khi `be` biên dịch sang CommonJS.
-import { TIME_BUCKETS } from '../shared/constants';
+import { GOAL_AREAS, TIME_BUCKETS } from '../shared/constants';
 import { badRequest, notFound } from '../shared/errors';
 import { assertDate, weekSummary } from '../services/time';
 import { answerRevisit, createMoment, dueForRevisit } from '../services/moment';
@@ -29,16 +31,13 @@ import { assertMonth, buildMonthWithDerived } from '../services/money';
 import {
   createMoneyCategory,
   renameMoneyCategory,
+  setMoneyCategoryBudget,
   archiveMoneyCategory,
   readMoneyCategory,
 } from '../services/moneyCategory';
-import {
-  createMoneyEntry,
-  updateMoneyEntry,
-  deleteMoneyEntry,
-} from '../services/moneyEntry';
+import { createMoneyEntry, updateMoneyEntry, deleteMoneyEntry } from '../services/moneyEntry';
 import { createGoal, deleteGoal, endGoal, goalBudget, updateGoal } from '../services/goal';
-import { createHabit, habitWeek, toggleCheck } from '../services/habit';
+import { createHabit, habitWeek, setHabitGoal, toggleCheck } from '../services/habit';
 import { login, loginWithGoogle } from '../services/auth';
 import { importSnapshot } from '../services/importSnapshot';
 import { exportSnapshot } from '../services/exportSnapshot';
@@ -51,6 +50,9 @@ import {
   createCategory,
 } from '../services/category';
 import { createReminder, updateReminder, deleteReminder, skipReminder } from '../services/reminder';
+import { pushEnabled, readSubscription, sendTo } from '../services/push';
+import { deleteAccount } from '../services/deleteAccount';
+import { getTargets, putTargets } from '../services/targets';
 import { checkRateLimit, resetCounter, PARSE_THRESHOLD } from './rateLimit';
 import type { Money } from '../entities/Money';
 
@@ -114,6 +116,7 @@ const toContractMoment = (m: {
   id: string;
   date: string;
   kind: MomentKind;
+  tag: MomentTag | null;
   text: string | null;
   revisitAt: string | null;
   revisitAnswer: SaltAnswer | null;
@@ -121,6 +124,7 @@ const toContractMoment = (m: {
   id: m.id,
   date: m.date,
   kind: m.kind,
+  tag: m.tag,
   text: m.text,
   revisitAt: m.revisitAt,
   revisitAnswer: m.revisitAnswer,
@@ -130,6 +134,7 @@ const toContractGoal = (g: {
   id: string;
   tier: GoalTier;
   title: string;
+  area: GoalArea | null;
   weeklyMinutes: number;
   sourceBucket: TimeBucket;
   startedOn: string;
@@ -140,6 +145,7 @@ const toContractGoal = (g: {
   id: g.id,
   tier: g.tier,
   title: g.title,
+  area: g.area,
   weeklyMinutes: g.weeklyMinutes,
   sourceBucket: g.sourceBucket,
   startedOn: g.startedOn,
@@ -147,8 +153,6 @@ const toContractGoal = (g: {
   endedOn: g.endedOn,
   handedOverTo: g.handedOverTo,
 });
-
-
 
 // ─────────────────────────────────────────────────────── handlers
 
@@ -222,7 +226,11 @@ const postDoc: Handler = async (req, deps, userId) => {
   // trong `docCau`. Khớp được thì câu chat ghi ra mục ĐÃ phân loại, nên màn Thời gian
   // không đầy dòng trắng và cái danh mục họ vừa làm không thành vô dụng.
   const categories = await deps.categories.findActive(userId);
-  const bc = { today: homNay, categories, moneyCategories: await deps.moneyCategories.findActive(userId) };
+  const bc = {
+    today: homNay,
+    categories,
+    moneyCategories: await deps.moneyCategories.findActive(userId),
+  };
 
   // CHỈ CÓ TẦNG LUẬT. Không gọi LLM, không cần khoá API.
   //
@@ -290,7 +298,10 @@ const listReminders: Handler = async (req, deps, userId) => {
 
 const postReminder: Handler = async (req, deps, userId) => {
   const b = asObject(req.body);
-  return { status: 201, body: await createReminder(deps, userId, { at: b.at, days: b.days, text: b.text }) };
+  return {
+    status: 201,
+    body: await createReminder(deps, userId, { at: b.at, days: b.days, text: b.text }),
+  };
 };
 
 const patchReminder: Handler = async (req, deps, userId) => {
@@ -387,7 +398,11 @@ const postRunRoutines: Handler = async (req, deps, userId) => {
 
 const postRoutineEnd: Handler = async (req, deps, userId) => ({
   status: 200,
-  body: await endRoutine({ routines: deps.routines, timeEntries: deps.timeEntries }, userId, req.params.id ?? ''),
+  body: await endRoutine(
+    { routines: deps.routines, timeEntries: deps.timeEntries },
+    userId,
+    req.params.id ?? '',
+  ),
 });
 
 const postSkipDay: Handler = async (req, deps, userId) => {
@@ -428,7 +443,12 @@ const createTimeEntry: Handler = async (req, deps, userId) => {
     // Có danh mục thì ô lấy TỪ DANH MỤC, không lấy từ client. Client gửi ô khác với ô
     // của danh mục thì một trong hai sai, và danh mục mới là thứ người dùng đã khai.
     bucket: dm?.bucket ?? readBucket(body.bucket, 'bucket'),
-    golden: dm === null ? body.golden === true : body.golden === undefined ? dm.golden : body.golden === true,
+    golden:
+      dm === null
+        ? body.golden === true
+        : body.golden === undefined
+          ? dm.golden
+          : body.golden === true,
     note: readText(body.note, 'note'),
     categoryId: dm?.id ?? null,
   });
@@ -438,7 +458,8 @@ const createTimeEntry: Handler = async (req, deps, userId) => {
 const patchTimeEntry: Handler = async (req, deps, userId) => {
   const body = asObject(req.body);
   const id = req.params.id ?? '';
-  const dm = body.categoryId === undefined ? null : await readCategory(deps, userId, body.categoryId);
+  const dm =
+    body.categoryId === undefined ? null : await readCategory(deps, userId, body.categoryId);
 
   /**
    * ĐỔI Ô THÌ BỎ DANH MỤC, trừ khi cùng lúc chọn danh mục mới.
@@ -458,7 +479,8 @@ const patchTimeEntry: Handler = async (req, deps, userId) => {
 
   const updated = await deps.timeEntries.update(userId, id, {
     minutes: body.minutes === undefined ? undefined : readMinutes(body.minutes, 'minutes'),
-    bucket: dm?.bucket ?? (body.bucket === undefined ? undefined : readBucket(body.bucket, 'bucket')),
+    bucket:
+      dm?.bucket ?? (body.bucket === undefined ? undefined : readBucket(body.bucket, 'bucket')),
     golden: body.golden === undefined ? undefined : body.golden === true,
     note: body.note === undefined ? undefined : readText(body.note, 'note'),
     categoryId: doiO ? null : body.categoryId === undefined ? undefined : (dm?.id ?? null),
@@ -489,11 +511,20 @@ const listMoments: Handler = async (req, deps, userId) => {
   return { status: 200, body: rows.map(toContractMoment) };
 };
 
+/** Loại con của hạt: thiếu = undefined, null = bỏ, chuỗi phải là một trong bốn loại. */
+function readTag(v: unknown): MomentTag | null | undefined {
+  if (v === undefined) return undefined;
+  if (v === null) return null;
+  if (v === 'joy' || v === 'moment' || v === 'challenge' || v === 'sadness') return v;
+  throw badRequest('tag phải là joy, moment, challenge hoặc sadness');
+}
+
 const postMoment: Handler = async (req, deps, userId) => {
   const body = asObject(req.body);
   const moment = await createMoment(deps, userId, {
     date: String(body.date ?? ''),
     kind: body.kind as MomentKind,
+    tag: readTag(body.tag) ?? null,
     text: readText(body.text, 'text'),
   });
   return { status: 201, body: toContractMoment(moment) };
@@ -515,12 +546,18 @@ const listDueMoments: Handler = async (req, deps, userId) => {
  */
 const patchMoment: Handler = async (req, deps, userId) => {
   const body = asObject(req.body);
-  if (body.kind !== undefined && body.kind !== 'candy' && body.kind !== 'salt') {
-    throw badRequest('kind phải là candy hoặc salt');
+  if (
+    body.kind !== undefined &&
+    body.kind !== 'candy' &&
+    body.kind !== 'salt' &&
+    body.kind !== 'seed'
+  ) {
+    throw badRequest('kind phải là candy, salt hoặc seed');
   }
   const ra = await deps.moments.update(userId, req.params.id ?? '', {
     text: body.text === undefined ? undefined : readText(body.text, 'text'),
     kind: body.kind as MomentKind | undefined,
+    tag: readTag(body.tag),
   });
   // Hạt muối đã trả lời câu hỏi lại thì câu UPDATE không khớp — nói đúng lý do, đừng
   // trả về "không tìm thấy" cho một hạt đang nằm sờ sờ trên màn hình.
@@ -560,7 +597,15 @@ const putMoney: Handler = async (req, deps, userId) => {
   const month = assertMonth(req.params.month ?? '');
   const body = asObject(req.body);
 
-  const dongChay = ['netIncome', 'monthlyExpense', 'investment', 'wastedMoney', 'debtPayment'];
+  const dongChay = [
+    'netIncome',
+    'monthlyExpense',
+    'investment',
+    'wastedMoney',
+    'debtPayment',
+    'shortTermLoan',
+    'loanRepayment',
+  ];
   const lam = dongChay.filter((k) => body[k] !== undefined);
   if (lam.length > 0) {
     throw badRequest(
@@ -571,6 +616,11 @@ const putMoney: Handler = async (req, deps, userId) => {
   await deps.money.upsert(userId, month, {
     debtBalance: readVnd(body.debtBalance, 'debtBalance'),
     netWorth: readVnd(body.netWorth, 'netWorth'),
+    realEstate: readVnd(body.realEstate, 'realEstate'),
+    financialAssets: readVnd(body.financialAssets, 'financialAssets'),
+    cashSavings: readVnd(body.cashSavings, 'cashSavings'),
+    longTermDebt: readVnd(body.longTermDebt, 'longTermDebt'),
+    shortTermDebt: readVnd(body.shortTermDebt, 'shortTermDebt'),
   });
   return { status: 200, body: await buildMonthWithDerived(deps, userId, month) };
 };
@@ -607,6 +657,26 @@ const patchMoneyCategory: Handler = async (req, deps, userId) => {
   };
 };
 
+const postMoneyCategoryBudget: Handler = async (req, deps, userId) => ({
+  status: 200,
+  body: await setMoneyCategoryBudget(
+    deps,
+    userId,
+    req.params.id ?? '',
+    asObject(req.body).monthlyBudget,
+  ),
+});
+
+const getTargetsRoute: Handler = async (_req, deps, userId) => ({
+  status: 200,
+  body: await getTargets(deps.db, userId),
+});
+
+const putTargetsRoute: Handler = async (req, deps, userId) => ({
+  status: 200,
+  body: await putTargets(deps.db, userId, asObject(req.body)),
+});
+
 /** Cất đi, không xoá: khoản cũ còn trỏ về nó và lịch sử không được đổi. */
 const postMoneyCategoryArchive: Handler = async (req, deps, userId) => ({
   status: 200,
@@ -637,7 +707,8 @@ const postMoneyEntry: Handler = async (req, deps, userId) => {
 
 const patchMoneyEntry: Handler = async (req, deps, userId) => {
   const b = asObject(req.body);
-  const dm = b.categoryId === undefined ? undefined : await readMoneyCategory(deps, userId, b.categoryId);
+  const dm =
+    b.categoryId === undefined ? undefined : await readMoneyCategory(deps, userId, b.categoryId);
   return {
     status: 200,
     body: await updateMoneyEntry(
@@ -654,6 +725,14 @@ const deleteMoneyEntryRoute: Handler = async (req, deps, userId) => {
   await deleteMoneyEntry(deps, userId, req.params.id ?? '');
   return { status: 204, body: undefined };
 };
+
+/** Mảng của mục tiêu: thiếu = undefined (giữ nguyên), null = bỏ chọn, chuỗi phải hợp lệ. */
+function readArea(v: unknown): GoalArea | null | undefined {
+  if (v === undefined) return undefined;
+  if (v === null) return null;
+  if (typeof v === 'string' && (GOAL_AREAS as readonly string[]).includes(v)) return v as GoalArea;
+  throw badRequest(`area phải là một trong: ${GOAL_AREAS.join(', ')}`);
+}
 
 const listGoals: Handler = async (req, deps, userId) => {
   const tier = req.query.tier as GoalTier | undefined;
@@ -673,8 +752,10 @@ const postGoal: Handler = async (req, deps, userId) => {
   const goal = await createGoal(deps, userId, {
     tier,
     title: String(body.title ?? ''),
+    area: readArea(body.area) ?? null,
     weeklyMinutes: readMinutes(body.weeklyMinutes, 'weeklyMinutes'),
-    sourceBucket: body.sourceBucket === undefined ? undefined : readBucket(body.sourceBucket, 'sourceBucket'),
+    sourceBucket:
+      body.sourceBucket === undefined ? undefined : readBucket(body.sourceBucket, 'sourceBucket'),
   });
   return { status: 201, body: toContractGoal(goal) };
 };
@@ -683,8 +764,11 @@ const patchGoal: Handler = async (req, deps, userId) => {
   const body = asObject(req.body);
   const goal = await updateGoal(deps, userId, req.params.id ?? '', {
     title: body.title === undefined ? undefined : String(body.title),
+    area: readArea(body.area),
     weeklyMinutes:
-      body.weeklyMinutes === undefined ? undefined : readMinutes(body.weeklyMinutes, 'weeklyMinutes'),
+      body.weeklyMinutes === undefined
+        ? undefined
+        : readMinutes(body.weeklyMinutes, 'weeklyMinutes'),
   });
   return { status: 200, body: toContractGoal(goal) };
 };
@@ -713,6 +797,31 @@ const getHabitWeek: Handler = async (req, deps, userId) => {
   return { status: 200, body: rows };
 };
 
+function habitDto(h: {
+  id: string;
+  title: string;
+  targetPerWeek: number;
+  goalId: string | null;
+  startedOn: string;
+  endedOn: string | null;
+}) {
+  return {
+    id: h.id,
+    title: h.title,
+    targetPerWeek: h.targetPerWeek,
+    goalId: h.goalId,
+    startedOn: h.startedOn,
+    endedOn: h.endedOn,
+  };
+}
+
+/** goalId trong body: thiếu hoặc null = không gắn; có thì phải là chuỗi. */
+function readGoalId(v: unknown): string | null {
+  if (v === undefined || v === null || v === '') return null;
+  if (typeof v !== 'string') throw badRequest('goalId phải là chuỗi hoặc null');
+  return v;
+}
+
 const postHabit: Handler = async (req, deps, userId) => {
   const body = asObject(req.body);
   const habit = await createHabit(
@@ -720,38 +829,79 @@ const postHabit: Handler = async (req, deps, userId) => {
     userId,
     String(body.title ?? ''),
     readMinutes(body.targetPerWeek, 'targetPerWeek'),
+    readGoalId(body.goalId),
   );
-  return {
-    status: 201,
-    body: {
-      id: habit.id,
-      title: habit.title,
-      targetPerWeek: habit.targetPerWeek,
-      startedOn: habit.startedOn,
-      endedOn: habit.endedOn,
-    },
-  };
+  return { status: 201, body: habitDto(habit) };
+};
+
+const postHabitGoal: Handler = async (req, deps, userId) => {
+  const body = asObject(req.body);
+  const habit = await setHabitGoal(deps, userId, req.params.id ?? '', readGoalId(body.goalId));
+  return { status: 200, body: habitDto(habit) };
 };
 
 const postHabitCheck: Handler = async (req, deps, userId) => {
   const body = asObject(req.body);
-  await toggleCheck(deps, userId, req.params.id ?? '', String(body.date ?? ''), body.done !== false);
+  await toggleCheck(
+    deps,
+    userId,
+    req.params.id ?? '',
+    String(body.date ?? ''),
+    body.done !== false,
+  );
   return { status: 204 };
 };
 
 const postHabitEnd: Handler = async (req, deps, userId) => {
   const ended = await deps.habits.end(userId, req.params.id ?? '');
   if (ended === null) throw notFound('Không có thói quen đang chạy với id này');
-  return {
-    status: 200,
-    body: {
-      id: ended.id,
-      title: ended.title,
-      targetPerWeek: ended.targetPerWeek,
-      startedOn: ended.startedOn,
-      endedOn: ended.endedOn,
-    },
-  };
+  return { status: 200, body: habitDto(ended) };
+};
+
+// ── thông báo đẩy
+
+/** Khoá công khai VAPID. Không bí mật: trình duyệt cần nó để đăng ký. Rỗng = máy chủ chưa bật đẩy. */
+const getPushKey: Handler = async (_req, deps) => ({
+  status: 200,
+  body: { publicKey: pushEnabled(deps.pushConfig) ? deps.pushConfig.publicKey : null },
+});
+
+const postPushSubscribe: Handler = async (req, deps, userId) => {
+  if (!pushEnabled(deps.pushConfig)) throw badRequest('Máy chủ chưa bật thông báo đẩy');
+  await deps.push.upsert(userId, readSubscription(asObject(req.body)));
+  return { status: 204 };
+};
+
+const postPushUnsubscribe: Handler = async (req, deps, userId) => {
+  const endpoint = asObject(req.body).endpoint;
+  if (typeof endpoint !== 'string') throw badRequest('Thiếu endpoint');
+  await deps.push.remove(userId, endpoint);
+  return { status: 204 };
+};
+
+/** Gửi một thông báo thử tới mọi thiết bị của người này. Trả số thiết bị nhận. */
+const postPushTest: Handler = async (_req, deps, userId) => {
+  if (!pushEnabled(deps.pushConfig)) throw badRequest('Máy chủ chưa bật thông báo đẩy');
+  const subs = await deps.push.listByUser(userId);
+  let sent = 0;
+  for (const s of subs) {
+    const ok = await sendTo(deps.push, deps.pushConfig, s, {
+      title: 'Mira',
+      body: 'Thông báo thử. Tới giờ nhắc, Mira sẽ gửi như thế này.',
+      url: '/toi',
+      tag: 'thu',
+    });
+    if (ok) sent += 1;
+  }
+  return { status: 200, body: { devices: subs.length, sent } };
+};
+
+// ── xoá tài khoản: xoá hẳn, phải gõ đúng tên đăng nhập. Xem services/deleteAccount.ts.
+const deleteMe: Handler = async (req, deps, userId) => {
+  const user = await deps.users.findById(userId);
+  if (user === null) throw notFound('Tài khoản không còn tồn tại');
+  await deleteAccount(deps.db, userId, user.username, asObject(req.body).confirm);
+  return { status: 204 };
 };
 
 /** Nhập cả bộ dữ liệu, thay toàn bộ cái đang có của người này. */
@@ -776,6 +926,11 @@ export const routes: readonly Route[] = [
   { method: 'POST', path: '/auth/google', handler: postGoogle, cong_khai: true },
   { method: 'POST', path: '/auth/login', handler: postLogin, cong_khai: true },
   { method: 'GET', path: '/auth/me', handler: getMe },
+  { method: 'DELETE', path: '/auth/me', handler: deleteMe },
+  { method: 'GET', path: '/push/key', handler: getPushKey },
+  { method: 'POST', path: '/push/subscribe', handler: postPushSubscribe },
+  { method: 'POST', path: '/push/unsubscribe', handler: postPushUnsubscribe },
+  { method: 'POST', path: '/push/test', handler: postPushTest },
 
   { method: 'GET', path: '/time-entries', handler: listTimeEntries },
   { method: 'POST', path: '/time-entries', handler: createTimeEntry },
@@ -802,6 +957,9 @@ export const routes: readonly Route[] = [
   { method: 'POST', path: '/money-categories', handler: postMoneyCategory },
   { method: 'PATCH', path: '/money-categories/:id', handler: patchMoneyCategory },
   { method: 'POST', path: '/money-categories/:id/archive', handler: postMoneyCategoryArchive },
+  { method: 'POST', path: '/money-categories/:id/budget', handler: postMoneyCategoryBudget },
+  { method: 'GET', path: '/targets', handler: getTargetsRoute },
+  { method: 'PUT', path: '/targets', handler: putTargetsRoute },
 
   { method: 'GET', path: '/money-entries', handler: listMoneyEntries },
   { method: 'POST', path: '/money-entries', handler: postMoneyEntry },
@@ -836,6 +994,7 @@ export const routes: readonly Route[] = [
   { method: 'POST', path: '/habits', handler: postHabit },
   { method: 'POST', path: '/habits/:id/check', handler: postHabitCheck },
   { method: 'POST', path: '/habits/:id/end', handler: postHabitEnd },
+  { method: 'POST', path: '/habits/:id/goal', handler: postHabitGoal },
 ];
 
 export type { AppDeps, Req };

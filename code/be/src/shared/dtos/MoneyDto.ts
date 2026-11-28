@@ -7,4 +7,9 @@
 export interface UpsertMoneyDto {
   debtBalance?: number | null;
   netWorth?: number | null;
+  realEstate?: number | null;
+  financialAssets?: number | null;
+  cashSavings?: number | null;
+  longTermDebt?: number | null;
+  shortTermDebt?: number | null;
 }

@@ -9,7 +9,17 @@ const muc = (
   note: string | null = 'Ăn tối',
   bucket: TimeEntry['bucket'] = 'personal',
   golden = false,
-): TimeEntry => ({ id: `e${(dem += 1)}`, date, minutes, bucket, golden, note, source: 'manual', routineId: null, categoryId: null });
+): TimeEntry => ({
+  id: `e${(dem += 1)}`,
+  date,
+  minutes,
+  bucket,
+  golden,
+  note,
+  source: 'manual',
+  routineId: null,
+  categoryId: null,
+});
 
 const ngay = (n: number) => `2026-11-${String(n).padStart(2, '0')}`;
 
@@ -35,7 +45,12 @@ describe('gomMuc', () => {
   it('gom theo VIỆC, không theo số phút, nên ngày lệch vẫn nằm trong nhóm', () => {
     // Đây là chỗ quan trọng nhất. Gom theo số phút thì ngày 45 phút rơi ra ngoài và
     // nằm lẫn trong danh sách, đúng lúc nó là ngày đáng nói nhất.
-    const ra = groupEntries([muc(ngay(22), 30), muc(ngay(23), 30), muc(ngay(24), 30), muc(ngay(25), 45)]);
+    const ra = groupEntries([
+      muc(ngay(22), 30),
+      muc(ngay(23), 30),
+      muc(ngay(24), 30),
+      muc(ngay(25), 45),
+    ]);
     expect(ra).toHaveLength(1);
     const n = ra[0] as EntryGroup;
     expect(n.times).toBe(4);
@@ -119,13 +134,21 @@ describe('gomMuc', () => {
   });
 
   it('ghi chú chỉ khác hoa thường hoặc khoảng trắng vẫn là một nhóm', () => {
-    const ra = groupEntries([muc(ngay(23), 30, 'Ăn tối'), muc(ngay(24), 30, ' ăn tối '), muc(ngay(25), 30, 'ĂN TỐI')]);
+    const ra = groupEntries([
+      muc(ngay(23), 30, 'Ăn tối'),
+      muc(ngay(24), 30, ' ăn tối '),
+      muc(ngay(25), 30, 'ĂN TỐI'),
+    ]);
     expect(ra).toHaveLength(1);
     expect((ra[0] as EntryGroup).times).toBe(3);
   });
 
   it('mục không ghi chú vẫn gom được với nhau', () => {
-    const ra = groupEntries([muc(ngay(23), 60, null), muc(ngay(24), 60, null), muc(ngay(25), 60, null)]);
+    const ra = groupEntries([
+      muc(ngay(23), 60, null),
+      muc(ngay(24), 60, null),
+      muc(ngay(25), 60, null),
+    ]);
     expect((ra[0] as EntryGroup).times).toBe(3);
     expect((ra[0] as EntryGroup).note).toBe('');
   });
@@ -147,8 +170,12 @@ describe('gomMuc', () => {
     const a = (date: string): TimeEntry => ({ ...muc(date, 30, 'x'), categoryId: 'dm-a' });
     const b = (date: string): TimeEntry => ({ ...muc(date, 30, 'x'), categoryId: 'dm-b' });
     const ra = groupEntries([
-      a(ngay(21)), a(ngay(22)), a(ngay(23)),
-      b(ngay(21)), b(ngay(22)), b(ngay(23)),
+      a(ngay(21)),
+      a(ngay(22)),
+      a(ngay(23)),
+      b(ngay(21)),
+      b(ngay(22)),
+      b(ngay(23)),
     ]);
     expect(ra.filter(isGroup)).toHaveLength(2);
   });

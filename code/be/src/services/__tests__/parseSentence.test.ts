@@ -304,6 +304,18 @@ describe('docBangLuat — câu nhiều việc', () => {
 });
 
 describe('docBangLuat — hạt', () => {
+  it('câu mong ước thành hạt giống, xét trước vui buồn (29/11/2026)', () => {
+    const giong = [
+      'ước gì cả nhà được đi biển',
+      'mong ước con lớn lên khoẻ mạnh',
+      'hy vọng sang năm vui hơn',
+      'một ngày nào đó mở quán cà phê',
+    ];
+    for (const c of giong) expect(doc(c).yChi[0]).toMatchObject({ kind: 'grain', grain: 'seed' });
+    // "mong" trần không nhận: bỏ dấu xong trùng "mỏng", "móng".
+    expect(doc('hôm nay vui, áo mỏng quá').yChi[0]).toMatchObject({ grain: 'candy' });
+  });
+
   it('đọc câu vui thành viên kẹo', () => {
     const r = doc('hôm nay vui, con tự xúc cơm');
     expect(r.yChi[0]).toMatchObject({ kind: 'grain', grain: 'candy' });

@@ -2,6 +2,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import './styles/tokens.css';
+import { captureInstallPrompt } from './lib/install';
+
+// Bắt sớm: trình duyệt bắn sự kiện "có thể cài" trước khi màn Tôi kịp mở.
+captureInstallPrompt();
 
 const root = document.getElementById('root');
 if (root === null) {

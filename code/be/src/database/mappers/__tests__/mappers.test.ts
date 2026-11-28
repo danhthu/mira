@@ -37,6 +37,7 @@ const momentRow: MomentRow = {
   id: '0192f0c0-0000-7000-8000-000000000003',
   date: '2026-08-25',
   kind: 'salt',
+  tag: null,
   text: 'Họp hai tiếng không ra quyết định',
   revisit_at: '2026-10-06',
   revisit_answer: null,

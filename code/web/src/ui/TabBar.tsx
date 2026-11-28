@@ -22,7 +22,8 @@ const TABS: readonly { to: string; icon: IconName; label: string }[] = [
   { to: '/thoi-gian', icon: 'clock', label: 'Thời gian' },
   { to: '/tai-chinh', icon: 'wallet', label: 'Tài chính' },
   { to: '/muc-tieu', icon: 'target', label: 'Mục tiêu' },
-  { to: '/hu', icon: 'jar', label: 'Hũ' },
+  // Nhãn "Tôi" (28/11/2026, theo ý Founder): tab này là hũ của mình, Thiết lập nằm ở nút ⋯.
+  { to: '/hu', icon: 'jar', label: 'Tôi' },
 ];
 
 export function TabBar() {

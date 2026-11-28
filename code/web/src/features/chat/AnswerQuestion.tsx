@@ -14,9 +14,15 @@
  * thể làm.
  */
 import { Link } from 'react-router-dom';
-import type { QuestionTopic, TimeEntry, WeekSummary, MoneyMonth, MoneyDerived } from '@mira/contract';
+import type {
+  QuestionTopic,
+  TimeEntry,
+  WeekSummary,
+  MoneyMonth,
+  MoneyDerived,
+} from '@mira/contract';
 import { BUCKET_LABEL_VI, MONEY_CELL_LABEL_VI } from '@mira/contract';
-import { minutes as fmtMinutes, months as fmtMonths, vnd as fmtVnd } from '../../lib/format';
+import { freeMonths, minutes as fmtMinutes, vnd as fmtVnd } from '../../lib/format';
 
 export interface AnswerSource {
   readonly summary: WeekSummary | null;
@@ -36,7 +42,13 @@ const EXAMPLES = [
   'lương tháng này 18 triệu',
 ];
 
-export function AnswerQuestion({ topic, n }: { readonly topic: QuestionTopic; readonly n: AnswerSource }) {
+export function AnswerQuestion({
+  topic,
+  n,
+}: {
+  readonly topic: QuestionTopic;
+  readonly n: AnswerSource;
+}) {
   if (topic === 'howToLog') {
     return (
       <div className="dap">
@@ -47,8 +59,8 @@ export function AnswerQuestion({ topic, n }: { readonly topic: QuestionTopic; re
           ))}
         </ul>
         <p className="dap__chu">
-          Đọc sai thì bấm Hoàn tác ngay dưới câu trả lời. Việc nào ngày nào cũng làm thì
-          khai một <Link to="/thoi-gian">nếp</Link>, khỏi gõ lại.
+          Đọc sai thì bấm Hoàn tác ngay dưới câu trả lời. Việc nào ngày nào cũng làm thì khai một{' '}
+          <Link to="/thoi-gian">nếp</Link>, khỏi gõ lại.
         </p>
       </div>
     );
@@ -155,6 +167,8 @@ export function AnswerQuestion({ topic, n }: { readonly topic: QuestionTopic; re
       'investment',
       'wastedMoney',
       'debtPayment',
+      'shortTermLoan',
+      'loanRepayment',
       'debtBalance',
       'netWorth',
     ] as const;
@@ -172,8 +186,9 @@ export function AnswerQuestion({ topic, n }: { readonly topic: QuestionTopic; re
         </ul>
         {n.derived?.freeCapitalMonths != null && (
           <p className="dap__chu">
-            Vốn tự do: <b>{fmtMonths(n.derived.freeCapitalMonths)}</b> tháng sống được nếu
-            thu nhập dừng. Đầy đủ ở <Link to="/tai-chinh">Tài chính</Link>.
+            Vốn tự do: <b>{freeMonths(n.derived.freeCapitalMonths)}</b>
+            {n.derived.freeCapitalMonths >= 120 ? '' : ' tháng'} sống được nếu thu nhập dừng. Đầy đủ
+            ở <Link to="/tai-chinh">Tài chính</Link>.
           </p>
         )}
       </div>
@@ -184,21 +199,18 @@ export function AnswerQuestion({ topic, n }: { readonly topic: QuestionTopic; re
     if (n.keo === 0 && n.muoi === 0) {
       return (
         <div className="dap">
-          <p>
-            Hũ còn trống. Gõ "hôm nay vui vì…" hay "hôm nay mệt quá" là có hạt đầu tiên.
-          </p>
+          <p>Hũ còn trống. Gõ "hôm nay vui vì…" hay "hôm nay mệt quá" là có hạt đầu tiên.</p>
         </div>
       );
     }
     return (
       <div className="dap">
         <p>
-          Hũ đang có <b>{n.keo} viên kẹo</b> và <b>{n.muoi} hạt muối</b> trong 90 ngày
-          gần đây.
+          Hũ đang có <b>{n.keo} viên kẹo</b> và <b>{n.muoi} hạt muối</b> trong 90 ngày gần đây.
         </p>
         <p className="dap__chu">
-          Xem từng hạt ở <Link to="/hu">Hũ</Link>. Hạt muối sẽ được hỏi lại
-          sau 42 ngày — để bạn thấy chuyện đó giờ ra sao.
+          Xem từng hạt ở <Link to="/hu">Hũ</Link>. Hạt muối sẽ được hỏi lại sau 42 ngày — để bạn
+          thấy chuyện đó giờ ra sao.
         </p>
       </div>
     );
@@ -208,8 +220,7 @@ export function AnswerQuestion({ topic, n }: { readonly topic: QuestionTopic; re
   return (
     <div className="dap">
       <p>
-        Mira là cuốn nhật ký, không phải trợ lý — nó không trả lời được câu này. Nó biết
-        bốn thứ:
+        Mira là cuốn nhật ký, không phải trợ lý — nó không trả lời được câu này. Nó biết bốn thứ:
       </p>
       <ul className="dap__ds">
         <li>"hôm nay thế nào" — những gì đã ghi hôm nay</li>

@@ -58,11 +58,7 @@ describe('catalogOf — giờ', () => {
 
   it('xếp dòng theo tổng giảm dần, bằng nhau thì theo tên tiếng Việt', () => {
     const ra = catalogOf(
-      [
-        muc('work', 30, 'c1'),
-        muc('work', 300, 'c2'),
-        muc('work', 30, 'c3'),
-      ],
+      [muc('work', 30, 'c1'), muc('work', 300, 'c2'), muc('work', 30, 'c3')],
       [dm('c1', 'Ăn', 'work'), dm('c2', 'Việc dự án', 'work'), dm('c3', 'Đi lại', 'work')],
     );
     expect(ra[0]?.rows.map((r) => r.name)).toEqual(['Việc dự án', 'Ăn', 'Đi lại']);
@@ -77,7 +73,10 @@ describe('catalogOf — giờ', () => {
   });
 
   it('mục chưa xếp danh mục vẫn được một dòng, để tổng catalog khớp tổng vòng tròn', () => {
-    const ra = catalogOf([muc('work', 480, null), muc('work', 60, 'c1')], [dm('c1', 'Họp', 'work')]);
+    const ra = catalogOf(
+      [muc('work', 480, null), muc('work', 60, 'c1')],
+      [dm('c1', 'Họp', 'work')],
+    );
     expect(ra[0]?.total).toBe(540);
     expect(ra[0]?.rows.map((r) => r.name)).toEqual([UNFILED, 'Họp']);
   });
@@ -103,6 +102,8 @@ describe('catalogOf — giờ', () => {
 
   it('longestIn luôn ≥ 1 để khỏi chia cho 0', () => {
     expect(longestIn([])).toBe(1);
-    expect(longestIn(catalogOf([muc('work', 90, 'c1')], [dm('c1', 'Họp', 'work')])[0]?.rows ?? [])).toBe(90);
+    expect(
+      longestIn(catalogOf([muc('work', 90, 'c1')], [dm('c1', 'Họp', 'work')])[0]?.rows ?? []),
+    ).toBe(90);
   });
 });

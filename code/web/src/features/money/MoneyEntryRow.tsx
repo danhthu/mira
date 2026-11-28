@@ -12,17 +12,11 @@ import { store } from '../../lib/store';
 import { RowActions } from '../../ui/RowActions';
 import { MoneyCategoryPicker } from './MoneyCategoryPicker';
 import { Icon } from '../../ui/Icon';
-import { MONEY_CELL_ICON } from '../../lib/moneyColors';
+import { MONEY_CELL_COLOR, MONEY_CELL_ICON } from '../../lib/moneyColors';
 import { moneyStyle } from '../../lib/categoryStyle';
 
-/** Màu của từng ô tiền, khớp các lát trên vòng dòng tiền. */
-const MAU: Record<MoneyFlowCell, string> = {
-  netIncome: 'var(--family-ink)',
-  monthlyExpense: 'var(--red)',
-  wastedMoney: 'var(--waste-ink)',
-  investment: 'var(--work-ink)',
-  debtPayment: 'var(--navy)',
-};
+/** Màu của từng ô tiền: dùng bảng chung, không chép lại. */
+const MAU: Record<MoneyFlowCell, string> = MONEY_CELL_COLOR;
 
 /**
  * Một khoản tiền. Bản sao của `EntryRow` bên thời gian, đến cả cách bày nút.
@@ -79,7 +73,9 @@ export function MoneyEntryRow({
         {/* Thanh tỉ lệ so với khoản lớn nhất đang hiện. Đọc một danh sách toàn số thì
             mắt so chiều dài nhanh hơn so chữ số — lấy từ màn Thời gian. */}
         <div className="bar" style={{ marginTop: 6 }}>
-          <i style={{ width: `${Math.round((e.amount * 100) / longest)}%`, background: MAU[e.cell] }} />
+          <i
+            style={{ width: `${Math.round((e.amount * 100) / longest)}%`, background: MAU[e.cell] }}
+          />
         </div>
 
         <div className="dong-chan">
@@ -141,7 +137,8 @@ function EditMoneyEntry({
   const soMoi = Number(so.replace(/\D/g, ''));
   const valid = Number.isInteger(soMoi) && soMoi > 0;
   const noteMoi = note.trim() === '' ? null : note.trim();
-  const changed = soMoi !== e.amount || cell !== e.cell || pick !== e.categoryId || noteMoi !== e.note;
+  const changed =
+    soMoi !== e.amount || cell !== e.cell || pick !== e.categoryId || noteMoi !== e.note;
 
   async function save(): Promise<void> {
     setBusy(true);

@@ -26,6 +26,7 @@ import {
 import { store } from '../../lib/store';
 import { today } from '../../lib/date';
 import { MoneyCategoryPicker } from './MoneyCategoryPicker';
+import { afterMoney } from '../../ui/AlertHost';
 
 /**
  * "3000000" → "3.000.000". Dấu chấm, theo cách viết số của tiếng Việt.
@@ -45,6 +46,8 @@ const GOI_Y: Record<MoneyFlowCell, string> = {
   investment: 'Tiết kiệm, vàng, cổ phiếu',
   wastedMoney: 'Tiêu mà tự thấy không đáng',
   debtPayment: 'Gốc cộng lãi',
+  shortTermLoan: 'Vay người thân, thẻ tín dụng để bù tháng thiếu',
+  loanRepayment: 'Trả lại khoản vay ngắn hạn, cả lãi',
 };
 
 export function MoneyForm({
@@ -97,6 +100,7 @@ export function MoneyForm({
         categoryId: pick,
         note: note.trim() === '' ? null : note.trim(),
       });
+      afterMoney({ date: ngay, amount: soMoi, cell, categoryId: pick });
       setSo('');
       setNote('');
       onSaved();
@@ -232,7 +236,9 @@ function LevelCells({
       </p>
 
       <div className="money-table money-table--sheet">
-        {MONEY_LEVEL_CELLS.map((key) => (
+        {/* Chỉ hai ô tổng. Năm ô cơ cấu (ba loại tài sản, hai loại nợ) nhập ở trang Tổng
+            quan tài chính; đã có cơ cấu thì hai ô này suy ra từ đó, gõ ở đây không đổi gì. */}
+        {MONEY_LEVEL_CELLS.filter((k) => k === 'debtBalance' || k === 'netWorth').map((key) => (
           <div className="money-row" key={key}>
             <label htmlFor={`money-${key}`}>
               <b>{MONEY_CELL_LABEL_VI[key]}</b>

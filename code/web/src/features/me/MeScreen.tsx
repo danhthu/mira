@@ -4,6 +4,8 @@ import { closeSession } from '../../lib/session';
 import { googleSignOut } from '../../lib/google';
 import { ImportExport } from './ImportExport';
 import { ReminderSettings } from './ReminderSettings';
+import { InstallCard } from './InstallCard';
+import { DeleteAccount } from './DeleteAccount';
 
 /**
  * Màn Tôi. Bốn việc: trả lời những hạt muối tới hạn, đặt giờ nhắc, mang dữ liệu vào ra,
@@ -43,10 +45,16 @@ export function MeScreen({
       {/* Hạt muối tới hạn đã dời sang Hũ 26/11/2026: người ta vào đây để chỉnh cài đặt,
           không phải để nhìn lại một ngày tệ. Xem `features/home/DueSalt.tsx`. */}
       <Link to="/hu" className="sm">
-        Hũ kẹo, hũ muối và câu hỏi lại sau 42 ngày nằm ở tab Hũ ›
+        Hũ kẹo, hũ muối và câu hỏi lại sau 42 ngày nằm ở tab Tôi ›
+      </Link>
+
+      <Link to="/chi-so" className="sm">
+        Chỉ số quản trị bản thân và mục tiêu của bạn ›
       </Link>
 
       <ReminderSettings />
+
+      <InstallCard />
 
       <ImportExport />
 
@@ -60,6 +68,8 @@ export function MeScreen({
           Đồng hồ cát đang tắt. Mira không đếm ngược đời bạn trừ khi bạn tự bật.
         </p>
       </div>
+
+      <DeleteAccount username={user.username} onDeleted={onSignOut} />
     </div>
   );
 }

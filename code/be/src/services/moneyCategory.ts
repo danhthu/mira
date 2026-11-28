@@ -119,6 +119,35 @@ export async function renameMoneyCategory(
   return ra;
 }
 
+/**
+ * Đặt hoặc bỏ ngân sách tháng cho một danh mục. Chỉ danh mục chi tiêu và lãng phí mới có
+ * ngân sách: đặt "ngân sách" cho thu nhập hay đầu tư là đặt trần cho thứ nên càng nhiều
+ * càng tốt.
+ */
+export async function setMoneyCategoryBudget(
+  deps: MoneyCategoryDeps,
+  userId: string,
+  id: string,
+  raw: unknown,
+): Promise<MoneyCategoryRec> {
+  const cu = await deps.moneyCategories.findById(id, userId);
+  if (cu === null) throw notFound('Không có danh mục nào như vậy.');
+  if (cu.cell !== 'monthlyExpense' && cu.cell !== 'wastedMoney') {
+    throw badRequest('Chỉ danh mục chi tiêu và lãng phí mới đặt được ngân sách.');
+  }
+  const budget =
+    raw === null || raw === 0
+      ? null
+      : typeof raw === 'number' && Number.isInteger(raw) && raw > 0 && raw <= 1e12
+        ? raw
+        : undefined;
+  if (budget === undefined)
+    throw badRequest('Ngân sách phải là số VND nguyên dương, hoặc null để bỏ.');
+  const ra = await deps.moneyCategories.setBudget(id, userId, budget);
+  if (ra === null) throw notFound('Không có danh mục nào như vậy.');
+  return ra;
+}
+
 export async function archiveMoneyCategory(
   deps: MoneyCategoryDeps,
   userId: string,

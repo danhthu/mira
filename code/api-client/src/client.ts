@@ -30,6 +30,7 @@ import type {
   CategoryIcon,
   MoneyCategory,
   MoneyCategoryCreate,
+  PersonalTargets,
   MoneyEntry,
   MoneyEntryCreate,
   MoneyEntryUpdate,
@@ -118,17 +119,33 @@ export function createClient(options: ClientOptions) {
     google: (body: GoogleCredentials) => call<AuthResponse>('POST', '/auth/google', body),
     login: (body: Credentials) => call<AuthResponse>('POST', '/auth/login', body),
     me: () => call<User>('GET', '/auth/me'),
+    /** Xoá HẲN tài khoản và mọi dữ liệu. `confirm` phải là đúng tên đăng nhập. */
+    deleteAccount: (confirm: string) => call<void>('DELETE', '/auth/me', { confirm }),
+    /** Khoá công khai VAPID; null = máy chủ chưa bật thông báo đẩy. */
+    pushKey: () => call<{ publicKey: string | null }>('GET', '/push/key'),
+    pushSubscribe: (sub: {
+      endpoint: string;
+      keys: { p256dh: string; auth: string };
+      timeZone: string;
+    }) => call<void>('POST', '/push/subscribe', sub),
+    pushUnsubscribe: (endpoint: string) => call<void>('POST', '/push/unsubscribe', { endpoint }),
+    pushTest: () => call<{ devices: number; sent: number }>('POST', '/push/test'),
 
     /** Bản sao lưu đầy đủ do máy chủ gom. Một lần gọi thay cho hơn bốn mươi vòng mạng. */
     exportAll: () => call<Record<string, unknown>>('GET', '/export'),
 
     /** Nhập cả bộ, thay toàn bộ dữ liệu đang có của tài khoản này. */
     importAll: (snapshot: unknown) =>
-      call<{ gio: number; hat: number; thang: number; mucTieu: number; thoiQuen: number; lanDanhDau: number; nep: number; categories: number }>(
-        'POST',
-        '/import',
-        snapshot,
-      ),
+      call<{
+        gio: number;
+        hat: number;
+        thang: number;
+        mucTieu: number;
+        thoiQuen: number;
+        lanDanhDau: number;
+        nep: number;
+        categories: number;
+      }>('POST', '/import', snapshot),
 
     // ───────────────────────────────────────── thời gian
     listTimeEntries: (from: string, to: string) =>
@@ -155,9 +172,13 @@ export function createClient(options: ClientOptions) {
     createCategory: (dm: CategoryCreate) => call<Category>('POST', '/categories', dm),
     renameCategory: (
       id: string,
-      body: { name: string; golden?: boolean; icon?: CategoryIcon | null; color?: CategoryColor | null },
-    ) =>
-      call<Category>('PATCH', `/categories/${id}`, body),
+      body: {
+        name: string;
+        golden?: boolean;
+        icon?: CategoryIcon | null;
+        color?: CategoryColor | null;
+      },
+    ) => call<Category>('PATCH', `/categories/${id}`, body),
     /** Cất đi, không xoá: mục giờ cũ còn trỏ về nó. */
     archiveCategory: (id: string) => call<Category>('POST', `/categories/${id}/archive`),
 
@@ -173,11 +194,14 @@ export function createClient(options: ClientOptions) {
       ),
     createReminder: (reminder: { at: string; days: string; text?: string | null }) =>
       call<Reminder>('POST', '/reminders', reminder),
-    updateReminder: (id: string, patch: { at?: string; days?: string; text?: string | null; enabled?: boolean }) =>
-      call<Reminder>('PATCH', `/reminders/${id}`, patch),
+    updateReminder: (
+      id: string,
+      patch: { at?: string; days?: string; text?: string | null; enabled?: boolean },
+    ) => call<Reminder>('PATCH', `/reminders/${id}`, patch),
     deleteReminder: (id: string) => call<void>('DELETE', `/reminders/${id}`),
     /** Bỏ qua ĐÚNG MỘT NGÀY. Tắt hẳn là `updateReminder(id, { enabled: false })`. */
-    skipReminder: (id: string, date: string) => call<void>('POST', `/reminders/${id}/skip`, { date }),
+    skipReminder: (id: string, date: string) =>
+      call<void>('POST', `/reminders/${id}/skip`, { date }),
 
     // ───────────────────────────────────────── nếp
     listRoutines: () => call<Routine[]>('GET', '/routines'),
@@ -185,8 +209,10 @@ export function createClient(options: ClientOptions) {
     /** Chạy mọi nếp tới ngày này. Gọi lại nhiều lần không sinh trùng. */
     runRoutines: (date: string) => call<RoutineDay[]>('POST', '/routines/run', { date }),
     endRoutine: (id: string) => call<Routine>('POST', `/routines/${id}/end`),
-    skipRoutineDay: (id: string, date: string) => call<void>('POST', `/routines/${id}/skip`, { date }),
-    unskipRoutineDay: (id: string, date: string) => call<void>('POST', `/nep/${id}/label-lai`, { date }),
+    skipRoutineDay: (id: string, date: string) =>
+      call<void>('POST', `/routines/${id}/skip`, { date }),
+    unskipRoutineDay: (id: string, date: string) =>
+      call<void>('POST', `/nep/${id}/label-lai`, { date }),
 
     // ───────────────────────────────────────── hũ
     listMoments: (from: string, to: string) =>
@@ -214,9 +240,12 @@ export function createClient(options: ClientOptions) {
     renameMoneyCategory: (
       id: string,
       body: { name: string; icon?: CategoryIcon | null; color?: CategoryColor | null },
-    ) =>
-      call<MoneyCategory>('PATCH', `/money-categories/${id}`, body),
+    ) => call<MoneyCategory>('PATCH', `/money-categories/${id}`, body),
     /** Cất đi, không xoá: khoản cũ còn trỏ về nó. */
+    setMoneyCategoryBudget: (id: string, monthlyBudget: number | null) =>
+      call<MoneyCategory>('POST', `/money-categories/${id}/budget`, { monthlyBudget }),
+    getTargets: () => call<PersonalTargets>('GET', '/targets'),
+    putTargets: (t: PersonalTargets) => call<PersonalTargets>('PUT', '/targets', t),
     archiveMoneyCategory: (id: string) =>
       call<MoneyCategory>('POST', `/money-categories/${id}/archive`),
 
@@ -250,6 +279,8 @@ export function createClient(options: ClientOptions) {
     checkHabit: (id: string, date: string, done: boolean) =>
       call<void>('POST', `/habits/${id}/check`, { date, done }),
     endHabit: (id: string) => call<Habit>('POST', `/habits/${id}/end`),
+    setHabitGoal: (id: string, goalId: string | null) =>
+      call<Habit>('POST', `/habits/${id}/goal`, { goalId }),
   };
 }
 

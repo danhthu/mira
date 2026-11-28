@@ -81,6 +81,7 @@ export class GoalRepository {
       startedOn,
       dto.tier === 'quarter' ? addDays(startedOn, QUARTER_GOAL_DAYS) : null,
       now,
+      dto.area ?? null,
     ]);
     if (row === null) {
       throw new Error('Insert into goal returned no row');
@@ -99,6 +100,7 @@ export class GoalRepository {
       dto.weeklyMinutes ?? current.weeklyMinutes,
       new Date().toISOString(),
       userId,
+      dto.area === undefined ? current.area : dto.area,
     ]);
     return row === null ? null : toGoal(row);
   }

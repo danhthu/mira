@@ -16,6 +16,8 @@ export interface MoneyCategoryRec {
   /** Dạng rộng có chủ ý — tầng dịch vụ mới là chỗ kiểm khoá, xem `CategoryRepository`. */
   readonly icon: string | null;
   readonly color: string | null;
+  /** Ngân sách tháng, VND. null = chưa đặt. */
+  readonly monthlyBudget: number | null;
 }
 
 interface Row {
@@ -25,6 +27,7 @@ interface Row {
   archived_at: string | null;
   icon: string | null;
   color: string | null;
+  monthly_budget: string | number | null;
 }
 
 const toRec = (r: Row): MoneyCategoryRec => ({
@@ -34,9 +37,11 @@ const toRec = (r: Row): MoneyCategoryRec => ({
   archivedAt: r.archived_at,
   icon: r.icon,
   color: r.color,
+  // BIGINT về từ pg là chuỗi: đổi ở đúng một chỗ này.
+  monthlyBudget: r.monthly_budget === null ? null : Number(r.monthly_budget),
 });
 
-const COT = 'id, name, cell, archived_at, icon, color';
+const COT = 'id, name, cell, archived_at, icon, color, monthly_budget';
 
 const Q = {
   findActive: `
@@ -66,6 +71,11 @@ const Q = {
     WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL
     RETURNING ${COT}
   `,
+  setBudget: `
+    UPDATE money_category SET monthly_budget = $3, updated_at = $4
+    WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL
+    RETURNING ${COT}
+  `,
   archive: `
     UPDATE money_category SET archived_at = $3, updated_at = $3
     WHERE id = $1 AND user_id = $2 AND archived_at IS NULL AND deleted_at IS NULL
@@ -88,6 +98,20 @@ export class MoneyCategoryRepository {
   async findAll(userId: string): Promise<MoneyCategoryRec[]> {
     const r = await this.db.query<Row>(Q.findAll, [userId]);
     return r.rows.map(toRec);
+  }
+
+  async setBudget(
+    id: string,
+    userId: string,
+    budget: number | null,
+  ): Promise<MoneyCategoryRec | null> {
+    const row = await this.db.queryOne<Row>(Q.setBudget, [
+      id,
+      userId,
+      budget,
+      new Date().toISOString(),
+    ]);
+    return row === null ? null : toRec(row);
   }
 
   async findById(id: string, userId: string): Promise<MoneyCategoryRec | null> {

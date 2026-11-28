@@ -1,9 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import {
-  MONEY_CELL_LABEL_VI,
-  MONEY_FLOW_CELLS,
-} from '@mira/contract';
+import { MONEY_CELL_LABEL_VI, MONEY_FLOW_CELLS } from '@mira/contract';
 import { store } from '../../lib/store';
 import { useAsync } from '../../lib/useAsync';
 import { monthOf, today } from '../../lib/date';
@@ -96,7 +93,9 @@ export function MoneyCellScreen() {
 
   // Bốn tháng, cũ trước mới sau. Tháng cuối là tháng ĐANG XEM, không phải tháng hiện tại.
   const thang = Array.from({ length: SO_THANG }, (_, i) => monthsBack(month, SO_THANG - 1 - i));
-  const tongThang = thang.map((t) => tatCa.filter((e) => e.date.startsWith(t)).reduce((s, e) => s + e.amount, 0));
+  const tongThang = thang.map((t) =>
+    tatCa.filter((e) => e.date.startsWith(t)).reduce((s, e) => s + e.amount, 0),
+  );
   const caoNhat = Math.max(1, ...tongThang);
 
   // Catalog và danh sách khoản chỉ của THÁNG ĐANG XEM. Bốn cột ở trên đã nói phần lịch
@@ -178,7 +177,10 @@ export function MoneyCellScreen() {
                     chiều dài thanh mới có nghĩa. */}
                 <div className="bar" style={{ marginTop: 6 }}>
                   <i
-                    style={{ width: `${Math.round((r.total * 100) / longest)}%`, background: color }}
+                    style={{
+                      width: `${Math.round((r.total * 100) / longest)}%`,
+                      background: color,
+                    }}
                   />
                 </div>
                 <div className="sm" style={{ marginTop: 5 }}>
@@ -228,7 +230,10 @@ export function MoneyCellScreen() {
 
       {/* Ghi thẳng từ đây, khoá sẵn ô tiền. Trước đây phải về màn ngoài rồi chọn lại ô —
           mà người đang xem chi tiết "Chi tiêu" thì rõ ràng muốn ghi một khoản chi tiêu. */}
-      <AddButton label={`Ghi một khoản ${MONEY_CELL_LABEL_VI[o].toLowerCase()}`} onPress={() => setMoKhay(true)} />
+      <AddButton
+        label={`Ghi một khoản ${MONEY_CELL_LABEL_VI[o].toLowerCase()}`}
+        onPress={() => setMoKhay(true)}
+      />
 
       <Sheet
         open={sheetOpen}

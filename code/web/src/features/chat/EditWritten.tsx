@@ -5,9 +5,11 @@ import {
   MONEY_FLOW_CELLS,
   TIME_BUCKETS,
   type Intent,
+  type MomentKind,
   type MoneyFlowCell,
   type TimeBucket,
 } from '@mira/contract';
+import { GRAIN_KINDS, GRAIN_LABEL } from '../../lib/grain';
 import { store } from '../../lib/store';
 import { shiftWeekday } from '../../lib/reminder';
 import { Sheet } from '../../ui/Sheet';
@@ -94,7 +96,7 @@ function Body({
   );
   // Hạt
   const [chu, setChu] = useState(y.kind === 'grain' ? (y.text ?? '') : '');
-  const [loaiHat, setLoaiHat] = useState(y.kind === 'grain' ? y.grain : 'candy');
+  const [loaiHat, setLoaiHat] = useState<MomentKind>(y.kind === 'grain' ? y.grain : 'candy');
 
   const phut = Math.round(Number(gio.replace(',', '.')) * 60);
   const vnd = docTien(tien);
@@ -232,21 +234,17 @@ function Body({
 
       {y.kind === 'grain' && (
         <>
-          <div className="pills pills--small">
-            <button
-              type="button"
-              aria-pressed={loaiHat === 'candy'}
-              onClick={() => setLoaiHat('candy')}
-            >
-              Viên kẹo
-            </button>
-            <button
-              type="button"
-              aria-pressed={loaiHat === 'salt'}
-              onClick={() => setLoaiHat('salt')}
-            >
-              Hạt muối
-            </button>
+          <div className="pills pills--wrap">
+            {GRAIN_KINDS.map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={loaiHat === k}
+                onClick={() => setLoaiHat(k)}
+              >
+                {GRAIN_LABEL[k]}
+              </button>
+            ))}
           </div>
           <input
             className="edit__text"

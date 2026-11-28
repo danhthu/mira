@@ -1,4 +1,9 @@
-import { Pool, PoolClient } from 'pg';
+import { Pool, PoolClient, types } from 'pg';
+
+// BIGINT (OID 20) về số, không về chuỗi. Tài sản tính bằng tỷ vượt INTEGER (2,1 tỷ), nên
+// các cột tiền mức là BIGINT từ migration 018; số VND tới 9 triệu tỷ vẫn nằm gọn trong
+// Number an toàn.
+types.setTypeParser(20, (v) => Number(v));
 import type { IDatabase, QueryResult } from '../shared/interfaces/IDatabase';
 
 // pg require T extends QueryResultRow; cast attraverso Record per mantenere IDatabase generico

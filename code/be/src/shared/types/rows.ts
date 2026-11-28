@@ -31,6 +31,7 @@ export interface MomentRow {
   id: string;
   date: string;
   kind: string;
+  tag: string | null;
   text: string | null;
   revisit_at: string | null;
   revisit_answer: string | null;
@@ -56,6 +57,11 @@ export interface MoneyRow {
   month: string;
   debt_balance: number | null;
   net_worth: number | null;
+  real_estate: number | null;
+  financial_assets: number | null;
+  cash_savings: number | null;
+  long_term_debt: number | null;
+  short_term_debt: number | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -80,6 +86,7 @@ export interface GoalRow {
   title: string;
   weekly_minutes: number;
   source_bucket: string;
+  area: string | null;
   started_on: string;
   expires_on: string | null;
   ended_on: string | null;
@@ -94,6 +101,7 @@ export interface HabitRow {
   id: string;
   title: string;
   target_per_week: number;
+  goal_id: string | null;
   started_on: string;
   ended_on: string | null;
   created_at: string;

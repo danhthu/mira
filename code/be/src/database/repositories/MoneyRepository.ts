@@ -37,6 +37,11 @@ export class MoneyRepository {
         dto.debtBalance ?? null,
         dto.netWorth ?? null,
         now,
+        dto.realEstate ?? null,
+        dto.financialAssets ?? null,
+        dto.cashSavings ?? null,
+        dto.longTermDebt ?? null,
+        dto.shortTermDebt ?? null,
       ]);
       if (row === null) {
         throw new Error('Insert into money returned no row');
@@ -50,6 +55,11 @@ export class MoneyRepository {
       dto.netWorth === undefined ? current.netWorth : dto.netWorth,
       now,
       userId,
+      dto.realEstate === undefined ? current.realEstate : dto.realEstate,
+      dto.financialAssets === undefined ? current.financialAssets : dto.financialAssets,
+      dto.cashSavings === undefined ? current.cashSavings : dto.cashSavings,
+      dto.longTermDebt === undefined ? current.longTermDebt : dto.longTermDebt,
+      dto.shortTermDebt === undefined ? current.shortTermDebt : dto.shortTermDebt,
     ]);
     if (row === null) {
       throw new Error(`Update money for ${month} returned no row`);

@@ -57,7 +57,7 @@ export type Intent =
        */
       readonly bucketGuessed: boolean;
     }
-  | { readonly kind: 'grain'; readonly grain: 'candy' | 'salt'; readonly text: string; readonly date: string }
+  | { readonly kind: 'grain'; readonly grain: 'candy' | 'salt' | 'seed'; readonly text: string; readonly date: string }
   | {
       readonly kind: 'money';
       readonly cell: MoneyCell;
@@ -99,6 +99,8 @@ export type MoneyCell =
   | 'investment'
   | 'wastedMoney'
   | 'debtPayment'
+  | 'shortTermLoan'
+  | 'loanRepayment'
   | 'debtBalance'
   | 'netWorth';
 
@@ -204,6 +206,7 @@ const DEFAULT_BUCKET = luat.defaultBucket as TimeBucket;
 
 const VUI = buildRegex(luat.mood.happy);
 const BUON = buildRegex(luat.mood.sad);
+const MONG = buildRegex(luat.mood.wish);
 
 const MONEY_CELLS: ReadonlyArray<readonly [RegExp, MoneyCell, boolean, boolean]> = luat.moneyKeywords.map(
   (n) => [buildRegex(n.words), n.cell as MoneyCell, n.adds, n.moneyOnly] as const,
@@ -845,11 +848,17 @@ export function parseByRules(cauGoc: string, bc: ParseContext): ParseResult {
   if (yChi.length === 0) {
     // Câu hỏi xét TRƯỚC cảm xúc: "hôm nay có vui không" là một câu hỏi, không phải một
     // viên kẹo. Nhưng xét SAU giờ và tiền: "hôm nay họp 2 tiếng" là một mục.
+    const { lui, left } = splitDate(caCau);
+    const date = lui === null ? bc.today : addDaysTo(bc.today, -lui);
+    // Mong ước xét TRƯỚC câu hỏi (29/11/2026): "ước gì…", "một ngày nào đó…" có chữ của câu
+    // hỏi mà không phải câu hỏi. Có dấu "?" thì vẫn là câu hỏi.
+    if (MONG.test(left) && !cauSach.includes('?')) {
+      return { yChi: [{ kind: 'grain', grain: 'seed', text: cauSach, date }], source: 'rules' };
+    }
+
     const question = parseQuestion(caCau, cauSach);
     if (question !== null) return { yChi: [{ kind: 'question', topic: question }], source: 'rules' };
 
-    const { lui, left } = splitDate(caCau);
-    const date = lui === null ? bc.today : addDaysTo(bc.today, -lui);
     if (VUI.test(left)) return { yChi: [{ kind: 'grain', grain: 'candy', text: cauSach, date }], source: 'rules' };
     if (BUON.test(left)) return { yChi: [{ kind: 'grain', grain: 'salt', text: cauSach, date }], source: 'rules' };
 

@@ -25,7 +25,8 @@ const describe = (d: Dem) =>
 function dem(raw: unknown): Dem | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
   const s = raw as Record<string, unknown>;
-  const co = Array.isArray(s.timeEntries) || Array.isArray(s.moments) || typeof s.money === 'object';
+  const co =
+    Array.isArray(s.timeEntries) || Array.isArray(s.moments) || typeof s.money === 'object';
   if (!co) return null;
   const n = (k: string) => (Array.isArray(s[k]) ? (s[k] as unknown[]).length : 0);
   return {
@@ -38,7 +39,9 @@ function dem(raw: unknown): Dem | null {
 }
 
 export function ImportExport() {
-  const [awaitingAnswer, setChoNhan] = useState<{ raw: unknown; dem: Dem; ten: string } | null>(null);
+  const [awaitingAnswer, setChoNhan] = useState<{ raw: unknown; dem: Dem; ten: string } | null>(
+    null,
+  );
   const [loi, setLoi] = useState<string | null>(null);
   const [done, setXong] = useState<string | null>(null);
   const [busy, setDangChay] = useState(false);
@@ -50,7 +53,9 @@ export function ImportExport() {
       const raw: unknown = JSON.parse(text);
       const d = dem(raw);
       if (d === null) {
-        setLoi('File không phải dữ liệu Mira. Cần một object JSON có timeEntries, moments hoặc money.');
+        setLoi(
+          'File không phải dữ liệu Mira. Cần một object JSON có timeEntries, moments hoặc money.',
+        );
         setChoNhan(null);
         return;
       }
@@ -98,7 +103,9 @@ export function ImportExport() {
       a.download = `mira-${today()}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      setXong(`Đã tải về ${describe(dem(bo) ?? { gio: 0, hat: 0, thang: 0, mucTieu: 0, thoiQuen: 0 })}.`);
+      setXong(
+        `Đã tải về ${describe(dem(bo) ?? { gio: 0, hat: 0, thang: 0, mucTieu: 0, thoiQuen: 0 })}.`,
+      );
     } catch (cause: unknown) {
       setLoi(cause instanceof Error ? cause.message : 'Không xuất được.');
     } finally {
@@ -155,8 +162,8 @@ export function ImportExport() {
         />
 
         <p className="empty" style={{ marginTop: 12 }}>
-          Nhập sẽ <b>thay toàn bộ</b> dữ liệu đang có của tài khoản này. Xuất ra file trước
-          nếu còn cần.
+          Nhập sẽ <b>thay toàn bộ</b> dữ liệu đang có của tài khoản này. Xuất ra file trước nếu còn
+          cần.
         </p>
       </div>
 
@@ -175,7 +182,9 @@ export function ImportExport() {
           <div className="sm" style={{ marginTop: 8 }}>
             {awaitingAnswer.ten}
           </div>
-          <div style={{ fontSize: 15, marginTop: 6, lineHeight: 1.5 }}>{describe(awaitingAnswer.dem)}</div>
+          <div style={{ fontSize: 15, marginTop: 6, lineHeight: 1.5 }}>
+            {describe(awaitingAnswer.dem)}
+          </div>
           <p className="empty" style={{ marginTop: 10 }}>
             Toàn bộ dữ liệu đang có của tài khoản này sẽ bị thay. Không lấy lại được.
           </p>
