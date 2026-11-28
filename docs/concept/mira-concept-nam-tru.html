@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mira — Concept năm trụ nối nhau</title>
+<style>
+/* Màu lấy từ code/web/src/styles/tokens.css để concept trông đúng như app thật. */
+:root {
+  --screen: #f3f6fc; --surface: #fff; --navy: #16203a; --line: #e6ebf5;
+  --dim: #5d6880; --muted: #7b869c;
+  --brand: #4f46e5; --brand-ink: #4338ca; --brand-soft: #ecebfe;
+  --work-ink: #2a52b5; --work-soft: #e9f0ff;
+  --family-ink: #047a5a; --family-soft: #e3f8f1;
+  --personal-ink: #6632d4; --personal-soft: #f1ecfe;
+  --waste-ink: #8f5406; --waste-soft: #fff3df;
+  --joy: #f2b632; --joy-edge: #a87400;
+  --salt: #e1e8f0; --salt-edge: #7a8ca3;
+  --seed: #3d8b3d; --left: #2f7d32; --invest: #0b6fa4;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font: 15px/1.55 -apple-system, "Segoe UI", Roboto, system-ui, sans-serif; background: #eef1f8; color: var(--navy); padding: 28px 16px 60px; }
+.wrap { max-width: 1120px; margin: 0 auto; }
+h1 { font-size: 26px; line-height: 1.25; }
+.lead { color: var(--dim); max-width: 680px; margin-top: 8px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 36px 28px; margin-top: 32px; }
+.item h2 { font-size: 17px; }
+.item .viec { display: inline-block; font-size: 12px; font-weight: 700; color: var(--brand-ink); background: var(--brand-soft); border-radius: 999px; padding: 2px 10px; margin-bottom: 6px; }
+.item p.mo { color: var(--dim); font-size: 14px; margin: 4px 0 14px; }
+.item ul { color: var(--dim); font-size: 13.5px; margin: 12px 0 0 18px; }
+.item li { margin-top: 4px; }
+
+/* Khung điện thoại */
+.phone { width: 320px; max-width: 100%; min-height: 640px; background: var(--screen); border-radius: 34px; border: 8px solid var(--navy); overflow: hidden; display: flex; flex-direction: column; position: relative; font-size: 13.5px; line-height: 1.45; }
+.body { flex: 1; padding: 16px 14px 0; overflow: hidden; display: flex; flex-direction: column; gap: 10px; }
+.card { background: var(--surface); border-radius: 16px; padding: 14px; }
+.lbl { font-size: 10.5px; font-weight: 700; letter-spacing: .8px; color: var(--muted); text-transform: uppercase; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sm { font-size: 12px; color: var(--dim); }
+.big { font-size: 24px; font-weight: 800; line-height: 1.15; }
+.bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; margin-top: 8px; }
+.bar i { display: block; height: 100%; border-radius: 999px; background: var(--left); }
+.chip { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 2px 9px; }
+.c-fin { background: var(--family-soft); color: var(--family-ink); }
+.c-health { background: #fff0f6; color: #a61e4d; }
+.c-brand { background: var(--brand-soft); color: var(--brand-ink); }
+.c-warn { background: var(--waste-soft); color: var(--waste-ink); }
+.btn { display: block; text-align: center; font-weight: 700; font-size: 13px; border-radius: 12px; padding: 10px; background: var(--brand); color: #fff; }
+.btn.ghost { background: var(--brand-soft); color: var(--brand-ink); }
+.tabs { display: flex; border-top: 1px solid var(--line); background: #fff; padding: 8px 0 10px; font-size: 10.5px; color: var(--muted); }
+.tabs span { flex: 1; text-align: center; }
+.tabs b { color: var(--brand); }
+.g { display: inline-block; width: 11px; height: 11px; flex: none; vertical-align: -1px; }
+.g.k { background: var(--joy); box-shadow: inset 0 0 0 1.5px var(--joy-edge); border-radius: 50%; }
+.g.m { background: var(--salt); box-shadow: inset 0 0 0 1.5px var(--salt-edge); border-radius: 22%; }
+.g.s { background: var(--seed); border-radius: 50% 0 50% 50%; transform: rotate(-45deg); }
+.moi { outline: 2px dashed var(--brand); outline-offset: 2px; }
+.ghi { font-size: 11px; color: var(--brand-ink); font-weight: 700; }
+.li { display: flex; gap: 9px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); }
+.li:first-of-type { border-top: 0; }
+.o { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); flex: none; display: grid; place-items: center; font-size: 12px; color: #fff; }
+.o.x { background: var(--left); border-color: var(--left); }
+.bong { max-width: 86%; border-radius: 16px; padding: 9px 12px; }
+.bong.toi { align-self: flex-end; background: var(--brand-soft); color: var(--brand-ink); }
+.bong.mira { background: #fff; }
+.go { margin: 0 14px 10px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 10px 14px; color: var(--muted); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 22px 22px 0 0; padding: 16px 14px 18px; box-shadow: 0 -10px 30px rgba(22,32,58,.18); display: flex; flex-direction: column; gap: 10px; }
+.o3 { display: flex; text-align: center; border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
+.o3 div { flex: 1; }
+.o3 b { display: block; font-size: 16px; }
+.o3 span { font-size: 11px; color: var(--dim); }
+.chu-thich { margin-top: 40px; background: #fff; border-radius: 16px; padding: 18px 20px; }
+.chu-thich h2 { font-size: 16px; margin-bottom: 6px; }
+.chu-thich li { margin: 4px 0 0 18px; color: var(--dim); font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Mira: concept cho bốn việc nối năm trụ</h1>
+  <p class="lead">Bản phác cho việc 2, 3, 4, 5 trong báo cáo audit (<code>docs/13-audit-he-dieu-hanh-doi-song.md</code>). Số liệu lấy từ tài khoản demo. Khối có viền đứt màu chàm là phần MỚI; phần còn lại app đã có. Chưa có dòng mã nào được viết theo bản này.</p>
+
+  <div class="grid">
+
+    <!-- ───────────── Việc 2 -->
+    <section class="item">
+      <span class="viec">Việc 2</span>
+      <h2>Mục tiêu có đích đo được</h2>
+      <p class="mo">Một mục tiêu trả lời sáu câu: muốn gì, vì sao, đang ở đâu, còn bao xa, lấy nguồn ở đâu, làm gì mỗi tuần.</p>
+      <div class="phone">
+        <div class="body">
+          <div class="sm">‹ Mục tiêu</div>
+          <div>
+            <span class="chip c-fin">Tự do tài chính · Quý</span>
+            <div style="font-size:19px;font-weight:800;margin-top:6px">Quỹ dự phòng đủ 6 tháng chi tiêu</div>
+            <div class="sm moi" style="margin-top:6px;padding:2px 4px">Vì sao: để mất việc ba tháng cũng không phải vay.</div>
+          </div>
+          <div class="card moi">
+            <div class="row"><span class="lbl">Đang ở đâu</span><span class="ghi">lấy từ Tài chính</span></div>
+            <div class="row" style="margin-top:6px"><span class="big">5,6 <span class="sm">/ 6 tháng</span></span><span class="chip c-fin">93%</span></div>
+            <div class="bar"><i style="width:93%"></i></div>
+            <div class="sm" style="margin-top:8px">Còn thiếu khoảng 8tr. Với mức dư tháng này (15,5tr), tới đích trong <b>dưới 1 tháng</b>.</div>
+          </div>
+          <div class="card moi">
+            <div class="lbl">Nguồn lực</div>
+            <div class="li"><div style="flex:1"><b>Tiền</b><div class="sm">Tiền mặt, tiết kiệm 110tr · chi một tháng 19,6tr</div></div></div>
+            <div class="li"><div style="flex:1"><b>Giờ</b><div class="sm">Mục tiêu này không cần giờ riêng</div></div></div>
+          </div>
+          <div class="card">
+            <div class="lbl">Việc làm mỗi tuần</div>
+            <div class="li"><span class="o x">✓</span><div style="flex:1"><b>Gửi tiết kiệm đầu tháng</b><div class="sm">Thói quen · tháng này đã làm</div></div></div>
+          </div>
+        </div>
+        <div class="tabs"><span>Hôm nay</span><span>Thời gian</span><span>Tài chính</span><span><b>Mục tiêu</b></span><span>Hành trình</span></div>
+      </div>
+      <ul>
+        <li>Ba trường mới: <b>vì sao</b>, <b>đích</b>, <b>đơn vị</b>. Mục tiêu cũ không có đích vẫn chạy như hiện nay.</li>
+        <li>Mục tiêu tài chính chọn một số có sẵn: tài sản ròng, quỹ dự phòng, dư nợ. Không gõ lại.</li>
+        <li>"Còn bao lâu" chỉ hiện khi có đủ ba tháng mức dư. Thiếu thì để trống.</li>
+      </ul>
+    </section>
+
+    <!-- ───────────── Việc 3a -->
+    <section class="item">
+      <span class="viec">Việc 3 · mối nối hạt giống</span>
+      <h2>Hạt giống vun thành mục tiêu</h2>
+      <p class="mo">Hạt giống hiện gieo xong là nằm yên. Thêm một nút để nó có đường đi tiếp.</p>
+      <div class="phone">
+        <div class="body">
+          <div class="row"><b style="font-size:17px">Hạt giống đã gieo</b><span class="sm">3 hạt</span></div>
+          <div class="card">
+            <div class="row" style="justify-content:flex-start"><span class="g s"></span><span class="sm">Chủ nhật, 22/11</span></div>
+            <div style="margin-top:6px">Hy vọng năm sau đưa bố mẹ đi Nhật ngắm lá đỏ.</div>
+            <div class="btn ghost moi" style="margin-top:10px">Vun thành mục tiêu</div>
+          </div>
+          <div class="card">
+            <div class="row" style="justify-content:flex-start"><span class="g s"></span><span class="sm">Thứ 2, 2/11</span></div>
+            <div style="margin-top:6px">Ước sau này cả nhà sống gần biển.</div>
+            <div class="sm moi" style="margin-top:8px;padding:2px 4px">Đã thành mục tiêu "Mua căn nhà nhỏ ở Quy Nhơn" ›</div>
+          </div>
+        </div>
+        <div class="sheet moi">
+          <div class="row"><b style="font-size:16px">Mục tiêu mới từ hạt giống</b><span class="sm">✕</span></div>
+          <div class="card" style="background:var(--screen)"><div class="lbl">Tên</div>Đưa bố mẹ đi Nhật ngắm lá đỏ</div>
+          <div class="card" style="background:var(--screen)"><div class="lbl">Vì sao</div><span class="sm">Lấy nguyên câu của hạt giống, sửa được</span></div>
+          <div class="row"><span class="chip c-brand">Trải nghiệm</span><span class="chip c-brand">Dài hạn</span><span class="chip c-warn">Cần khoảng 80tr</span></div>
+          <div class="btn">Tạo mục tiêu</div>
+        </div>
+      </div>
+      <ul>
+        <li>Câu của hạt giống thành "vì sao" của mục tiêu. Người dùng không phải viết lại.</li>
+        <li>Hạt vẫn nằm trong hũ. Mục tiêu nhớ nó mọc từ hạt nào.</li>
+        <li>Không ép: hạt giống không thành mục tiêu vẫn là một hạt trọn vẹn.</li>
+      </ul>
+    </section>
+
+    <!-- ───────────── Việc 3b -->
+    <section class="item">
+      <span class="viec">Việc 3 · mối nối giờ và thói quen</span>
+      <h2>Một câu gõ, ba chỗ cùng cập nhật</h2>
+      <p class="mo">Gõ "chạy bộ 30 phút": giờ được ghi, thói quen tự đánh dấu, mục tiêu nhích lên. Không gắn tay.</p>
+      <div class="phone">
+        <div class="body" style="justify-content:flex-end;padding-bottom:10px">
+          <div class="bong toi">chạy bộ 30 phút</div>
+          <div class="bong mira">
+            <div class="row"><b>Cá nhân · 30 phút</b><span class="sm">Sửa</span></div>
+            <div class="sm">Chạy bộ · hôm nay</div>
+            <div class="moi" style="margin-top:10px;padding:8px;border-radius:10px;background:var(--screen)">
+              <div class="row" style="justify-content:flex-start"><span class="o x" style="width:18px;height:18px;font-size:10px">✓</span><b>Thói quen Chạy bộ</b></div>
+              <div class="sm" style="margin-top:2px">Buổi thứ 2 trong 3 buổi tuần này</div>
+              <div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px">
+                <span class="chip c-health">Sức khoẻ</span> <b>Chạy 5km dưới 30 phút</b>
+                <div class="row sm" style="margin-top:4px"><span>Tuần này 1h / dự định 2h30</span><span>40%</span></div>
+                <div class="bar"><i style="width:40%;background:#a61e4d"></i></div>
+              </div>
+            </div>
+          </div>
+          <div class="bong toi">hôm nay chạy xong thấy khoẻ hẳn</div>
+          <div class="bong mira">
+            <div class="row" style="justify-content:flex-start"><span class="g k"></span><b>Một viên kẹo</b></div>
+            <div class="sm moi" style="margin-top:6px;padding:2px 4px">Gắn với "Chạy 5km dưới 30 phút"? &nbsp;<b style="color:var(--brand-ink)">Gắn</b> · Bỏ qua</div>
+          </div>
+        </div>
+        <div class="go">Hôm nay có gì?</div>
+        <div class="tabs"><span><b>Hôm nay</b></span><span>Thời gian</span><span>Tài chính</span><span>Mục tiêu</span><span>Hành trình</span></div>
+      </div>
+      <ul>
+        <li>Thói quen có một danh mục giờ. Ghi giờ vào danh mục đó là thói quen được đánh dấu.</li>
+        <li>Thói quen thuộc mục tiêu nào thì giờ đó tính cho mục tiêu ấy.</li>
+        <li>Gắn hạt với mục tiêu là lời mời, hỏi một lần, bỏ qua được. Chỉ hỏi khi câu trùng chữ với một thói quen hay mục tiêu.</li>
+      </ul>
+    </section>
+
+    <!-- ───────────── Việc 4 -->
+    <section class="item">
+      <span class="viec">Việc 4</span>
+      <h2>Màn Hôm nay</h2>
+      <p class="mo">Tab Nhật ký thành Hôm nay. Vẫn là nơi gõ; thêm hướng đi và việc của hôm nay. Đọc xong trong năm giây.</p>
+      <div class="phone">
+        <div class="body">
+          <div class="moi" style="padding:6px 8px;border-radius:10px">
+            <div class="lbl">Đang hướng tới</div>
+            <div class="row"><b>Mira có 100 người dùng thật</b><span class="sm">12 / 100 ›</span></div>
+          </div>
+          <div class="card">
+            <div class="row"><b>Cuộc sống</b><span><b style="font-size:19px;color:#116b3f">71%</b> <span class="sm">ngọt ›</span></span></div>
+            <div class="bar"><i style="width:71%;background:var(--joy)"></i></div>
+            <div class="sm" style="margin-top:8px;display:flex;gap:10px"><span><span class="g k"></span> đường</span><span><span class="g m"></span> muối</span><span><span class="g s"></span> giống</span></div>
+            <div class="o3"><div><b>16</b><span>tháng tự do</span></div><div><b>4h</b><span>bản thân tuần</span></div><div><b>14h</b><span>lãng phí tuần</span></div></div>
+          </div>
+          <div class="card moi">
+            <div class="row"><span class="lbl">Hôm nay</span><span class="sm">1 / 3</span></div>
+            <div class="li"><span class="o x">✓</span><div style="flex:1"><b>Chạy bộ</b><div class="sm">Buổi 2 / 3 tuần này</div></div></div>
+            <div class="li"><span class="o"></span><div style="flex:1"><b>Đọc sách trước khi ngủ</b><div class="sm">Buổi 3 / 5 tuần này</div></div></div>
+            <div class="li"><span class="o"></span><div style="flex:1"><b>Hạt muối 14/10 tới hạn</b><div class="sm">Sau 42 ngày, nhìn lại nó thế nào</div></div></div>
+          </div>
+          <div class="sm">Gõ một câu như nói với người quen:</div>
+          <div><span class="chip c-brand">họp 2 tiếng</span> <span class="chip c-brand">ăn trưa 60k</span> <span class="chip c-brand">hôm nay vui…</span></div>
+        </div>
+        <div class="go">Hôm nay có gì?</div>
+        <div class="tabs"><span><b>Hôm nay</b></span><span>Thời gian</span><span>Tài chính</span><span>Mục tiêu</span><span>Hành trình</span></div>
+      </div>
+      <ul>
+        <li>Dòng "Đang hướng tới": một mục tiêu dài hạn người dùng tự ghim. Chưa có thì dòng này vắng.</li>
+        <li>Khối Hôm nay chỉ chứa thói quen chưa đủ buổi và việc tới hạn. Xong hết thì thu lại một dòng.</li>
+        <li>Không đưa vào: biểu đồ, điểm tài chính, danh sách mục tiêu.</li>
+      </ul>
+    </section>
+
+    <!-- ───────────── Việc 5 -->
+    <section class="item">
+      <span class="viec">Việc 5</span>
+      <h2>Nhìn lại tuần</h2>
+      <p class="mo">Sáng thứ hai, một thẻ hiện ở đầu Hôm nay. Mở ra là màn này. Bỏ qua được, tuần sau lại có.</p>
+      <div class="phone">
+        <div class="body">
+          <div class="row"><div><div class="lbl">Tuần 23 – 29/11</div><b style="font-size:19px">Tuần qua của bạn</b></div><span class="sm">✕</span></div>
+          <div class="card moi">
+            <div class="o3" style="border:0;margin:0;padding:0"><div><b>58h</b><span>công việc</span></div><div><b>14h</b><span>lãng phí</span></div><div><b>5 / 8</b><span>buổi thói quen</span></div></div>
+            <div class="row sm" style="margin-top:10px;justify-content:center;gap:5px"><span class="g k"></span><span class="g k"></span><span class="g m"></span><span class="g k"></span><span class="g s"></span><span class="g k"></span> &nbsp;hũ tuần này</div>
+          </div>
+          <div class="card moi">
+            <div class="lbl">Mục tiêu</div>
+            <div class="li"><div style="flex:1"><b>Quỹ dự phòng 6 tháng</b><div class="sm">5,3 → 5,6 tháng</div></div><span class="chip c-fin">▲ tiến</span></div>
+            <div class="li"><div style="flex:1"><b>Chạy 5km dưới 30 phút</b><div class="sm">2 / 3 buổi · 1h / 2h30</div></div><span class="chip c-fin">▲ tiến</span></div>
+            <div class="li"><div style="flex:1"><b>Đọc 30 phút mỗi tối</b><div class="sm">Ba tuần liền dưới nửa dự định</div></div><span class="chip" style="background:var(--screen);color:var(--dim)">đứng yên</span></div>
+          </div>
+          <div class="card moi">
+            <div class="lbl">Hai điều số liệu cho thấy</div>
+            <div class="li"><div>Tuần có một hạt muối, bạn vẫn chạy đủ hai buổi.</div></div>
+            <div class="li"><div>Lãng phí tăng 3 giờ so với bốn tuần trước. Giờ đọc sách giảm 2 giờ.</div></div>
+          </div>
+          <div class="moi" style="padding:6px;border-radius:12px">
+            <div class="sm" style="margin-bottom:6px">Tuần tới với "Đọc 30 phút mỗi tối":</div>
+            <div class="row"><span class="btn ghost" style="flex:1">Giữ nguyên</span><span class="btn ghost" style="flex:1">Giảm còn 3 buổi</span><span class="btn ghost" style="flex:1">Tạm dừng</span></div>
+          </div>
+        </div>
+        <div class="tabs"><span>Hôm nay</span><span>Thời gian</span><span>Tài chính</span><span>Mục tiêu</span><span><b>Hành trình</b></span></div>
+      </div>
+      <ul>
+        <li>Nhận xét chỉ đặt hai con số cạnh nhau. Không viết "vì", không nói về cảm xúc.</li>
+        <li>Câu ghi nhận đứng trước câu cần để ý. Thiếu dữ liệu thì khối nhận xét vắng.</li>
+        <li>"Đứng yên" màu xám, không màu cảnh báo. Câu hỏi cuối chỉ hiện cho mục tiêu đứng yên từ ba tuần.</li>
+        <li>Các tuần đã nhìn lại lưu ở tab Hành trình, cạnh Hũ và Chỉ số.</li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="chu-thich">
+    <h2>Giả định tôi tự đặt trong bản này</h2>
+    <ul>
+      <li>Tab đầu tên "Hôm nay", tab cuối tên "Hành trình". Đây là đề xuất trong báo cáo, Founder chưa chốt.</li>
+      <li>Thói quen và nếp đã gộp làm một (thói quen có danh mục giờ). Cũng chưa chốt.</li>
+      <li>Con số "12 / 100 người dùng", "cần khoảng 80tr", "Mua căn nhà nhỏ ở Quy Nhơn" là ví dụ minh hoạ, không có trong dữ liệu demo.</li>
+      <li>Ngưỡng: "đứng yên" là ba tuần liền dưới nửa dự định; "còn bao lâu" cần ba tháng mức dư. Hai ngưỡng này đặt tay, chưa kiểm.</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

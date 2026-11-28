@@ -9,13 +9,21 @@
 
 ## 1. Mira là gì
 
-Một cuốn nhật ký đời sống. Nó trả lời đúng hai câu hỏi:
+Một hệ điều hành quản lý đời sống cá nhân (sửa 28/11/2026, xem `00-vision.md`). Nó có
+năm trụ, mỗi trụ trả lời một câu:
 
-- **Thời gian của tôi đi đâu?**
-- **Tiền của tôi đang ở đâu?**
+- **Cuộc sống:** tôi đang sống như thế nào? (hũ kẹo, muối, hạt giống)
+- **Thời gian:** thời gian của tôi đi đâu?
+- **Tài chính:** tiền của tôi đang ở đâu?
+- **Mục tiêu:** tôi muốn gì?
+- **Thói quen:** tôi đang làm gì mỗi ngày để đạt điều đó?
+
+Bản trước của file này chỉ nhận hai câu về thời gian và tiền. Hai câu đó vẫn là hai trụ
+ghi nhiều nhất, và mọi luật đọc câu bên dưới vẫn nguyên hiệu lực.
 
 Nó **không phải** sổ thu chi, không phải app quản lý công việc, không phải trợ lý trả
-lời câu hỏi. Mọi đề xuất tính năng phải đi qua hai câu hỏi trên trước.
+lời câu hỏi. Mọi đề xuất tính năng phải chỉ ra nó giúp trả lời câu nào trong năm câu
+của `00-vision.md`, và nó nối với trụ nào khác.
 
 ### Hệ quả cho người viết mã
 
