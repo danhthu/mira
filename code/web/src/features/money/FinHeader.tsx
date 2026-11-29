@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { finScore, totalAssets, totalDebt } from '../../lib/finScore';
 import { freeMonths as fmtFree, vnd } from '../../lib/format';
 import { Icon } from '../../ui/Icon';
+import { t } from '../../i18n';
 
 /**
  * Dải đầu màn Tài chính (29/11/2026): hai dòng, cùng khuôn dải "Cho mình và gia đình"
@@ -29,7 +30,11 @@ export function FinHeader({
   // Dòng hai (29/11/2026, theo ý Founder): ba con số in đậm, chữ đệm tối thiểu.
   // "6 tháng tự do · TS 10 tỷ · Nợ 600tr". Thiếu số nào thì bỏ mẩu đó.
   const tuDo =
-    freeMonths === null ? null : freeMonths >= 120 ? '10 năm+' : `${fmtFree(freeMonths)} tháng`;
+    freeMonths === null
+      ? null
+      : freeMonths >= 120
+        ? t('lib.tenYearsPlus')
+        : t('money.freeMonthsN', { n: fmtFree(freeMonths) ?? '' });
   const taiSan = ts ?? (row?.netWorth != null && no !== null ? row.netWorth + no : null);
   const mau: {
     readonly key: string;
@@ -37,9 +42,10 @@ export function FinHeader({
     readonly chu: string;
     readonly truoc?: boolean;
   }[] = [];
-  if (tuDo !== null) mau.push({ key: 'td', so: tuDo, chu: 'tự do' });
-  if (taiSan !== null) mau.push({ key: 'ts', so: vnd(taiSan), chu: 'TS', truoc: true });
-  if (no !== null) mau.push({ key: 'no', so: vnd(no), chu: 'Nợ', truoc: true });
+  if (tuDo !== null) mau.push({ key: 'td', so: tuDo, chu: t('money.freeLabel') });
+  if (taiSan !== null)
+    mau.push({ key: 'ts', so: vnd(taiSan), chu: t('money.assetsShort'), truoc: true });
+  if (no !== null) mau.push({ key: 'no', so: vnd(no), chu: t('money.debtShort'), truoc: true });
 
   return (
     <Link
@@ -50,10 +56,10 @@ export function FinHeader({
         <Icon name="coins" size={16} />
       </span>
       <div className="cm__giua">
-        <b className="cm__ten">Tổng quan tài chính</b>
+        <b className="cm__ten">{t('money.finOverview')}</b>
         <span className="cm__chu">
           {mau.length === 0
-            ? 'Chưa khai tài sản, nợ'
+            ? t('money.noAssetsDebt')
             : mau.map((m, i) => (
                 <span key={m.key}>
                   {i > 0 && ' · '}
@@ -72,7 +78,7 @@ export function FinHeader({
       </div>
       <b className="cm__so">
         {s.score ?? '—'}
-        <small>điểm</small>
+        <small>{t('money.points')}</small>
       </b>
     </Link>
   );

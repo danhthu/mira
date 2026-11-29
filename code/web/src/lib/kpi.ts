@@ -1,10 +1,11 @@
 import { GOLDEN_HOURS } from './features';
 import { freeMonths } from './format';
+import { t } from '../i18n';
 
 /** "36 tháng", "6,5 tháng", "10 năm+". */
 const freeMonthsLabel = (m: number): string => {
   const s = freeMonths(m) ?? '';
-  return s.endsWith('+') ? s : `${s} tháng`;
+  return s.endsWith('+') ? s : t('lib.nMonths', { n: s });
 };
 /**
  * Chỉ số quản trị bản thân: mỗi chỉ số đạt bao nhiêu phần trăm mục tiêu.
@@ -182,19 +183,25 @@ function lowerKpi(
       name,
       detail:
         now === null
-          ? 'Chưa đủ tuần ghi để tính'
-          : `${fmt(now)} ${unit}${target === null ? '' : ` · mục tiêu ${fmt(target)}`}${base === null ? '' : ` · mức đầu ${fmt(base)}`}`,
+          ? t('lib.kpiNotEnoughWeeks')
+          : [
+              `${fmt(now)} ${unit}`,
+              target === null ? null : t('lib.kpiTarget', { value: fmt(target) }),
+              base === null ? null : t('lib.kpiBaseline', { value: fmt(base) }),
+            ]
+              .filter((x) => x !== null)
+              .join(' · '),
       source,
       to,
       pct: now === null || target === null ? null : lowerBetter(now, target),
       targetFrom: from,
       missing:
         now === null
-          ? 'Cần ít nhất 2 tuần ghi đủ 2 ngày'
+          ? t('lib.kpiNeed2Weeks')
           : target === null
             ? baseline === 0
-              ? 'Chưa có mức đầu: những tuần đầu chưa ghi khoản nào'
-              : 'Chưa có mục tiêu'
+              ? t('lib.kpiNoBaseline')
+              : t('lib.kpiNoTarget')
             : null,
     },
     spec,
@@ -208,41 +215,45 @@ export function buildKpis(x: KpiInput): KpiGroup[] {
   return [
     {
       id: 'lang-phi',
-      name: 'Giảm lãng phí',
+      name: t('lib.kpiGroupWaste'),
       items: [
         lowerKpi(
           'gio-lang-phi',
-          'Giờ lãng phí mỗi ngày',
+          t('lib.kpiWasteTime'),
           x.wasteMin.now,
           x.wasteMin.baseline,
           x.targets.wasteMinutesDaily,
           x.fmtMin,
-          'mỗi ngày có ghi',
-          'Thời gian · Tuần · trung bình 4 tuần gần đây',
+          t('lib.kpiUnitPerLoggedDay'),
+          t('lib.kpiSrcWasteTime'),
           '/thoi-gian',
           SPEC.wasteMin,
         ),
         lowerKpi(
           'tien-lang-phi',
-          'Tiền lãng phí mỗi tuần',
+          t('lib.kpiWasteMoney'),
           x.wasteMoney.now,
           x.wasteMoney.baseline,
           x.targets.wasteMoneyWeekly,
           x.fmtVnd,
-          'mỗi tuần',
-          'Tài chính · Tuần · trung bình 4 tuần gần đây',
+          t('lib.kpiUnitPerWeek'),
+          t('lib.kpiSrcWasteMoney'),
           '/tai-chinh',
           SPEC.wasteMoney,
         ),
         kpi(
           {
             id: 'ngan-sach',
-            name: 'Chi tiêu trong nhịp ngân sách',
+            name: t('lib.kpiBudget'),
             detail:
               x.budget === null
-                ? 'Chưa danh mục nào có ngân sách'
-                : `Đã tiêu ${x.fmtVnd(x.budget.spent)} / ${x.fmtVnd(x.budget.budget)} · đã qua ${Math.round(x.budget.pace * 100)}% tháng`,
-            source: 'Tài chính · Tháng · danh mục có ngân sách',
+                ? t('lib.kpiBudgetNone')
+                : t('lib.kpiBudgetDetail', {
+                    spent: x.fmtVnd(x.budget.spent),
+                    budget: x.fmtVnd(x.budget.budget),
+                    pace: Math.round(x.budget.pace * 100),
+                  }),
+            source: t('lib.kpiSrcBudget'),
             to: '/tai-chinh',
             // Trong nhịp (tiêu chậm hơn số ngày đã qua) là 100%. Nhanh hơn nhịp thì tụt.
             pct:
@@ -252,7 +263,7 @@ export function buildKpis(x: KpiInput): KpiGroup[] {
                   ? 100
                   : Math.min(200, (x.budget.pace / (x.budget.spent / x.budget.budget)) * 100),
             targetFrom: x.budget === null ? null : 'user',
-            missing: x.budget === null ? 'Đặt ngân sách ở màn Tài chính' : null,
+            missing: x.budget === null ? t('lib.kpiBudgetMissing') : null,
           },
           SPEC.budget,
         ),
@@ -260,19 +271,22 @@ export function buildKpis(x: KpiInput): KpiGroup[] {
     },
     {
       id: 'muc-tieu',
-      name: 'Đầu tư vào mục tiêu',
+      name: t('lib.kpiGroupGoals'),
       items: [
         kpi(
           {
             id: 'gio-gianh-lai',
-            name: 'Giờ giành lại đủ nuôi mục tiêu',
+            name: t('lib.kpiReclaimTime'),
             detail:
               x.reclaimTime.needed === 0
-                ? 'Chưa mục tiêu nào lấy giờ từ lãng phí'
+                ? t('lib.kpiReclaimTimeNone')
                 : !x.reclaimTime.ready
-                  ? `Mục tiêu cần ${x.fmtMin(x.reclaimTime.needed)} mỗi tuần; chưa đủ tuần sau mức đầu để tính phần giành lại`
-                  : `Giành lại ${x.fmtMin(x.reclaimTime.perWeek)} / mục tiêu cần ${x.fmtMin(x.reclaimTime.needed)} mỗi tuần`,
-            source: 'Mục tiêu · Tuần · so với mức đầu',
+                  ? t('lib.kpiReclaimTimeWait', { needed: x.fmtMin(x.reclaimTime.needed) })
+                  : t('lib.kpiReclaimTimeDetail', {
+                      got: x.fmtMin(x.reclaimTime.perWeek),
+                      needed: x.fmtMin(x.reclaimTime.needed),
+                    }),
+            source: t('lib.kpiSrcReclaimTime'),
             to: '/muc-tieu',
             pct:
               x.reclaimTime.needed === 0 || !x.reclaimTime.ready
@@ -281,9 +295,9 @@ export function buildKpis(x: KpiInput): KpiGroup[] {
             targetFrom: x.reclaimTime.needed === 0 ? null : 'user',
             missing:
               x.reclaimTime.needed === 0
-                ? 'Tạo mục tiêu lấy giờ từ lãng phí'
+                ? t('lib.kpiReclaimTimeMissing')
                 : !x.reclaimTime.ready
-                  ? 'Cần thêm tuần ghi sau mức đầu'
+                  ? t('lib.kpiNeedMoreWeeks')
                   : null,
           },
           SPEC.reclaimTime,
@@ -291,12 +305,15 @@ export function buildKpis(x: KpiInput): KpiGroup[] {
         kpi(
           {
             id: 'tien-sang-dau-tu',
-            name: 'Tiền giành lại đã sang đầu tư',
+            name: t('lib.kpiReclaimMoney'),
             detail:
               !x.reclaimMoney.ready || x.reclaimMoney.perWeek === 0
-                ? 'Chưa giành lại được tiền lãng phí nào'
-                : `Đầu tư ${x.fmtVnd(x.reclaimMoney.invested ?? 0)} / giành lại ${x.fmtVnd(x.reclaimMoney.perWeek)} mỗi tuần`,
-            source: 'Tài chính · Tuần · cùng những tuần với phần giành lại',
+                ? t('lib.kpiReclaimMoneyNone')
+                : t('lib.kpiReclaimMoneyDetail', {
+                    invested: x.fmtVnd(x.reclaimMoney.invested ?? 0),
+                    got: x.fmtVnd(x.reclaimMoney.perWeek),
+                  }),
+            source: t('lib.kpiSrcReclaimMoney'),
             to: '/muc-tieu',
             pct:
               !x.reclaimMoney.ready || x.reclaimMoney.perWeek === 0
@@ -305,7 +322,7 @@ export function buildKpis(x: KpiInput): KpiGroup[] {
             targetFrom: 'rule',
             missing:
               !x.reclaimMoney.ready || x.reclaimMoney.perWeek === 0
-                ? 'Chưa có phần giành lại để đầu tư'
+                ? t('lib.kpiReclaimMoneyMissing')
                 : null,
           },
           SPEC.reclaimMoney,
@@ -313,16 +330,21 @@ export function buildKpis(x: KpiInput): KpiGroup[] {
         kpi(
           {
             id: 'thoi-quen',
-            name: 'Thói quen đạt số lần đặt',
+            name: t('lib.kpiHabits'),
             detail:
               x.habits.target === 0
-                ? 'Chưa có thói quen nào'
-                : `${x.habits.done} / ${x.habits.target} lần trong 4 tuần · đạt ${Math.round((x.habits.done / x.habits.target) * 100)}%, mốc ${RULE.habitShare * 100}%`,
-            source: 'Mục tiêu · Thói quen · 4 tuần đã xong',
-            to: '/muc-tieu?xem=thoi-quen',
+                ? t('lib.kpiHabitsNone')
+                : t('lib.kpiHabitsDetail', {
+                    done: x.habits.done,
+                    target: x.habits.target,
+                    pct: Math.round((x.habits.done / x.habits.target) * 100),
+                    mark: RULE.habitShare * 100,
+                  }),
+            source: t('lib.kpiSrcHabits'),
+            to: '/thoi-quen',
             pct: habitPct,
             targetFrom: x.habits.target === 0 ? null : 'rule',
-            missing: x.habits.target === 0 ? 'Tạo thói quen ở màn Mục tiêu' : null,
+            missing: x.habits.target === 0 ? t('lib.kpiHabitsMissing') : null,
           },
           SPEC.habits,
         ),
@@ -330,43 +352,51 @@ export function buildKpis(x: KpiInput): KpiGroup[] {
     },
     {
       id: 'tai-chinh',
-      name: 'Tự do tài chính',
+      name: t('lib.kpiGroupFreedom'),
       items: [
         kpi(
           {
             id: 'von-tu-do',
-            name: 'Vốn tự do',
+            name: t('lib.kpiFreeCapital'),
             detail:
               x.freeCapitalMonths === null
-                ? 'Chưa đủ ô tài sản và chi tiêu để tính'
-                : `${freeMonthsLabel(x.freeCapitalMonths)} sống được · mốc ${RULE.freedomMonths} tháng`,
-            source: 'Tài chính · Tháng · tài sản ròng ÷ chi tiêu tháng',
+                ? t('lib.kpiFreeCapitalNone')
+                : t('lib.kpiFreeCapitalDetail', {
+                    months: freeMonthsLabel(x.freeCapitalMonths),
+                    mark: RULE.freedomMonths,
+                  }),
+            source: t('lib.kpiSrcFreeCapital'),
             to: '/tai-chinh',
             pct:
               x.freeCapitalMonths === null
                 ? null
                 : higherBetter(x.freeCapitalMonths, RULE.freedomMonths),
             targetFrom: 'rule',
-            missing: x.freeCapitalMonths === null ? 'Nhập tài sản ròng ở màn Tài chính' : null,
+            missing: x.freeCapitalMonths === null ? t('lib.kpiFreeCapitalMissing') : null,
           },
           SPEC.freedom,
         ),
         kpi(
           {
             id: 'ty-le-dau-tu',
-            name: 'Phần thu nhập đem đầu tư',
+            name: t('lib.kpiInvestRate'),
             detail:
               x.investRate === null
-                ? 'Chưa có tháng nào đủ thu nhập để tính'
-                : `${x.fmtVnd(x.investRate.investment)} / ${x.fmtVnd(x.investRate.income)} tháng ${Number(x.investRate.month.slice(5))} · mốc ${RULE.investShare * 100}%`,
-            source: 'Tài chính · Tháng · tháng đã xong gần nhất',
+                ? t('lib.kpiInvestRateNone')
+                : t('lib.kpiInvestRateDetail', {
+                    invested: x.fmtVnd(x.investRate.investment),
+                    income: x.fmtVnd(x.investRate.income),
+                    m: Number(x.investRate.month.slice(5)),
+                    mark: RULE.investShare * 100,
+                  }),
+            source: t('lib.kpiSrcInvestRate'),
             to: '/tai-chinh',
             pct:
               x.investRate === null || x.investRate.income <= 0
                 ? null
                 : higherBetter(x.investRate.investment / x.investRate.income, RULE.investShare),
             targetFrom: 'rule',
-            missing: x.investRate === null ? 'Ghi thu nhập và đầu tư cả tháng' : null,
+            missing: x.investRate === null ? t('lib.kpiInvestRateMissing') : null,
           },
           SPEC.invest,
         ),
@@ -374,7 +404,7 @@ export function buildKpis(x: KpiInput): KpiGroup[] {
     },
     {
       id: 'nguoi-va-nhip',
-      name: 'Người quan trọng, nhịp ghi',
+      name: t('lib.kpiGroupPeople'),
       items: [
         // Giờ vàng đang tắt (GOLDEN_HOURS = false): không hiện chỉ số của một khái niệm
         // đã tạm bỏ (28/11/2026, audit).
@@ -383,12 +413,21 @@ export function buildKpis(x: KpiInput): KpiGroup[] {
               kpi(
                 {
                   id: 'gio-vang',
-                  name: 'Giờ vàng mỗi tuần',
+                  name: t('lib.kpiGolden'),
                   detail:
                     x.goldenWeekly === null
-                      ? 'Chưa có tuần nào ghi đủ'
-                      : `${x.fmtMin(x.goldenWeekly)} mỗi tuần${x.targets.goldenMinutesWeekly === null ? '' : ` · mục tiêu ${x.fmtMin(x.targets.goldenMinutesWeekly)}`}`,
-                  source: 'Thời gian · Tuần · trung bình 4 tuần đã xong',
+                      ? t('lib.kpiGoldenNone')
+                      : [
+                          t('lib.kpiPerWeekValue', { value: x.fmtMin(x.goldenWeekly) }),
+                          x.targets.goldenMinutesWeekly === null
+                            ? null
+                            : t('lib.kpiTarget', {
+                                value: x.fmtMin(x.targets.goldenMinutesWeekly),
+                              }),
+                        ]
+                          .filter((s) => s !== null)
+                          .join(' · '),
+                  source: t('lib.kpiSrcGolden'),
                   to: '/thoi-gian',
                   pct:
                     x.goldenWeekly === null || x.targets.goldenMinutesWeekly === null
@@ -397,9 +436,9 @@ export function buildKpis(x: KpiInput): KpiGroup[] {
                   targetFrom: x.targets.goldenMinutesWeekly === null ? null : 'user',
                   missing:
                     x.goldenWeekly === null
-                      ? 'Ghi giờ Gia đình đủ 2 ngày mỗi tuần'
+                      ? t('lib.kpiGoldenMissingLog')
                       : x.targets.goldenMinutesWeekly === null
-                        ? 'Chưa đặt mục tiêu giờ vàng'
+                        ? t('lib.kpiGoldenMissingTarget')
                         : null,
                 },
                 SPEC.golden,
@@ -409,9 +448,9 @@ export function buildKpis(x: KpiInput): KpiGroup[] {
         kpi(
           {
             id: 'ngay-co-ghi',
-            name: 'Ngày có tự ghi',
-            detail: `${x.loggedDays} / 28 ngày gần nhất · mốc ${RULE.loggedDays} ngày (cách ngày)`,
-            source: 'Hôm nay · Ngày · giờ, tiền hoặc hạt bạn tự ghi',
+            name: t('lib.kpiLoggedDays'),
+            detail: t('lib.kpiLoggedDaysDetail', { n: x.loggedDays, mark: RULE.loggedDays }),
+            source: t('lib.kpiSrcLogged'),
             to: '/',
             pct: higherBetter(x.loggedDays, RULE.loggedDays),
             targetFrom: 'rule',

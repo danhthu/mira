@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chính sách riêng tư · Privacy · Mira</title>
+<link rel="icon" href="/icon-32.png">
+<style>
+  :root { --bg: #f4f6fb; --fg: #18203a; --dim: #55607a; --brand: #4a43d9; --line: #dde2ee; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #12162a; --fg: #e8ebf5; --dim: #a7afc6; --brand: #9d98ff; --line: #2a3150; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 28px; line-height: 1.25; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 32px 0 6px; }
+  p, li { color: var(--fg); }
+  .dim { color: var(--dim); font-size: 14px; }
+  a { color: var(--brand); }
+  ul { padding-left: 20px; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+  nav { font-size: 14px; margin-bottom: 12px; }
+  .langs { font-size: 14px; margin: 0 0 24px; }
+</style>
+</head>
+<body>
+<main>
+<nav><a href="/">← Mira</a> · <a href="/terms">Điều khoản / Terms / Ketentuan</a></nav>
+<p class="langs"><a href="#vi">Tiếng Việt</a> · <a href="#en">English</a> · <a href="#id">Bahasa Indonesia</a></p>
+
+<section id="vi" lang="vi">
+<h1>Chính sách riêng tư</h1>
+<p class="dim">Áp dụng cho Mira trên web (mira.joybit.one) và ứng dụng Android · Cập nhật ngày 29/11/2026</p>
+
+<p>Mira là một cuốn nhật ký: bạn gõ vài câu về thời gian, tiền và những chuyện trong ngày, Mira
+xếp chúng vào sổ. Trang này nói rõ Mira giữ gì, để làm gì, lưu ở đâu, và bạn xoá nó bằng cách nào.</p>
+
+<h2>Khi bạn đăng nhập bằng Google</h2>
+<p>Mira chỉ nhận từ Google ba thứ: <b>địa chỉ email</b>, <b>tên hiển thị</b> và <b>mã định danh
+tài khoản Google</b> (để nhận ra bạn khi bạn đổi email). Mira không xin quyền đọc Gmail, Drive,
+danh bạ hay lịch, và không bao giờ thấy mật khẩu Google của bạn.</p>
+
+<h2>Những gì bạn ghi vào Mira</h2>
+<ul>
+  <li>Các mục thời gian, các khoản thu chi và các con số tài chính bạn khai.</li>
+  <li>Các hạt trong hũ, mục tiêu, thói quen và lời nhắc.</li>
+  <li>Những câu bạn gõ trong khung trò chuyện, cùng cách Mira đã đọc chúng.</li>
+  <li>Nếu bạn bật thông báo: địa chỉ đăng ký nhận thông báo của thiết bị.</li>
+</ul>
+
+<h2>Mira dùng chúng để làm gì</h2>
+<ul>
+  <li>Hiện lại cho chính bạn: các bảng, các con số, những dòng cũ nổi lên.</li>
+  <li>Gửi lời nhắc ghi mà bạn đã đặt.</li>
+  <li>Sửa bộ đọc câu của Mira cho đúng hơn. Mira đọc câu bằng quy tắc của riêng mình và không
+      gửi câu của bạn cho bất kỳ dịch vụ AI nào.</li>
+</ul>
+<p>Mira <b>không bán</b> dữ liệu, <b>không chạy quảng cáo</b>, <b>không chia sẻ</b> dữ liệu của
+bạn cho ai, và không dùng công cụ theo dõi hay phân tích của bên thứ ba.</p>
+
+<h2>Dữ liệu nằm ở đâu, ai xem được</h2>
+<p>Máy chủ của Mira chạy trên <b>Fly.io</b> (Singapore). Dữ liệu nằm trong cơ sở dữ liệu
+PostgreSQL do <b>Supabase</b> quản lý, đặt tại Singapore, trong một vùng riêng chỉ Mira
+truy cập được. Mọi kết nối đều mã hoá (HTTPS/TLS). Mỗi tài khoản chỉ đọc được dữ liệu của
+chính nó.</p>
+<p>Người vận hành Mira có quyền kỹ thuật vào máy chủ và cơ sở dữ liệu. Họ chỉ mở dữ liệu khi cần
+sửa lỗi hoặc khi bạn yêu cầu, và không dùng nó vào việc nào khác ngoài các việc nêu trên.</p>
+
+<h2>Các dịch vụ bên ngoài</h2>
+<ul>
+  <li><b>Google</b>: đăng nhập (trên ứng dụng Android qua Firebase Authentication, chỉ để lấy
+      xác nhận đăng nhập Google).</li>
+  <li><b>Fly.io</b>: chạy máy chủ của Mira.</li>
+  <li><b>Supabase</b>: lưu cơ sở dữ liệu.</li>
+  <li><b>Cloudflare</b>: phục vụ trang web.</li>
+</ul>
+<p>Các dịch vụ này chỉ lưu trữ hoặc chuyển dữ liệu thay cho Mira, không dùng dữ liệu của bạn
+vào việc riêng của họ. Thiết bị của bạn lưu một mã đăng nhập (token) và vài tuỳ chọn nhỏ (ngôn
+ngữ, đơn vị tiền) để bạn không phải đăng nhập lại. Mira không dùng cookie quảng cáo.</p>
+
+<h2>Xoá dữ liệu</h2>
+<p>Bạn xoá được từng mục ngay trong ứng dụng. Muốn xoá cả tài khoản: vào <b>Tôi → ⋯ → Xoá tài
+khoản</b>. Mira xoá ngay tài khoản cùng toàn bộ dữ liệu đi kèm, kể cả lịch sử trò chuyện.
+Trước khi xoá, bạn xuất được toàn bộ dữ liệu ở cùng màn đó. Bạn cũng có thể gửi email tới địa
+chỉ bên dưới từ chính email dùng để đăng nhập; Mira xoá trong vòng 30 ngày và báo lại.</p>
+
+<h2>Trẻ em</h2>
+<p>Mira không dành cho người dưới 13 tuổi.</p>
+
+<h2>Thay đổi</h2>
+<p>Khi chính sách này đổi, ngày cập nhật ở đầu trang đổi theo. Thay đổi lớn sẽ được báo trong
+ứng dụng.</p>
+
+<h2>Liên hệ</h2>
+<p><a href="mailto:danhthu2708@gmail.com">danhthu2708@gmail.com</a></p>
+</section>
+
+<hr>
+
+<section id="en" lang="en">
+<h1>Privacy Policy</h1>
+<p class="dim">Applies to Mira on the web (mira.joybit.one) and the Android app · Updated November 29, 2026</p>
+
+<p>Mira is a journal: you type a few lines about your time, your money and your day, and Mira
+files them for you. This page explains what Mira keeps, why, where it is stored and how you
+delete it.</p>
+
+<h2>Signing in with Google</h2>
+<p>Mira receives only three things from Google: your <b>email address</b>, your <b>display
+name</b> and your <b>Google account ID</b> (so it still recognises you if your email changes).
+Mira asks for no access to Gmail, Drive, contacts or calendar, and never sees your Google
+password.</p>
+
+<h2>What you record in Mira</h2>
+<ul>
+  <li>Time entries, income and spending, and the financial figures you enter.</li>
+  <li>Grains in your jar, goals, habits and reminders.</li>
+  <li>The sentences you type in the chat box, and how Mira read them.</li>
+  <li>If you turn on notifications: your device's push subscription address.</li>
+</ul>
+
+<h2>How Mira uses it</h2>
+<ul>
+  <li>To show it back to you: charts, figures and old entries resurfacing.</li>
+  <li>To send the reminders you set.</li>
+  <li>To make Mira's sentence reader more accurate. Mira reads sentences with its own rules and
+      never sends what you type to any AI service.</li>
+</ul>
+<p>Mira <b>does not sell</b> your data, <b>shows no ads</b>, <b>does not share</b> your data with
+anyone, and uses no third-party tracking or analytics.</p>
+
+<h2>Where your data lives and who can see it</h2>
+<p>Mira's server runs on <b>Fly.io</b> (Singapore). Your data is stored in a PostgreSQL database
+managed by <b>Supabase</b> in Singapore, in a separate area only Mira can access. All
+connections are encrypted (HTTPS/TLS). Each account can read only its own data.</p>
+<p>Mira's operator has technical access to the server and the database. They open your data only
+to fix a problem or when you ask, and use it for nothing beyond what is listed above.</p>
+
+<h2>Outside services</h2>
+<ul>
+  <li><b>Google</b>: sign-in (in the Android app through Firebase Authentication, used only to
+      receive the Google sign-in confirmation).</li>
+  <li><b>Fly.io</b>: runs Mira's server.</li>
+  <li><b>Supabase</b>: hosts the database.</li>
+  <li><b>Cloudflare</b>: serves the website.</li>
+</ul>
+<p>These services only store or carry data on Mira's behalf and do not use it for their own
+purposes. Your device keeps a sign-in token and a few small settings (language, currency) so you
+stay signed in. Mira uses no advertising cookies.</p>
+
+<h2>Deleting your data</h2>
+<p>You can delete any entry inside the app. To delete your whole account, go to <b>Me → ⋯ →
+Delete account</b>. Mira deletes the account and everything attached to it right away,
+including your chat history. You can export all your data from the same screen first. You can
+also email the address below from the email you sign in with; Mira will delete the account
+within 30 days and confirm.</p>
+
+<h2>Children</h2>
+<p>Mira is not intended for children under 13.</p>
+
+<h2>Changes</h2>
+<p>When this policy changes, the date at the top changes too. Major changes will be announced in
+the app.</p>
+
+<h2>Contact</h2>
+<p><a href="mailto:danhthu2708@gmail.com">danhthu2708@gmail.com</a></p>
+</section>
+
+<hr>
+
+<section id="id" lang="id">
+<h1>Kebijakan Privasi</h1>
+<p class="dim">Berlaku untuk Mira di web (mira.joybit.one) dan aplikasi Android · Diperbarui 29 November 2026</p>
+
+<p>Mira adalah jurnal: kamu mengetik beberapa kalimat tentang waktu, uang, dan harimu, lalu Mira
+menyusunnya. Halaman ini menjelaskan apa yang disimpan Mira, untuk apa, di mana, dan bagaimana
+kamu menghapusnya.</p>
+
+<h2>Masuk dengan Google</h2>
+<p>Mira hanya menerima tiga hal dari Google: <b>alamat email</b>, <b>nama tampilan</b>, dan
+<b>ID akun Google</b> (agar tetap mengenalimu jika email berubah). Mira tidak meminta akses ke
+Gmail, Drive, kontak, atau kalender, dan tidak pernah melihat kata sandi Google-mu.</p>
+
+<h2>Yang kamu catat di Mira</h2>
+<ul>
+  <li>Catatan waktu, pemasukan dan pengeluaran, serta angka keuangan yang kamu isi.</li>
+  <li>Butir di toples, tujuan, kebiasaan, dan pengingat.</li>
+  <li>Kalimat yang kamu ketik di kotak chat, beserta cara Mira membacanya.</li>
+  <li>Jika kamu menyalakan notifikasi: alamat langganan notifikasi perangkatmu.</li>
+</ul>
+
+<h2>Untuk apa Mira memakainya</h2>
+<ul>
+  <li>Menampilkannya kembali untukmu: grafik, angka, dan catatan lama yang muncul lagi.</li>
+  <li>Mengirim pengingat yang kamu atur.</li>
+  <li>Memperbaiki pembaca kalimat Mira. Mira membaca kalimat dengan aturannya sendiri dan tidak
+      pernah mengirim ketikanmu ke layanan AI mana pun.</li>
+</ul>
+<p>Mira <b>tidak menjual</b> data, <b>tidak menampilkan iklan</b>, <b>tidak membagikan</b> datamu
+kepada siapa pun, dan tidak memakai pelacak atau analitik pihak ketiga.</p>
+
+<h2>Di mana data disimpan dan siapa yang bisa melihatnya</h2>
+<p>Server Mira berjalan di <b>Fly.io</b> (Singapura). Datamu disimpan di basis data PostgreSQL
+yang dikelola <b>Supabase</b> di Singapura, di area terpisah yang hanya bisa diakses Mira.
+Semua koneksi dienkripsi (HTTPS/TLS). Setiap akun hanya bisa membaca datanya sendiri.</p>
+<p>Pengelola Mira memiliki akses teknis ke server dan basis data. Data hanya dibuka untuk
+memperbaiki masalah atau atas permintaanmu, dan tidak dipakai untuk hal lain di luar yang
+disebutkan di atas.</p>
+
+<h2>Layanan luar</h2>
+<ul>
+  <li><b>Google</b>: masuk akun (di aplikasi Android lewat Firebase Authentication, hanya untuk
+      menerima konfirmasi masuk Google).</li>
+  <li><b>Fly.io</b>: menjalankan server Mira.</li>
+  <li><b>Supabase</b>: menyimpan basis data.</li>
+  <li><b>Cloudflare</b>: menyajikan situs web.</li>
+</ul>
+<p>Layanan ini hanya menyimpan atau meneruskan data atas nama Mira dan tidak memakainya untuk
+keperluan sendiri. Perangkatmu menyimpan token masuk dan beberapa pengaturan kecil (bahasa, mata
+uang) agar kamu tetap masuk. Mira tidak memakai cookie iklan.</p>
+
+<h2>Menghapus data</h2>
+<p>Kamu bisa menghapus setiap catatan di dalam aplikasi. Untuk menghapus seluruh akun, buka
+<b>Saya → ⋯ → Hapus akun</b>. Mira langsung menghapus akun beserta semua datanya, termasuk
+riwayat chat. Sebelumnya, kamu bisa mengekspor semua data dari layar yang sama. Kamu juga bisa
+mengirim email ke alamat di bawah dari email yang kamu pakai untuk masuk; Mira akan menghapus
+akun dalam 30 hari dan mengabarimu.</p>
+
+<h2>Anak-anak</h2>
+<p>Mira tidak ditujukan untuk anak di bawah 13 tahun.</p>
+
+<h2>Perubahan</h2>
+<p>Jika kebijakan ini berubah, tanggal di atas ikut berubah. Perubahan besar akan diumumkan di
+aplikasi.</p>
+
+<h2>Kontak</h2>
+<p><a href="mailto:danhthu2708@gmail.com">danhthu2708@gmail.com</a></p>
+</section>
+</main>
+</body>
+</html>

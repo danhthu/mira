@@ -7,7 +7,7 @@ const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export function assertMonth(value: string): string {
   if (!MONTH_RE.test(value)) {
-    throw badRequest('month phải có dạng YYYY-MM');
+    throw badRequest('err.badMonth');
   }
   return value;
 }

@@ -28,6 +28,7 @@
  * • Xếp theo tổng **giảm dần**. Catalog để trả lời "đi đâu nhiều nhất", nên thứ nhiều
  *   nhất phải nằm trên cùng, không phải thứ ghi gần nhất.
  */
+import { locale, t } from '../i18n';
 
 /** Một mục đã rút gọn còn đúng bốn thứ phần gom cần biết. */
 export interface CatalogItem<O extends string> {
@@ -62,7 +63,7 @@ export interface CatalogCell<O extends string> {
   readonly rows: readonly CatalogRow<O>[];
 }
 
-export const UNFILED = 'Chưa xếp danh mục';
+export const UNFILED = t('lib.unfiled');
 
 /**
  * Gom mục theo `ô|danh mục`.
@@ -111,7 +112,7 @@ export function buildCatalog<O extends string>(
 
   const ra: CatalogCell<O>[] = [];
   for (const [cell, rows] of theoO) {
-    rows.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'vi'));
+    rows.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, locale()));
     ra.push({ cell, total: rows.reduce((t, r) => t + r.total, 0), rows });
   }
   // Ô nhiều nhất đứng trước, cùng lý do với thứ tự dòng bên trong.

@@ -24,6 +24,7 @@
  */
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { DomainError } from '../shared/errors';
+import type { MsgKey } from '../shared/i18n';
 
 const GOOGLE_JWKS = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
 
@@ -34,7 +35,7 @@ export interface GoogleIdentity {
   readonly sub: string;
 }
 
-const tuChoi = (thongDiep: string): never => {
+const tuChoi = (thongDiep: MsgKey): never => {
   throw new DomainError('unauthorized', 401, thongDiep);
 };
 
@@ -43,11 +44,11 @@ export async function verifyGoogleToken(clientId: string, idToken: unknown): Pro
     throw new DomainError(
       'unauthorized',
       503,
-      'Máy chủ chưa cấu hình GOOGLE_CLIENT_ID nên chưa nhận đăng nhập Google.',
+      'err.googleOff',
     );
   }
   if (typeof idToken !== 'string' || idToken === '') {
-    throw new DomainError('bad_request', 400, 'Thiếu idToken.');
+    throw new DomainError('bad_request', 400, 'err.missingIdToken');
   }
 
   // Cho phép nhiều client ID ngăn cách bằng dấu phẩy — web và app có thể khác nhau.
@@ -64,15 +65,15 @@ export async function verifyGoogleToken(clientId: string, idToken: unknown): Pro
     }));
   } catch {
     // Không nói rõ sai ở đâu: chữ ký hỏng, hết hạn hay sai audience đều là "không hợp lệ".
-    return tuChoi('Token Google không hợp lệ.');
+    return tuChoi('err.googleBadToken');
   }
 
   const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : '';
   const verified = payload.email_verified === true || payload.email_verified === 'true';
-  if (email === '' || !verified) return tuChoi('Tài khoản Google chưa xác minh email.');
+  if (email === '' || !verified) return tuChoi('err.googleUnverified');
 
   const sub = typeof payload.sub === 'string' ? payload.sub : '';
-  if (sub === '') return tuChoi('Token Google thiếu định danh người dùng.');
+  if (sub === '') return tuChoi('err.googleNoSub');
 
   return { email, ten: typeof payload.name === 'string' ? payload.name : null, sub };
 }

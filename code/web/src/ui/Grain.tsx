@@ -1,5 +1,6 @@
 import type { MomentKind } from '@mira/contract';
 import { grainDot } from '../lib/grain';
+import { t } from '../i18n';
 
 /**
  * Ba hình, ba màu. Viên kẹo bầu và dài, màu hồng (không vàng: vàng là màu cảnh báo); hạt muối vuông cạnh, màu xanh nguội;
@@ -11,7 +12,7 @@ export function Grain({ kind }: { readonly kind: MomentKind }) {
   const seed = kind === 'seed';
   return (
     <span
-      aria-label={candy ? 'viên kẹo' : seed ? 'hạt giống' : 'hạt muối'}
+      aria-label={candy ? t('ui.grainCandy') : seed ? t('ui.grainSeed') : t('ui.grainSalt')}
       // Cùng cỡ 11px; kẹo tròn, muối vuông bo nhẹ, giống hình giọt nước (28/11/2026).
       style={{ width: 11, height: 11, flex: 'none', ...grainDot(kind) }}
     />

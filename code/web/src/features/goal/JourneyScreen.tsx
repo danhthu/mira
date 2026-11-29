@@ -5,26 +5,29 @@ import { useAsync } from '../../lib/useAsync';
 import { today, weekStartOf } from '../../lib/date';
 import { AREA, areaOf } from '../../lib/goalArea';
 import { minutes as fmtMinutes } from '../../lib/format';
+import { softly } from '../../lib/netIssue';
+import { locale, t } from '../../i18n';
+import { areaLabel, tierLabel } from './labels';
 
-const TIER_LABEL: Record<GoalTier, string> = {
-  long: 'Dài hạn',
-  quarter: 'Quý',
-  rhythm: 'Nhịp tuần',
-};
-
-/** "2026-11-29" → "29/11/2026". */
+/** "2026-11-29" → "29/11/2026" (vi, id) · "11/29/2026" (en). */
 function ngay(d: string): string {
-  const [y, m, dd] = d.slice(0, 10).split('-');
-  return `${dd}/${m}/${y}`;
+  return new Date(`${d.slice(0, 10)}T00:00:00Z`).toLocaleDateString(locale(), {
+    timeZone: 'UTC',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
 }
 
 /**
- * Trang Hành trình (29/11/2026, theo ảnh mẫu thứ hai Founder gửi): bốn chặng trong một thẻ.
+ * Trang Con đường mục tiêu (29/11/2026, theo ảnh mẫu thứ hai Founder gửi): bốn chặng
+ * trong một thẻ. Tên cũ "Hành trình của tôi" đổi ngày 28/11/2026 vì trùng với tab cuối;
+ * bốn chặng đổi từ tiếng Anh sang tiếng Việt cùng ngày.
  *
- *   01 My Vision   — cuộc đời tôi muốn sống: sáu mảng, mấy mảng đã có mục tiêu.
- *   02 My Goals    — điều tôi muốn đạt được: mục tiêu theo tầng.
- *   03 My Journey  — con đường tôi sẽ đi: các mốc, nằm ngay dưới thẻ.
- *   04 My Progress — tôi đang đi đến đâu: thói quen tuần này, và màn Chỉ số.
+ *   01 Tầm nhìn — cuộc đời tôi muốn sống: sáu mảng, mấy mảng đã có mục tiêu.
+ *   02 Mục tiêu — điều tôi muốn đạt được: mục tiêu theo tầng.
+ *   03 Lộ trình — con đường tôi sẽ đi: các mốc, nằm ngay dưới thẻ.
+ *   04 Tiến độ  — tôi đang đi đến đâu: thói quen tuần này, và màn Chỉ số.
  *
  * Dòng mô tả của mỗi chặng là số thật của người dùng, không phải câu giới thiệu: trang
  * này phải trả lời được "tôi đang ở đâu" chứ không chỉ kể app có những gì.
@@ -34,7 +37,7 @@ export function JourneyScreen() {
   const state = useAsync(async () => {
     const [all, habits] = await Promise.all([
       store.listGoals(undefined, true),
-      store.habitWeek(week).catch(() => []),
+      store.habitWeek(week).catch(softly([])),
     ]);
     return { all, habits };
   }, [week]);
@@ -59,46 +62,51 @@ export function JourneyScreen() {
   }[] = [
     {
       so: '01',
-      ten: 'My Vision',
-      tieuDe: 'Cuộc đời tôi muốn sống',
-      chip: 'Khám phá',
+      ten: t('goal.visionName'),
+      tieuDe: t('goal.visionTitle'),
+      chip: t('goal.chipExplore'),
       mau: 'experience',
-      mo: tai ? '…' : `${mang}/6 mảng đời đã có mục tiêu.`,
+      mo: tai ? '…' : t('goal.visionDesc', { n: mang }),
       to: '/muc-tieu',
     },
     {
       so: '02',
-      ten: 'My Goals',
-      tieuDe: 'Điều tôi muốn đạt được',
-      chip: 'Mục tiêu',
+      ten: t('goal.goalsName'),
+      tieuDe: t('goal.goalsTitle'),
+      chip: t('goal.chipByTier'),
       mau: 'finance',
       mo: tai
         ? '…'
         : chay.length === 0
-          ? 'Chưa có mục tiêu nào.'
-          : `${chay.length} mục tiêu: ${demTang('long')} dài hạn, ${demTang('quarter')} quý, ${demTang('rhythm')} nhịp tuần.`,
+          ? t('goal.noGoalsDot')
+          : t('goal.goalsDesc', {
+              n: chay.length,
+              long: demTang('long'),
+              quarter: demTang('quarter'),
+              rhythm: demTang('rhythm'),
+            }),
       to: '/muc-tieu',
     },
     {
       so: '03',
-      ten: 'My Journey',
-      tieuDe: 'Con đường tôi sẽ đi',
-      chip: 'Hành trình',
+      ten: t('goal.roadName'),
+      tieuDe: t('goal.roadTitle'),
+      chip: t('goal.chipMilestones'),
       mau: 'family',
-      mo: tai ? '…' : `${chay.length} đang đi, ${xong} đã xong. Các mốc ở ngay bên dưới.`,
+      mo: tai ? '…' : t('goal.roadDesc', { active: chay.length, done: xong }),
       to: '#con-duong',
     },
     {
       so: '04',
-      ten: 'My Progress',
-      tieuDe: 'Tôi đang đi đến đâu?',
-      chip: 'Theo dõi',
+      ten: t('goal.progressName'),
+      tieuDe: t('goal.progressTitle'),
+      chip: t('goal.chipTrack'),
       mau: 'health',
       mo: tai
         ? '…'
         : habits.length === 0
-          ? 'Chưa có thói quen nào. Xem chỉ số so với mục tiêu.'
-          : `Tuần này ${datTQ}/${habits.length} thói quen đã đủ lần. Xem chỉ số.`,
+          ? t('goal.progressNoHabits')
+          : t('goal.progressDesc', { done: datTQ, n: habits.length }),
       to: '/chi-so',
     },
   ];
@@ -106,9 +114,9 @@ export function JourneyScreen() {
   return (
     <div className="screen-body">
       <Link to="/muc-tieu" className="sm">
-        ‹ Mục tiêu
+        {t('goal.backGoals')}
       </Link>
-      <div className="title">Hành trình của tôi</div>
+      <div className="title">{t('goal.goalPath')}</div>
 
       <div className="card ht-chang">
         {chang.map((c) => {
@@ -145,11 +153,11 @@ export function JourneyScreen() {
       </div>
 
       <div className="label" id="con-duong" style={{ marginTop: 18 }}>
-        Con đường đã đi
+        {t('goal.pathWalked')}
       </div>
       <div className="card">
         {duong.length === 0 ? (
-          <p className="empty">Chưa có mục tiêu nào. Bắt đầu từ một mảng ở màn Mục tiêu.</p>
+          <p className="empty">{t('goal.pathEmpty')}</p>
         ) : (
           <ol className="ht-duong">
             {duong.map((g) => (
@@ -168,20 +176,20 @@ function Moc({ goal }: { readonly goal: Goal }) {
   const trangThai =
     goal.endedOn === null
       ? goal.expiresOn === null
-        ? 'đang đi'
-        : `đang đi · tới ${ngay(goal.expiresOn)}`
-      : `xong ${ngay(goal.endedOn)}`;
+        ? t('goal.statusActive')
+        : t('goal.statusActiveUntil', { date: ngay(goal.expiresOn) })
+      : t('goal.statusDone', { date: ngay(goal.endedOn) });
   return (
     <li className={`ht-moc${goal.endedOn === null ? '' : ' ht-moc--xong'}`}>
       <span className="ht-moc__cham" style={{ background: ink }} aria-hidden="true" />
       <div className="ht-moc__giua">
         <b>{goal.title}</b>
         <span className="sm">
-          {a === null ? 'Chưa xếp mảng' : AREA[a].label} · {TIER_LABEL[goal.tier]} ·{' '}
-          {fmtMinutes(goal.weeklyMinutes)}/tuần
+          {a === null ? t('goal.unsorted') : areaLabel(a)} · {tierLabel(goal.tier)} ·{' '}
+          {t('goal.perWeekX', { x: fmtMinutes(goal.weeklyMinutes) })}
         </span>
         <span className="sm">
-          Từ {ngay(goal.startedOn)} · {trangThai}
+          {t('goal.since', { date: ngay(goal.startedOn), status: trangThai })}
         </span>
       </div>
     </li>

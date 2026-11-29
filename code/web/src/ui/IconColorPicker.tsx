@@ -1,5 +1,6 @@
 import { CATEGORY_ICONS, type CategoryColor, type CategoryIcon } from '@mira/contract';
 import { Icon, type IconName } from './Icon';
+import { t } from '../i18n';
 import { CATEGORY_COLOR_LABEL, CATEGORY_COLOR_VAR, COLOR_KEYS } from '../lib/categoryStyle';
 
 /**
@@ -34,7 +35,7 @@ export function IconColorPicker({
   return (
     <>
       <div className="label" style={{ marginTop: 12 }}>
-        Màu
+        {t('ui.color')}
       </div>
       <div className="swatches">
         {COLOR_KEYS.map((c) => (
@@ -51,7 +52,7 @@ export function IconColorPicker({
       </div>
 
       <div className="label" style={{ marginTop: 12 }}>
-        Hình
+        {t('ui.shape')}
       </div>
       <div className="iconsgrid">
         {CATEGORY_ICONS.map((n) => (

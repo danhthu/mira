@@ -8,6 +8,7 @@ import {
 import type { IconName } from '../ui/Icon';
 import { MONEY_CELL_COLOR } from './moneyColors';
 import { BUCKET_FILL } from './bucketColors';
+import { t } from '../i18n';
 
 /**
  * Hình và màu của một danh mục, và **cái rơi về khi danh mục chưa chọn gì.**
@@ -42,14 +43,14 @@ export const CATEGORY_COLOR_VAR: Record<CategoryColor, string> = {
  * họ là tám cái nút giống hệt nhau.
  */
 export const CATEGORY_COLOR_LABEL: Record<CategoryColor, string> = {
-  work: 'Xanh dương',
-  family: 'Xanh lá',
-  personal: 'Tím',
-  waste: 'Vàng',
-  red: 'Đỏ',
-  navy: 'Than',
-  candy: 'Nâu vàng',
-  salt: 'Xanh xám',
+  work: t('lib.colorBlue'),
+  family: t('lib.colorGreen'),
+  personal: t('lib.colorPurple'),
+  waste: t('lib.colorYellow'),
+  red: t('lib.colorRed'),
+  navy: t('lib.colorCharcoal'),
+  candy: t('lib.colorTan'),
+  salt: t('lib.colorSlate'),
 };
 
 export const COLOR_KEYS: readonly CategoryColor[] = CATEGORY_COLORS;

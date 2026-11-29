@@ -1,6 +1,8 @@
 import type { Goal, GoalArea } from '@mira/contract';
 import { AREA, GOAL_AREAS, areaOf } from '../../lib/goalArea';
 import { Icon } from '../../ui/Icon';
+import { t } from '../../i18n';
+import { areaLabel, areaSub } from './labels';
 
 /**
  * Lưới sáu mảng đời (29/11/2026, theo ảnh mẫu "My Life Journey" Founder gửi): mỗi mảng
@@ -34,10 +36,10 @@ export function AreaGrid({
             <span className="ht-o__icon" aria-hidden="true">
               <Icon name={m.icon} size={20} />
             </span>
-            <b className="ht-o__ten">{m.label}</b>
-            <span className="ht-o__phu">{m.sub}</span>
+            <b className="ht-o__ten">{areaLabel(a)}</b>
+            <span className="ht-o__phu">{areaSub(a)}</span>
             <span className={`ht-o__chip${n === 0 ? ' ht-o__chip--trong' : ''}`}>
-              {goals === null ? '…' : n === 0 ? 'Chưa có' : `${n} mục tiêu`}
+              {goals === null ? '…' : n === 0 ? t('goal.noneYet') : t('goal.goalCount', { n })}
             </span>
           </button>
         );

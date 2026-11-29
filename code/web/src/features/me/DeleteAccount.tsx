@@ -3,6 +3,7 @@ import { store } from '../../lib/store';
 import { closeSession } from '../../lib/session';
 import { googleSignOut } from '../../lib/google';
 import { turnOff } from '../../lib/push';
+import { t } from '../../i18n';
 
 /**
  * Xoá tài khoản ngay trong app. Xoá HẲN, không lấy lại được — xem
@@ -35,32 +36,26 @@ export function DeleteAccount({
       googleSignOut();
       onDeleted();
     } catch (e: unknown) {
-      setLoi(e instanceof Error ? e.message : 'Không xoá được. Thử lại sau.');
+      setLoi(e instanceof Error ? e.message : t('me.deleteFailed'));
       setBusy(false);
     }
   }
 
   return (
     <div className="card">
-      <div className="label">Xoá tài khoản</div>
+      <div className="label">{t('me.deleteTitle')}</div>
       {!mo ? (
         <>
-          <p className="sm day__chu">
-            Xoá hẳn tài khoản và mọi thứ bạn đã ghi: giờ, tiền, hạt, mục tiêu, thói quen, nhật ký
-            chat. Không lấy lại được.
-          </p>
+          <p className="sm day__chu">{t('me.deleteIntro')}</p>
           <button type="button" className="nhac__lien" onClick={() => setMo(true)}>
-            Tôi muốn xoá tài khoản
+            {t('me.deleteOpen')}
           </button>
         </>
       ) : (
         <>
-          <p className="sm day__chu">
-            Muốn giữ một bản thì xuất file ở thẻ phía trên trước. Sau khi xoá, Mira không còn gì để
-            xuất.
-          </p>
+          <p className="sm day__chu">{t('me.deleteExportFirst')}</p>
           <label className="sm day__chu" htmlFor="xoa-tk" style={{ display: 'block' }}>
-            Gõ <b>{username}</b> để xác nhận:
+            {t('me.deleteTypeBefore')} <b>{username}</b> {t('me.deleteTypeAfter')}
           </label>
           <input
             id="xoa-tk"
@@ -80,7 +75,7 @@ export function DeleteAccount({
                 setGo('');
               }}
             >
-              Thôi
+              {t('me.never')}
             </button>
             <button
               type="button"
@@ -88,7 +83,7 @@ export function DeleteAccount({
               disabled={!dung || busy}
               onClick={() => void xoa()}
             >
-              {busy ? 'Đang xoá…' : 'Xoá hẳn tài khoản'}
+              {busy ? t('me.deleting') : t('me.deleteConfirm')}
             </button>
           </div>
           {loi !== null && <p className="sm day__chu">{loi}</p>}

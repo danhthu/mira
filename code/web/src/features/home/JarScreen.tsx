@@ -1,18 +1,13 @@
 import { useState } from 'react';
 import type { Moment, MomentKind, MomentTag } from '@mira/contract';
-import {
-  grainDot,
-  GRAIN_KINDS,
-  GRAIN_LABEL,
-  MOMENT_TAGS,
-  storyTitle,
-  tagLabel,
-} from '../../lib/grain';
+import { grainDot, GRAIN_KINDS, MOMENT_TAGS, storyTitle, tagLabel } from '../../lib/grain';
 import { store } from '../../lib/store';
 import { useAsync } from '../../lib/useAsync';
-import { addDays, labelDay, today } from '../../lib/date';
+import { addDays, labelDay, monthName, shortDate, today } from '../../lib/date';
+import { t } from '../../i18n';
 import { Grain, Jar } from '../../ui/Grain';
-import { JourneyNav } from '../../ui/JourneyNav';
+import { Sheet } from '../../ui/Sheet';
+import { AddButton } from '../../ui/AddButton';
 import { oldGrainCaption, oldGrainRange, pickOldGrain } from '../../lib/oldGrain';
 import { DueSalt } from './DueSalt';
 import { RowActions } from '../../ui/RowActions';
@@ -48,12 +43,12 @@ export function JarScreen() {
   const hatCu = pickOldGrain(hat.filter((m) => m.date >= cuTu && m.date <= cuDen));
   const giong = hat.filter((m) => m.kind === 'seed').length;
   const thangNay = day.slice(0, 7);
+  const [themMo, setThemMo] = useState(false);
 
   return (
     <div className="screen-body">
-      {/* Tab Hành trình (28/11/2026, theo ý Founder): không tiêu đề; thanh điều hướng Hũ, Chỉ
-          số và nút ⋯ vào Thiết lập. */}
-      <JourneyNav here="/hu" />
+      {/* Hũ thành tab riêng (29/11/2026, theo ý Founder). */}
+      <div className="title">{t('common.tabJar')}</div>
 
       {/* Dòng thời gian tháng này (29/11/2026, theo bản thiết kế Founder gửi). */}
       {!state.loading && (
@@ -78,34 +73,29 @@ export function JarScreen() {
       {/* Không đếm số (28/11/2026, theo ý Founder): nhìn hũ là thấy tương quan kẹo, muối,
           giống. Chú giải chỉ nói hạt nào là hạt nào. */}
       <div className="card">
-        <b style={{ fontSize: 16 }}>Một năm qua</b>
+        <b style={{ fontSize: 'var(--fs-lg)' }}>{t('home.oneYear')}</b>
         {hat.length > 0 && <Jar kinds={hat.slice(0, 60).map((m) => m.kind)} />}
         <div className="song__giai">
           <span>
             <i style={grainDot('candy')} />
-            kẹo
+            {t('home.legendSugar')}
           </span>
           <span>
             <i style={grainDot('salt')} />
-            muối
+            {t('home.legendSalt')}
           </span>
           {giong > 0 && (
             <span>
               <i style={grainDot('seed')} />
-              hạt giống
+              {t('home.legendSeed')}
             </span>
           )}
         </div>
       </div>
 
-      {state.loading && <p className="empty">Đang mở hũ…</p>}
+      {state.loading && <p className="empty">{t('home.opening')}</p>}
 
-      {!state.loading && hat.length === 0 && (
-        <p className="empty">
-          Hũ còn trống. Gõ một dòng về hôm nay ở tab Hôm nay, vui hay nặng đều được, là có hạt đầu
-          tiên.
-        </p>
-      )}
+      {!state.loading && hat.length === 0 && <p className="empty">{t('home.empty')}</p>}
 
       {Object.entries(groupByMonth(hat)).map(([thang, inMonth]) => (
         <div key={thang}>
@@ -121,6 +111,137 @@ export function JarScreen() {
           </div>
         </div>
       ))}
+
+      {/* Thêm hạt bằng tay (29/11/2026, theo ý Founder). Trước đây hạt chỉ vào hũ qua chat. */}
+      <AddButton label={t('home.addGrain')} onPress={() => setThemMo(true)} />
+      <Sheet open={themMo} headline={t('home.addGrain')} onClose={() => setThemMo(false)}>
+        <AddGrain
+          day={day}
+          onDone={() => {
+            setThemMo(false);
+            state.reload();
+            due.reload();
+          }}
+        />
+      </Sheet>
+    </div>
+  );
+}
+
+/**
+ * Bỏ một hạt vào hũ: chọn loại, loại con nếu có, một dòng chữ và ngày.
+ *
+ * Ngày mặc định là hôm nay, lùi được: chuyện vui tuần trước nhớ ra hôm nay vẫn là chuyện
+ * tuần trước. Không cho chọn ngày tương lai.
+ */
+function AddGrain({ day, onDone }: { readonly day: string; readonly onDone: () => void }) {
+  const [kind, setKind] = useState<MomentKind>('candy');
+  const [tag, setTag] = useState<MomentTag | null>(null);
+  const [text, setText] = useState('');
+  const [date, setDate] = useState(day);
+  const [busy, setBusy] = useState(false);
+  const [loi, setLoi] = useState<string | null>(null);
+
+  const tagHop = tag !== null && MOMENT_TAGS[kind].includes(tag) ? tag : null;
+  const dateHop = /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= day;
+
+  async function save(): Promise<void> {
+    setBusy(true);
+    setLoi(null);
+    try {
+      await store.createMoment({
+        date,
+        kind,
+        tag: tagHop,
+        text: text.trim() === '' ? null : text.trim(),
+      });
+      setText('');
+      setTag(null);
+      setBusy(false);
+      onDone();
+    } catch (cause: unknown) {
+      setLoi(cause instanceof Error ? cause.message : t('common.saveFailed'));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div>
+      <div className="pills pills--wrap">
+        {GRAIN_KINDS.map((k) => (
+          <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>
+            <i
+              style={{
+                ...grainDot(k),
+                display: 'inline-block',
+                width: 10,
+                height: 10,
+                marginRight: 6,
+                verticalAlign: 'middle',
+              }}
+              aria-hidden="true"
+            />
+            {grainName(k)}
+          </button>
+        ))}
+      </div>
+
+      {MOMENT_TAGS[kind].length > 0 && (
+        <div className="pills pills--wrap" style={{ marginTop: 8 }}>
+          {MOMENT_TAGS[kind].map((tg) => (
+            <button
+              key={tg}
+              type="button"
+              aria-pressed={tagHop === tg}
+              onClick={() => setTag(tagHop === tg ? null : tg)}
+            >
+              {tagLabel(tg)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <input
+        className="edit__text"
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && dateHop && !busy) void save();
+        }}
+        placeholder={kind === 'seed' ? t('home.seedPlaceholder') : t('home.textPlaceholder')}
+        aria-label={t('home.grainText')}
+      />
+
+      <div className="edit__row" style={{ marginTop: 10 }}>
+        <input
+          type="date"
+          value={date}
+          max={day}
+          onChange={(event) => setDate(event.target.value)}
+          aria-label={t('common.date')}
+          style={{ width: 'auto' }}
+        />
+        <button
+          type="button"
+          className="edit__save"
+          disabled={!dateHop || busy}
+          onClick={() => void save()}
+        >
+          {busy ? t('common.saving') : t('home.putIn')}
+        </button>
+      </div>
+
+      {kind === 'salt' && (
+        <p className="sm" style={{ marginTop: 8, lineHeight: 1.5 }}>
+          {t('home.saltNote')}
+        </p>
+      )}
+
+      {loi !== null && (
+        <p className="empty" style={{ color: 'var(--amber)', marginTop: 8 }}>
+          {loi}
+        </p>
+      )}
     </div>
   );
 }
@@ -138,9 +259,9 @@ function GrainRow({ m, onChanged }: { readonly m: Moment; readonly onChanged: ()
         <Grain kind={m.kind} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 15, lineHeight: 1.45 }}>
+        <div style={{ fontSize: 'var(--fs-base)', lineHeight: 1.45 }}>
           {m.text === null || m.text.trim() === '' ? (
-            <span className="sm">Không ghi chữ nào</span>
+            <span className="sm">{t('home.noText')}</span>
           ) : (
             m.text
           )}
@@ -149,7 +270,7 @@ function GrainRow({ m, onChanged }: { readonly m: Moment; readonly onChanged: ()
           <div className="sm" style={{ minWidth: 0 }}>
             {m.tag !== null ? `${tagLabel(m.tag)} · ` : ''}
             {labelDay(m.date)}
-            {khoa ? ` · ${REVISIT_ANSWER_VI[m.revisitAnswer as string] ?? ''}` : ''}
+            {khoa ? ` · ${revisitLabel(m.revisitAnswer as string)}` : ''}
           </div>
           <RowActions
             onEdit={khoa ? undefined : () => setMo(!open)}
@@ -158,7 +279,7 @@ function GrainRow({ m, onChanged }: { readonly m: Moment; readonly onChanged: ()
               await store.deleteMoment(m.id);
               onChanged();
             }}
-            question="Xoá hẳn hạt này?"
+            question={t('home.deleteQuestion')}
           />
         </div>
 
@@ -181,38 +302,55 @@ function GrainRow({ m, onChanged }: { readonly m: Moment; readonly onChanged: ()
  * Bên dưới là "Một vài câu chuyện": ba hạt có chữ gần nhất, gọi bằng loại con của nó.
  */
 function Timeline({ month, hat }: { readonly month: string; readonly hat: readonly Moment[] }) {
+  const [chon, setChon] = useState<string | null>(null);
   const xuoi = [...hat].sort((a, b) => a.date.localeCompare(b.date));
   const chuyen = hat.filter((m) => m.text !== null && m.text.trim() !== '').slice(0, 3);
   const thang = Number(month.slice(5, 7));
   return (
     <section className="card dtg">
-      <div className="dtg__ten">Dòng thời gian · Tháng {thang}</div>
+      <div className="dtg__ten">{t('home.timeline', { month: monthName(thang) })}</div>
       {xuoi.length === 0 ? (
-        <p className="empty">Tháng này chưa có hạt nào.</p>
+        <p className="empty">{t('home.noGrainsMonth')}</p>
       ) : (
         <div className="dtg__hang">
           {/* Cùng hình với hạt ở mọi chỗ khác, không ghi ngày (28/11/2026, theo ý Founder):
-              nhìn là thấy tương quan, không cần đếm. Ngày nằm trong title. */}
+              nhìn là thấy tương quan, không cần đếm. Chạm vào một hạt thì ngày và câu
+              chuyện của nó hiện ngay dưới dải; chạm lần nữa thì ẩn. */}
           {xuoi.map((m) => (
-            <i
+            <button
               key={m.id}
+              type="button"
               className="dtg__hat"
               style={grainDot(m.kind)}
-              title={`${GRAIN_LABEL[m.kind]} · ${Number(m.date.slice(8, 10))}/${thang}`}
+              aria-pressed={chon === m.id}
+              aria-label={`${grainName(m.kind)} · ${shortDate(m.date)}`}
+              onClick={() => setChon(chon === m.id ? null : m.id)}
             />
           ))}
         </div>
       )}
+      {(() => {
+        const m = xuoi.find((x) => x.id === chon);
+        if (m === undefined) return null;
+        return (
+          <p className="dtg__chon" aria-live="polite">
+            <b>
+              {shortDate(m.date)} · {storyTitle(m)}
+            </b>
+            {m.text !== null && m.text.trim() !== '' && <span>{m.text}</span>}
+          </p>
+        );
+      })()}
       {chuyen.length > 0 && (
         <>
-          <div className="dtg__chuyen-ten">Một vài câu chuyện</div>
+          <div className="dtg__chuyen-ten">{t('home.stories')}</div>
           <ul className="dtg__chuyen">
             {chuyen.map((m) => (
               <li key={m.id}>
                 <i style={grainDot(m.kind)} aria-hidden="true" />
                 <div>
                   <b>
-                    {m.date.slice(8, 10)}/{m.date.slice(5, 7)} · {storyTitle(m)}
+                    {shortDate(m.date)} · {storyTitle(m)}
                   </b>
                   <span>{m.text}</span>
                 </div>
@@ -245,7 +383,7 @@ function EditGrain({ m, onDone }: { readonly m: Moment; readonly onDone: () => v
       await store.updateMoment(m.id, { text: newText, kind, tag: tagHop });
       onDone();
     } catch (cause: unknown) {
-      setLoi(cause instanceof Error ? cause.message : 'Không lưu được.');
+      setLoi(cause instanceof Error ? cause.message : t('common.saveFailed'));
       setDangChay(false);
     }
   }
@@ -255,7 +393,7 @@ function EditGrain({ m, onDone }: { readonly m: Moment; readonly onDone: () => v
       <div className="pills pills--wrap">
         {GRAIN_KINDS.map((k) => (
           <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>
-            {GRAIN_LABEL[k]}
+            {grainName(k)}
           </button>
         ))}
       </div>
@@ -263,14 +401,14 @@ function EditGrain({ m, onDone }: { readonly m: Moment; readonly onDone: () => v
       {/* Loại con: chạm lần nữa để bỏ chọn. Hạt giống không có loại con. */}
       {MOMENT_TAGS[kind].length > 0 && (
         <div className="pills pills--wrap" style={{ marginTop: 8 }}>
-          {MOMENT_TAGS[kind].map((t) => (
+          {MOMENT_TAGS[kind].map((tg) => (
             <button
-              key={t}
+              key={tg}
               type="button"
-              aria-pressed={tagHop === t}
-              onClick={() => setTag(tagHop === t ? null : t)}
+              aria-pressed={tagHop === tg}
+              onClick={() => setTag(tagHop === tg ? null : tg)}
             >
-              {tagLabel(t)}
+              {tagLabel(tg)}
             </button>
           ))}
         </div>
@@ -280,8 +418,8 @@ function EditGrain({ m, onDone }: { readonly m: Moment; readonly onDone: () => v
         className="edit__text"
         value={text}
         onChange={(event) => setText(event.target.value)}
-        placeholder="Hôm đó thế nào?"
-        aria-label="Chữ của hạt"
+        placeholder={t('home.editPlaceholder')}
+        aria-label={t('home.grainText')}
       />
 
       {/* Đổi kẹo → muối là đặt một cái hẹn hỏi lại sau 42 ngày, tính từ ngày của hạt.
@@ -289,10 +427,10 @@ function EditGrain({ m, onDone }: { readonly m: Moment; readonly onDone: () => v
       {kind !== m.kind && (
         <p className="sm" style={{ marginTop: 8, lineHeight: 1.5 }}>
           {kind === 'salt'
-            ? 'Thành hạt muối thì Mira sẽ hỏi lại sau 42 ngày kể từ ngày của hạt.'
+            ? t('home.toSalt')
             : m.kind === 'salt'
-              ? `Thành ${GRAIN_LABEL[kind].toLowerCase()} thì bỏ luôn hẹn hỏi lại.`
-              : `Thành ${GRAIN_LABEL[kind].toLowerCase()}.`}
+              ? t('home.fromSalt', { grain: grainName(kind).toLowerCase() })
+              : t('home.becomes', { grain: grainName(kind).toLowerCase() })}
         </p>
       )}
 
@@ -304,7 +442,7 @@ function EditGrain({ m, onDone }: { readonly m: Moment; readonly onDone: () => v
           disabled={busy || !changed}
           onClick={() => void save()}
         >
-          {busy ? 'Đang lưu…' : 'Lưu'}
+          {busy ? t('common.saving') : t('common.save')}
         </button>
       </div>
 
@@ -317,11 +455,19 @@ function EditGrain({ m, onDone }: { readonly m: Moment; readonly onDone: () => v
   );
 }
 
-const REVISIT_ANSWER_VI: Record<string, string> = {
-  same: 'vẫn vậy',
-  lighter: 'nhẹ hơn rồi',
-  gone: 'qua rồi',
-};
+function revisitLabel(a: string): string {
+  if (a === 'same') return t('home.revisitSame');
+  if (a === 'lighter') return t('home.revisitLighter');
+  if (a === 'gone') return t('home.revisitGone');
+  return '';
+}
+
+/** Tên loại hạt theo ngôn ngữ đang dùng (common.grain*). */
+function grainName(k: MomentKind): string {
+  if (k === 'candy') return t('common.grainCandy');
+  if (k === 'salt') return t('common.grainSalt');
+  return t('common.grainSeed');
+}
 
 function groupByMonth(hat: readonly Moment[]): Record<string, Moment[]> {
   const ra: Record<string, Moment[]> = {};
@@ -334,5 +480,5 @@ function groupByMonth(hat: readonly Moment[]): Record<string, Moment[]> {
 
 function monthLabel(thang: string): string {
   const [nam, thg] = thang.split('-');
-  return `Tháng ${Number(thg)}/${nam}`;
+  return t('lib.monthYear', { m: monthName(Number(thg)), y: nam ?? '' });
 }

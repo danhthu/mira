@@ -3,8 +3,9 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import type { User } from '@mira/contract';
 import { TabBar } from '../ui/TabBar';
 import { AlertHost } from '../ui/AlertHost';
-import { AuthScreen } from '../features/auth/AuthScreen';
 import { WelcomeScreen } from '../features/auth/WelcomeScreen';
+import { NetNotice } from '../ui/NetNotice';
+import { AuthScreen } from '../features/auth/AuthScreen';
 import { ChatScreen } from '../features/chat/ChatScreen';
 import { TimeScreen } from '../features/time/TimeScreen';
 import { BucketScreen } from '../features/time/BucketScreen';
@@ -15,11 +16,14 @@ import { GoalScreen } from '../features/goal/GoalScreen';
 import { JourneyScreen } from '../features/goal/JourneyScreen';
 import { MeScreen } from '../features/me/MeScreen';
 import { KpiScreen } from '../features/kpi/KpiScreen';
+import { HabitScreen } from '../features/goal/HabitScreen';
+import { ReviewScreen } from '../features/review/ReviewScreen';
 import { WeeksScreen } from '../features/time/WeeksScreen';
 import { MonthsScreen } from '../features/money/MonthsScreen';
 import { FinOverviewScreen } from '../features/money/FinOverviewScreen';
 import { hasToken, closeSession } from '../lib/session';
 import { store } from '../lib/store';
+import { t } from '../i18n';
 
 /**
  * Ba trạng thái, không phải hai. Trước đây chỉ có "có user" và "không có user" vì user
@@ -34,8 +38,9 @@ type Phien =
   | { trang_thai: 'da-vao'; user: User };
 
 export function App() {
-  // Chưa có token thì vào màn chào trước, không phải màn đăng nhập. Thoát ra thì về
-  // 'chua-vao' chứ không về 'chao': người vừa đăng xuất không cần xem lại lời giới thiệu.
+  // Chưa có token thì vào màn chào trước; xem hết (Bắt đầu) hoặc bấm Bỏ qua thì sang màn
+  // đăng nhập (28/11/2026, theo ý Founder: gộp hai màn làm một rồi tách lại). Thoát ra
+  // thì về 'chua-vao' chứ không về 'chao': người vừa đăng xuất không cần xem lại lời chào.
   const [phien, setPhien] = useState<Phien>(() =>
     hasToken() ? { trang_thai: 'dang-hoi' } : { trang_thai: 'chao' },
   );
@@ -65,7 +70,7 @@ export function App() {
     return (
       <div className="screen">
         <div className="card" style={{ margin: 16, textAlign: 'center' }}>
-          Đang mở phiên…
+          {t('app.openingSession')}
         </div>
       </div>
     );
@@ -88,6 +93,7 @@ export function App() {
   return (
     <BrowserRouter>
       <div className="screen">
+        <NetNotice />
         <Routes>
           {/* Màn đầu là chat: đây là chỗ GÕ. Màn tóm tắt cũ /tom-tat đã bỏ (28/11/2026, audit):
               không tab nào dẫn tới, số và chữ đã cũ. Link cũ thì về Nhật ký. */}
@@ -103,6 +109,8 @@ export function App() {
           <Route path="/tai-chinh/:cell" element={<MoneyCellScreen />} />
           <Route path="/muc-tieu" element={<GoalScreen />} />
           <Route path="/muc-tieu/hanh-trinh" element={<JourneyScreen />} />
+          <Route path="/nhin-lai" element={<ReviewScreen />} />
+          <Route path="/thoi-quen" element={<HabitScreen />} />
           <Route path="/chi-so" element={<KpiScreen />} />
           <Route
             path="/toi"
@@ -110,6 +118,8 @@ export function App() {
               <MeScreen user={phien.user} onSignOut={() => setPhien({ trang_thai: 'chua-vao' })} />
             }
           />
+          {/* Đường dẫn không có thật (gõ tay, link cũ) thì về màn đầu, đừng để màn trắng. */}
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         <AlertHost />
         <TabBar />

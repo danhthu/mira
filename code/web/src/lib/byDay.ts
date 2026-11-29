@@ -13,6 +13,8 @@
  * Ba dòng nhắc ba lần một chuyện, và vẫn không trả lời được câu *hôm đó tiêu hết bao
  * nhiêu* — câu mà một đầu ngày có tổng trả lời miễn phí.
  */
+import { t as tr } from '../i18n';
+import { weekdayName } from './date';
 
 export interface DayGroup<T> {
   /** YYYY-MM-DD. */
@@ -48,8 +50,6 @@ export function groupByDay<T extends { readonly date: string }>(
     .map(([date, v]) => ({ date, total: v.total, items: v.items }));
 }
 
-const THU = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'] as const;
-
 /**
  * Nhãn cho đầu ngày: số ngày to, thứ và tháng nhỏ.
  *
@@ -63,7 +63,7 @@ export function dayLabel(date: string): { day: string; weekday: string; month: s
   const t = new Date(Date.UTC(y ?? 2026, (m ?? 1) - 1, d ?? 1));
   return {
     day: String(d ?? 1),
-    weekday: THU[t.getUTCDay()] ?? '',
-    month: `tháng ${m ?? 1}/${y ?? 2026}`,
+    weekday: weekdayName((t.getUTCDay() + 6) % 7),
+    month: tr('lib.dayMonth', { m: m ?? 1, y: y ?? 2026 }),
   };
 }

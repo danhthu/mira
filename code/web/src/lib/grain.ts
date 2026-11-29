@@ -1,10 +1,5 @@
-import {
-  MOMENT_TAGS,
-  MOMENT_TAG_LABEL_VI,
-  type Moment,
-  type MomentKind,
-  type MomentTag,
-} from '@mira/contract';
+import { MOMENT_TAGS, type Moment, type MomentKind, type MomentTag } from '@mira/contract';
+import { t } from '../i18n';
 
 /**
  * Ba loại hạt (29/11/2026): viên kẹo (ngày vui), hạt muối (ngày nặng), hạt giống (một
@@ -13,9 +8,9 @@ import {
 export const GRAIN_KINDS: readonly MomentKind[] = ['candy', 'salt', 'seed'];
 
 export const GRAIN_LABEL: Record<MomentKind, string> = {
-  candy: 'Viên kẹo',
-  salt: 'Hạt muối',
-  seed: 'Hạt giống',
+  candy: t('lib.grainCandy'),
+  salt: t('lib.grainSalt'),
+  seed: t('lib.grainSeed'),
 };
 
 export const GRAIN_COLOR: Record<MomentKind, string> = {
@@ -61,7 +56,7 @@ export function grainDot(kind: MomentKind): {
 export { MOMENT_TAGS };
 
 export function tagLabel(tag: MomentTag): string {
-  return MOMENT_TAG_LABEL_VI[tag];
+  return t(`lib.tag_${tag}`);
 }
 
 /**
@@ -69,6 +64,10 @@ export function tagLabel(tag: MomentTag): string {
  * theo loại hạt, không đoán: kẹo chưa xếp là "Một ngày vui", muối là "Một ngày nặng".
  */
 export function storyTitle(m: Pick<Moment, 'kind' | 'tag'>): string {
-  if (m.tag !== null) return MOMENT_TAG_LABEL_VI[m.tag];
-  return m.kind === 'candy' ? 'Một ngày vui' : m.kind === 'salt' ? 'Một ngày nặng' : 'Một mong ước';
+  if (m.tag !== null) return tagLabel(m.tag);
+  return m.kind === 'candy'
+    ? t('lib.storyGoodDay')
+    : m.kind === 'salt'
+      ? t('lib.storyHardDay')
+      : t('lib.storyWish');
 }

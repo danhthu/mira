@@ -15,10 +15,10 @@ const ANSWERS = ['same', 'lighter', 'gone'] as const;
 export async function createMoment(deps: MomentDeps, userId: string, dto: CreateMomentDto): Promise<Moment> {
   assertDate(dto.date, 'date');
   if (!KINDS.includes(dto.kind)) {
-    throw badRequest('kind phải là candy, salt hoặc seed');
+    throw badRequest('err.badKind');
   }
   if (dto.tag != null && !MOMENT_TAGS[dto.kind].includes(dto.tag)) {
-    throw badRequest(`tag "${dto.tag}" không hợp với hạt ${dto.kind}`);
+    throw badRequest('err.tagMismatch', { tag: String(dto.tag), kind: String(dto.kind) });
   }
   // Chữ được phép rỗng: bấm kẹo hay muối mà không viết gì vẫn là một hạt.
   const text = dto.text == null || dto.text.trim() === '' ? null : dto.text.trim();
@@ -37,7 +37,7 @@ export async function answerRevisit(
   dto: AnswerRevisitDto,
 ): Promise<Moment> {
   if (!ANSWERS.includes(dto.answer)) {
-    throw badRequest('answer phải là same, lighter hoặc gone');
+    throw badRequest('err.badAnswer');
   }
 
   const answered = await deps.moments.answerRevisit(userId, id, dto);
@@ -47,9 +47,9 @@ export async function answerRevisit(
 
   const existing = await deps.moments.findById(userId, id);
   if (existing === null || existing.kind !== 'salt') {
-    throw notFound('Không có hạt muối với id này');
+    throw notFound('err.noSalt');
   }
-  throw alreadyAnswered('Hạt muối này đã được hỏi rồi. Mira không hỏi lần hai.');
+  throw alreadyAnswered('err.alreadyAsked');
 }
 
 /** Hạt muối tới hạn hỏi lại. Bỏ qua cũng được, và Mira không đếm số lần bỏ qua. */

@@ -1,35 +1,36 @@
 import { useRef, useState } from 'react';
+import type { MomentKind } from '@mira/contract';
+import { grainDot } from '../../lib/grain';
+import { minutes } from '../../lib/format';
+import { t } from '../../i18n';
+import { LangSwitch } from './LangSwitch';
 import './WelcomeScreen.css';
 
 /**
  * Màn chào trước khi đăng nhập. Khuôn lấy từ PUKATO
- * (`Vessel360/code/web/src/features/owner/pages/WelcomePage.tsx`): bốn trang vuốt ngang,
+ * (`Vessel360/code/web/src/features/owner/pages/WelcomePage.tsx`): các trang vuốt ngang,
  * chấm chỉ vị trí, nút chính dưới cùng, và một đường tắt sang đăng nhập.
  *
  * KHÁC PUKATO MỘT CHỖ CÓ CHỦ Ý: PUKATO chỉ chào trong app Android/iOS, web thì vào thẳng
  * /login, và nó nhớ "đã xem" trong localStorage. Mira hiện **chỉ có web**, nên làm vậy
  * thì màn chào không bao giờ xuất hiện. Ở đây nó là trang mặc định cho người chưa đăng
  * nhập, và **không nhớ gì cả** — người đã có tài khoản bấm "Đăng nhập" là qua ngay.
- * Không nhớ cũng đúng với quyết định hôm nay: localStorage chỉ giữ token, không gì khác.
- *
- * Số trên các thẻ là **số thật của Founder**, không phải số bịa cho đẹp: 24 ngày Thời gian
- * sử dụng iPhone cộng khung ngày đã khai. Nếu một ngày nào đó chúng thành số bịa thì màn
- * này nói dối ngay từ câu đầu tiên.
  */
 /**
- * ─────────────────────── NỘI DUNG LẤY TỪ MOCKUP FOUNDER GỬI ───────────────────────
+ * ─────────────────────── NỘI DUNG (dựng lại 28/11/2026) ───────────────────────
  *
- * Năm bước, mỗi bước một nhãn nhỏ + một câu lớn + một đoạn giải thích — đúng khuôn
- * `mira_welcome_mockup.html`. Thứ tự cũng theo mockup: chào → thời gian → tiền → nếp →
- * khép lại.
+ * Theo tầm nhìn năm trụ (`docs/00-vision.md`) và tên tab mới: Hôm nay, Hành trình.
+ * Năm trang: một chỗ cho cả cuộc sống → gõ một câu ở Hôm nay → hũ hạt → thấy mình đổi
+ * → Hành trình tới mục tiêu.
  *
- * **Dịch sang tiếng Việt**, theo quyết định đã chốt: mã tiếng Anh, chú thích và chữ trên
- * màn hình tiếng Việt. Giọng giữ nguyên của mockup — điềm đạm, không hô khẩu hiệu.
+ * SỐ TRÊN THẺ: bản cũ dùng số thật của Founder. Bản này dùng số của tài khoản demo
+ * (`code/be/ra/demo.cjs`), và **ghi rõ trên thẻ là ví dụ**. Số ví dụ có ghi nhãn thì
+ * không nói dối; số bịa không nhãn mới là nói dối. Đổi số trong demo.cjs thì phải đổi
+ * ở đây.
  *
- * **KHÔNG lấy phần hình của mockup.** Hình trong đó là nhãn bịa cho đẹp ("Needs · 34%",
- * "Focus / Personal / Rest"). Màn này đã có luật riêng ghi ngay dưới đây: số trên thẻ là
- * số thật. Dán nhãn bịa vào là màn chào nói dối ngay từ câu đầu. Nên lấy chữ của mockup,
- * giữ thẻ của Mira.
+ * GIỌNG (sửa 28/11/2026, theo ý Founder): tự nhiên, gần gũi, chuyên nghiệp. Nói thẳng
+ * Mira làm gì cho người dùng; không kể chuyện về nhân vật, không câu khẩu hiệu. Không
+ * hứa "mỗi ngày một hạt": ghi bao nhiêu hạt cũng được.
  */
 const PAGE_COUNT = 5;
 
@@ -82,91 +83,82 @@ export function WelcomeScreen({ onSignIn }: { readonly onSignIn: () => void }) {
     <div className="wel">
       <div className="wel__top">
         <span className="wel__logo">Mira</span>
-        <button
-          type="button"
-          className="wel__skip"
-          style={{ visibility: last ? 'hidden' : 'visible' }}
-          onClick={onSignIn}
-        >
-          Bỏ qua
-        </button>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <LangSwitch />
+          <button
+            type="button"
+            className="wel__skip"
+            style={{ visibility: last ? 'hidden' : 'visible' }}
+            onClick={onSignIn}
+          >
+            {t('auth.skip')}
+          </button>
+        </span>
       </div>
 
       <div className="wel__track" ref={ray} onScroll={khiCuon}>
-        <Trang
-          k="CHÀO MỪNG ĐẾN MIRA"
-          h="Rõ hơn một chút. Sống có chủ ý hơn một chút."
-          p="Ngày của bạn đầy những lựa chọn. Mira giúp bạn nhìn ra điều gì đáng — rồi chừa thêm chỗ cho nó."
-        >
+        <Trang k={t('auth.s1Kicker')} h={t('auth.s1Title')} p={t('auth.s1Body')}>
           <Dau />
-        </Trang>
-
-        <Trang
-          k="THỜI GIAN, NHÌN CHO RÕ"
-          h="Nhìn xem thời gian thật sự đi đâu."
-          p="Để ý nhịp ngày của bạn. Hiểu cái gì đang lấy mất sự chú ý, và cái gì đáng được nhiều hơn."
-        >
-          <div className="wel__card">
-            <div className="wel__row">
-              <b>Tuần này</b>
-              <span className="wel__tag">119h giờ tỉnh</span>
-            </div>
-            <div className="wel__bars">
-              <Bar ten="Công việc" pct={59} color="var(--navy)" so="70h" />
-              <Bar ten="Lãng phí" pct={30} color="var(--candy)" so="35h 42m" />
-              <Bar ten="Gia đình" pct={8} color="var(--green)" so="9h 48m" />
-              <Bar ten="Cá nhân" pct={3} color="var(--purple)" so="3h 30m" />
-            </div>
-          </div>
-          <div className="wel__dark">
-            <span className="wel__dark-k">ĐIỆN THOẠI ĂN MẤT</span>
-            <b className="wel__big">4h 45m</b>
-            <span className="wel__dark-s">mỗi ngày, trong 6 giờ rảnh buổi tối</span>
+          <div className="wel__pills">
+            <span>{t('auth.pillLife')}</span>
+            <span>{t('auth.pillTime')}</span>
+            <span>{t('auth.pillMoney')}</span>
+            <span>{t('auth.pillGoals')}</span>
+            <span>{t('auth.pillHabits')}</span>
           </div>
         </Trang>
 
-        <Trang
-          k="TIỀN, CHO CÓ NGHĨA"
-          h="Làm cho đồng tiền có nghĩa hơn."
-          p="Nhìn chi tiêu với một góc rộng hơn. Nối những lựa chọn thường ngày với cuộc sống bạn muốn dựng."
-        >
-          <div className="wel__card wel__feats">
-            <Muc a="Vốn tự do" b="Bạn sống được bao nhiêu tháng nếu dừng lại hôm nay" />
-            <Muc a="Mục tiêu có nguyên liệu" b="Muốn 4h mỗi tuần thì phải cắt 4h từ đâu đó" />
-            <Muc a="Thói quen đếm theo tuần" b="Không có chuỗi ngày để làm bạn sợ đứt" />
+        <Trang k={t('auth.s2Kicker')} h={t('auth.s2Title')} p={t('auth.s2Body')}>
+          <div className="wel__card wel__chat">
+            <Cau chu={t('auth.sayWork')} ket={t('auth.chatWork')} />
+            <Cau chu={t('auth.saySpend')} ket={t('auth.chatSpend')} />
+            <Cau chu={t('auth.sayGrain')} ket={t('common.grainCandy')} hat="candy" />
           </div>
         </Trang>
 
-        <Trang
-          k="NẾP NHỎ, THẤY ĐƯỢC NHIỀU"
-          h="Hiểu những nếp lặp đi lặp lại."
-          p="Nhận ra thói quen và nếp đang nặn nên ngày của bạn. Một quan sát nhỏ cũng đủ đổi một điều lớn."
-        >
+        <Trang k={t('auth.s3Kicker')} h={t('auth.s3Title')} p={t('auth.s3Body')}>
           <div className="wel__card wel__list">
-            <Hat loai="candy" chu="Con tự đọc hết một trang sách" ngay="Hôm nay" />
-            <Hat loai="salt" chu="Họp tới 9 giờ tối, lại lỡ bữa cơm" ngay="Thứ 2" />
-            <Hat loai="candy" chu="Đi bộ với vợ một vòng hồ" ngay="Chủ nhật" />
+            <Hat loai="candy" chu={t('auth.jarCandy')} ngay={t('auth.jarCandyDay')} />
+            <Hat loai="salt" chu={t('auth.jarSalt')} ngay={t('auth.jarSaltDay')} />
+            <Hat loai="seed" chu={t('auth.jarSeed')} ngay={t('common.grainSeed')} />
           </div>
           <div className="wel__card wel__ask">
-            <span className="wel__k">HỎI LẠI SAU 42 NGÀY</span>
-            <p>“Chuyện hôm đó giờ thế nào?”</p>
+            <span className="wel__k">{t('auth.askKicker')}</span>
+            <p>{t('auth.askQuote')}</p>
             <div className="wel__chips">
-              <span>Vẫn vậy</span>
-              <span>Nhẹ hơn</span>
-              <span>Qua rồi</span>
+              <span>{t('auth.chipSame')}</span>
+              <span>{t('auth.chipLighter')}</span>
+              <span>{t('auth.chipPast')}</span>
             </div>
           </div>
         </Trang>
 
-        <Trang
-          k="MỘT ĐỜI CÓ CHỦ Ý HƠN"
-          h="Chừa chỗ cho điều đáng."
-          p="Bắt đầu bằng một cái nhìn rõ hơn về thời gian, tiền và ngày thường. Đi theo nhịp của bạn — mỗi lần một bước nhỏ."
-        >
-          <Dau khep />
+        <Trang k={t('auth.s4Kicker')} h={t('auth.s4Title')} p={t('auth.s4Body')}>
+          <div className="wel__card wel__doi">
+            <div className="wel__row">
+              <b>{t('auth.afterThreeMonths')}</b>
+              <span className="wel__tag">{t('auth.example')}</span>
+            </div>
+            <Doi ten={t('auth.rowWaste')} truoc={minutes(21 * 60)} sau={minutes(10 * 60)} tot />
+            <Doi ten={t('auth.rowFamily')} truoc={minutes(13 * 60)} sau={minutes(20 * 60)} tot />
+            <Doi
+              ten={t('auth.rowMonthEnd')}
+              truoc={t('auth.monthEndBefore')}
+              sau={t('auth.monthEndAfter')}
+              tot
+            />
+            <Doi ten={t('auth.rowCandy')} truoc="2" sau="8" tot />
+          </div>
+        </Trang>
+
+        <Trang k={t('auth.s5Kicker')} h={t('auth.s5Title')} p={t('auth.s5Body')}>
+          <div className="wel__card wel__feats">
+            <Muc a={t('auth.goal1')} b={t('auth.goal1Habit')} />
+            <Muc a={t('auth.goal2')} b={t('auth.goal2Habit')} />
+          </div>
           <div className="wel__pills">
-            <span>Không quảng cáo</span>
-            <span>Dữ liệu chỉ bạn đọc</span>
+            <span>{t('auth.pillNoAds')}</span>
+            <span>{t('auth.pillPrivate')}</span>
           </div>
         </Trang>
       </div>
@@ -178,7 +170,7 @@ export function WelcomeScreen({ onSignIn }: { readonly onSignIn: () => void }) {
             type="button"
             role="tab"
             aria-selected={k === idx}
-            aria-label={`Trang ${k + 1}`}
+            aria-label={t('auth.page', { n: k + 1 })}
             className={k === idx ? 'is-on' : undefined}
             onClick={() => den(k)}
           />
@@ -191,15 +183,15 @@ export function WelcomeScreen({ onSignIn }: { readonly onSignIn: () => void }) {
           className="wel__go"
           onClick={() => (last ? onSignIn() : den(idx + 1))}
         >
-          {last ? 'Bắt đầu' : 'Tiếp'}
+          {last ? t('auth.start') : t('auth.next')}
         </button>
         <button type="button" className="wel__link" onClick={onSignIn}>
-          Đã có tài khoản? <b>Đăng nhập</b>
+          {t('auth.haveAccount')} <b>{t('auth.signIn')}</b>
         </button>
         <p
           style={{ fontSize: 12.5, color: 'var(--fg-dim)', textAlign: 'center', margin: '6px 0 0' }}
         >
-          <a href="/privacy">Chính sách riêng tư</a> · <a href="/terms">Điều khoản</a>
+          <a href="/privacy">{t('auth.privacyPolicy')}</a> · <a href="/terms">{t('auth.terms')}</a>
         </p>
       </div>
     </div>
@@ -253,43 +245,67 @@ function Dau({ khep = false }: { readonly khep?: boolean }) {
   );
 }
 
-function Bar({
-  ten,
-  pct,
-  color,
-  so,
+/** Một câu gõ và chỗ Mira xếp nó vào. */
+function Cau({
+  chu,
+  ket,
+  hat,
 }: {
-  readonly ten: string;
-  readonly pct: number;
-  readonly color: string;
-  readonly so: string;
+  readonly chu: string;
+  readonly ket: string;
+  readonly hat?: MomentKind;
 }) {
   return (
-    <div className="wel__bline">
-      <span className="wel__bname">{ten}</span>
-      <span className="wel__btrack">
-        <span style={{ width: `${pct}%`, background: color }} />
+    <div className="wel__cau">
+      <span className="wel__bub">{chu}</span>
+      <span className="wel__ket">
+        {hat !== undefined && <i className="wel__dot" style={grainDot(hat)} />}
+        {ket}
       </span>
-      <span className="wel__bnum">{so}</span>
     </div>
   );
 }
 
+/** Một hạt trong hũ. Hình hạt dùng chung `grainDot` với cả app. */
 function Hat({
   loai,
   chu,
   ngay,
 }: {
-  readonly loai: 'candy' | 'salt';
+  readonly loai: MomentKind;
   readonly chu: string;
   readonly ngay: string;
 }) {
   return (
     <div className="wel__hat">
-      <span className={loai === 'candy' ? 'wel__candy' : 'wel__salt'} />
+      <i className="wel__dot" style={grainDot(loai)} />
       <span className="wel__two">
         <span>{chu}</span>
         <span className="wel__muted">{ngay}</span>
+      </span>
+    </div>
+  );
+}
+
+/** Một dòng trước → sau. Màu xanh lá khi đổi theo hướng tốt; không có màu đỏ ở đây. */
+function Doi({
+  ten,
+  truoc,
+  sau,
+  tot = false,
+}: {
+  readonly ten: string;
+  readonly truoc: string;
+  readonly sau: string;
+  readonly tot?: boolean;
+}) {
+  return (
+    <div className="wel__doi-dong">
+      <span className="wel__muted">{ten}</span>
+      <span className="wel__doi-so">
+        <s>{truoc}</s>
+        <span aria-hidden="true">→</span>
+        <b className={tot ? 'wel__tot' : undefined}>{sau}</b>
       </span>
     </div>
   );

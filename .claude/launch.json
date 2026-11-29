@@ -4,13 +4,23 @@
     {
       "name": "Mira web (vite)",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--prefix", "code"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "code"
+      ],
       "port": 5173
     },
     {
       "name": "Mira API (be)",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev:be", "--prefix", "code"],
+      "runtimeArgs": [
+        "run",
+        "dev:be",
+        "--prefix",
+        "code"
+      ],
       "port": 8787
     },
     {
@@ -25,8 +35,36 @@
     {
       "name": "Growth site widgets (static)",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8099", "--directory", "growth/site"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8099",
+        "--directory",
+        "growth/site"
+      ],
       "port": 8099
+    },
+    {
+      "name": "Mira thử: API 8797 (DB trên máy, tắt đẩy)",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-ExecutionPolicy",
+        "Bypass",
+        "-Command",
+        "$env:PORT='8797'; $env:CORS_ORIGINS='http://localhost:5187'; $env:VAPID_PRIVATE_KEY=''; $env:VAPID_PUBLIC_KEY=''; Set-Location 'D:/Danh Thu/github/danhthu/mira/code/be'; npx.cmd ts-node --transpile-only src/index.ts"
+      ],
+      "port": 8797
+    },
+    {
+      "name": "Mira thử: web 5187",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-ExecutionPolicy",
+        "Bypass",
+        "-Command",
+        "$env:VITE_API_BASE_URL='http://127.0.0.1:8797'; Set-Location 'D:/Danh Thu/github/danhthu/mira/code/web'; npx.cmd vite --port 5187 --strictPort"
+      ],
+      "port": 5187
     }
   ]
 }

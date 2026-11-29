@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import {
-  BUCKET_LABEL_VI,
-  MONEY_CELL_LABEL_VI,
   MONEY_FLOW_CELLS,
   TIME_BUCKETS,
   type Intent,
@@ -9,10 +7,14 @@ import {
   type MoneyFlowCell,
   type TimeBucket,
 } from '@mira/contract';
-import { GRAIN_KINDS, GRAIN_LABEL } from '../../lib/grain';
+import { GRAIN_KINDS } from '../../lib/grain';
 import { store } from '../../lib/store';
 import { shiftWeekday } from '../../lib/reminder';
 import { Sheet } from '../../ui/Sheet';
+import { locale, t } from '../../i18n';
+import { currencySymbol } from '../../lib/currency';
+import { parseAmount } from '../../lib/amount';
+import { bucketLabel, cellLabel, grainLabel } from './labels';
 
 /**
  * Khay sửa / xoá một mục Mira vừa ghi từ câu chat.
@@ -44,29 +46,17 @@ export function EditWritten({
 }
 
 function tieuDe(y: Intent): string {
-  if (y.kind === 'time') return 'Sửa mục giờ';
-  if (y.kind === 'money') return 'Sửa khoản tiền';
-  if (y.kind === 'grain') return 'Sửa hạt';
-  if (y.kind === 'reminder') return 'Lời nhắc';
+  if (y.kind === 'time') return t('chat.editTime');
+  if (y.kind === 'money') return t('chat.editMoney');
+  if (y.kind === 'grain') return t('chat.editGrain');
+  if (y.kind === 'reminder') return t('chat.reminder');
   return '';
 }
 
-/** "60.000", "60k", "1tr2", "1,5 triệu" → số đồng. Không đọc được thì NaN. */
-export function docTien(s: string): number {
-  const t = s.trim().toLowerCase().replace(/\s+/g, '');
-  const tr = /^(\d+)(?:[.,](\d+))?(?:tr|triệu|trieu)(\d*)$/.exec(t);
-  if (tr !== null) {
-    const nguyen = Number(tr[1]);
-    const le = tr[2] ?? tr[3] ?? '';
-    return Math.round((nguyen + (le === '' ? 0 : Number(`0.${le}`))) * 1_000_000);
-  }
-  const k = /^(\d+(?:[.,]\d+)?)(?:k|nghìn|nghin|ng)$/.exec(t);
-  if (k !== null) return Math.round(Number(k[1]!.replace(',', '.')) * 1000);
-  const tron = t.replace(/[.,]/g, '');
-  return /^\d+$/.test(tron) ? Number(tron) : NaN;
-}
+/** "60.000", "60k", "1,2m", "1tr2" → số tiền. Không đọc được thì NaN. Xem `lib/amount.ts`. */
+export const docTien = parseAmount;
 
-const nhom = (n: number): string => n.toLocaleString('vi-VN');
+const nhom = (n: number): string => n.toLocaleString(locale());
 
 function Body({
   y,
@@ -120,7 +110,7 @@ function Body({
       await viec();
       onDone(ketQua);
     } catch (cause: unknown) {
-      setLoi(cause instanceof Error ? cause.message : 'Không lưu được.');
+      setLoi(cause instanceof Error ? cause.message : t('common.saveFailed'));
       setBusy(false);
     }
   }
@@ -184,7 +174,7 @@ function Body({
                 aria-pressed={bucket === b}
                 onClick={() => setBucket(b)}
               >
-                {BUCKET_LABEL_VI[b]}
+                {bucketLabel(b)}
               </button>
             ))}
           </div>
@@ -193,7 +183,7 @@ function Body({
               className="edit__text"
               value={ten}
               onChange={(e) => setTen(e.target.value)}
-              aria-label="Tên việc"
+              aria-label={t('chat.taskName')}
             />
           )}
           <div className="edit__row" style={{ marginTop: 10 }}>
@@ -201,11 +191,11 @@ function Body({
               value={gio}
               onChange={(e) => setGio(e.target.value)}
               inputMode="decimal"
-              aria-label="Số giờ"
+              aria-label={t('common.hours')}
             />
-            <span className="sm">giờ</span>
+            <span className="sm">{t('chat.hoursUnit')}</span>
           </div>
-          {!hopLe && <p className="empty">Số giờ phải lớn hơn 0 và không quá 24.</p>}
+          {!hopLe && <p className="empty">{t('chat.hoursInvalid')}</p>}
         </>
       )}
 
@@ -214,7 +204,7 @@ function Body({
           <div className="pills pills--small" style={{ flexWrap: 'wrap' }}>
             {MONEY_FLOW_CELLS.map((c) => (
               <button key={c} type="button" aria-pressed={cell === c} onClick={() => setCell(c)}>
-                {MONEY_CELL_LABEL_VI[c]}
+                {cellLabel(c)}
               </button>
             ))}
           </div>
@@ -223,12 +213,12 @@ function Body({
               value={tien}
               onChange={(e) => setTien(e.target.value)}
               inputMode="text"
-              aria-label="Số tiền"
+              aria-label={t('common.amount')}
               style={{ width: 160 }}
             />
-            <span className="sm">đồng · gõ 60k, 1tr2 cũng được</span>
+            <span className="sm">{t('chat.amountHint', { cur: currencySymbol() })}</span>
           </div>
-          {!hopLe && <p className="empty">Chưa đọc được số tiền.</p>}
+          {!hopLe && <p className="empty">{t('chat.amountInvalid')}</p>}
         </>
       )}
 
@@ -242,7 +232,7 @@ function Body({
                 aria-pressed={loaiHat === k}
                 onClick={() => setLoaiHat(k)}
               >
-                {GRAIN_LABEL[k]}
+                {grainLabel(k)}
               </button>
             ))}
           </div>
@@ -250,15 +240,16 @@ function Body({
             className="edit__text"
             value={chu}
             onChange={(e) => setChu(e.target.value)}
-            aria-label="Chữ của hạt"
+            aria-label={t('chat.grainText')}
           />
         </>
       )}
 
       {y.kind === 'reminder' && (
         <p className="sm" style={{ lineHeight: 1.55 }}>
-          Nhắc lúc {y.at} · {shiftWeekday(y.days)}
-          {y.text === null ? '' : ` · “${y.text}”`}. Muốn đổi giờ thì xoá rồi gõ lại một câu.
+          {y.text === null
+            ? t('chat.reminderInfo', { at: y.at, days: shiftWeekday(y.days) })
+            : t('chat.reminderInfoText', { at: y.at, days: shiftWeekday(y.days), text: y.text })}
         </p>
       )}
 
@@ -272,20 +263,20 @@ function Body({
         {hoiXoa ? (
           <>
             <button type="button" className="edit__delete" disabled={busy} onClick={xoa}>
-              {busy ? 'Đang xoá…' : 'Xoá hẳn'}
+              {busy ? t('chat.deleting') : t('chat.deleteForGood')}
             </button>
             <button type="button" className="edit__cancel" onClick={() => setHoiXoa(false)}>
-              Thôi
+              {t('chat.nevermind')}
             </button>
           </>
         ) : (
           <button type="button" className="edit__openDelete" onClick={() => setHoiXoa(true)}>
-            Xoá mục này
+            {t('chat.deleteThis')}
           </button>
         )}
         {y.kind !== 'reminder' && !hoiXoa && (
           <button type="button" className="edit__save" disabled={!hopLe || busy} onClick={luu}>
-            {busy ? 'Đang lưu…' : 'Lưu'}
+            {busy ? t('common.saving') : t('common.save')}
           </button>
         )}
       </div>

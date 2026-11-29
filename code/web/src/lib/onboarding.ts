@@ -24,6 +24,7 @@
  * thì cùng lắm bị hỏi lại một câu.
  */
 import type { TimeBucket } from '@mira/contract';
+import { t, lang, type Lang } from '../i18n';
 
 export type StepId =
   'income' | 'debt' | 'netWorth' | 'expense' | 'work' | 'waste' | 'family' | 'grain';
@@ -48,111 +49,302 @@ export interface OnboardStep {
   readonly skipLabel: string;
 }
 
+/**
+ * Câu mẫu và chữ ghép trước theo tiếng (29/11/2026). Mỗi câu ở đây phải được bộ đọc của
+ * máy chủ hiểu đúng ở chính tiếng đó: xem `be/src/services/__tests__/sampleSentences.test.ts`.
+ * Câu mẫu tiếng Anh dùng đô, tiếng Indonesia dùng rupiah, tiếng Việt dùng đồng: đó là đơn
+ * vị người nói tiếng ấy hay dùng nhất.
+ */
+type Sample = { readonly samples: readonly string[]; readonly prefix: string | null };
+const SAMPLES: Record<Lang, Record<StepId, Sample>> = {
+  vi: {
+    income: {
+      samples: [
+        '8 triệu',
+        '12 triệu',
+        '18 triệu',
+        '25 triệu',
+        '40 triệu',
+        'lương 15tr, thưởng 3tr',
+      ],
+      prefix: 'lương tháng này',
+    },
+    debt: {
+      samples: [
+        'còn nợ ngân hàng 240 triệu',
+        'còn nợ mua nhà 1 tỷ',
+        'nợ thẻ tín dụng 15 triệu',
+        'trả góp nhà 7tr',
+        'trả góp xe 3tr',
+        'trả góp điện thoại 2tr',
+      ],
+      prefix: 'còn nợ',
+    },
+    netWorth: {
+      samples: ['50 triệu', '100 triệu', '300 triệu', '500 triệu', '1 tỷ', '3 tỷ'],
+      prefix: 'tài sản ròng',
+    },
+    expense: {
+      samples: [
+        'ăn sáng 30k',
+        'cà phê 35k',
+        'ăn trưa 60k',
+        'grab 45k',
+        'đổ xăng 80 nghìn',
+        'đi chợ 200k',
+      ],
+      prefix: 'chi tiêu',
+    },
+    work: {
+      samples: [
+        '8 tiếng',
+        '9 tiếng',
+        '10 tiếng',
+        'làm việc 8h, họp 2 tiếng',
+        'đi lại đi làm 1 tiếng',
+      ],
+      prefix: 'làm việc',
+    },
+    waste: {
+      samples: [
+        '30 phút',
+        '1 tiếng',
+        '2 tiếng',
+        'lướt tiktok 1 tiếng',
+        'xem phim 2 tiếng',
+        'chơi game 1 tiếng',
+      ],
+      prefix: 'lướt điện thoại',
+    },
+    family: {
+      samples: [
+        '30 phút',
+        '1 tiếng',
+        'chơi với con 1 tiếng',
+        'nấu cơm 1h',
+        'ăn tối cả nhà 1 tiếng',
+        'gọi cho mẹ 20 phút',
+      ],
+      prefix: 'gia đình',
+    },
+    grain: {
+      samples: [
+        'hôm nay vui, con tự xúc hết bát cơm',
+        'được sếp khen',
+        'trời đẹp, đi bộ về nhà',
+        'mệt quá',
+        'cãi nhau với vợ',
+        'kẹt xe cả tiếng',
+      ],
+      prefix: null,
+    },
+  },
+  en: {
+    income: {
+      samples: ['$2000', '$3000', '$4000', '$6000', '$8000', 'salary $3000, bonus $500'],
+      prefix: 'salary this month',
+    },
+    debt: {
+      samples: [
+        'still owe the bank $20k',
+        'mortgage left $200k',
+        'credit card debt $1500',
+        'mortgage payment $1200',
+        'car payment $400',
+      ],
+      prefix: 'still owe',
+    },
+    netWorth: {
+      samples: ['$5k', '$10k', '$50k', '$100k', '$500k', '$1m'],
+      prefix: 'net worth',
+    },
+    expense: {
+      samples: ['coffee $4', 'lunch $12', 'uber $15', 'gas $40', 'groceries $80'],
+      prefix: 'spent',
+    },
+    work: {
+      samples: [
+        '8 hours',
+        '9 hours',
+        '10 hours',
+        'work 8 hours',
+        'meeting 2 hours',
+        'commute 1 hour',
+      ],
+      prefix: 'work',
+    },
+    waste: {
+      samples: [
+        '30 minutes',
+        '1 hour',
+        '2 hours',
+        'tiktok 1 hour',
+        'watched movies 2 hours',
+        'gaming 1 hour',
+      ],
+      prefix: 'scrolling phone',
+    },
+    family: {
+      samples: [
+        '30 minutes',
+        '1 hour',
+        'played with my kid 1 hour',
+        'cooking 1h',
+        'family dinner 1 hour',
+        'called mom 20 minutes',
+      ],
+      prefix: 'family',
+    },
+    grain: {
+      samples: [
+        'good day, my daughter finished her whole bowl',
+        'my boss praised me',
+        'nice weather, walked home',
+        'so tired',
+        'argued with my wife',
+      ],
+      prefix: null,
+    },
+  },
+  id: {
+    income: {
+      samples: ['5 juta', '8 juta', '12 juta', '20 juta', '30 juta', 'gaji 15jt, bonus 3jt'],
+      prefix: 'gaji bulan ini',
+    },
+    debt: {
+      samples: [
+        'masih utang bank 240 juta',
+        'utang rumah 1 miliar',
+        'utang kartu kredit 15 juta',
+        'cicilan rumah 7jt',
+        'cicilan motor 1,5jt',
+      ],
+      prefix: 'masih utang',
+    },
+    netWorth: {
+      samples: ['50 juta', '100 juta', '300 juta', '500 juta', '1 miliar', '3 miliar'],
+      prefix: 'kekayaan bersih',
+    },
+    expense: {
+      samples: [
+        'sarapan 20rb',
+        'kopi 25rb',
+        'makan siang 45rb',
+        'gojek 30rb',
+        'isi bensin 50rb',
+        'belanja pasar 200rb',
+      ],
+      prefix: 'belanja',
+    },
+    work: {
+      samples: [
+        '8 jam',
+        '9 jam',
+        '10 jam',
+        'kerja 8 jam, rapat 2 jam',
+        'perjalanan ke kantor 1 jam',
+      ],
+      prefix: 'kerja',
+    },
+    waste: {
+      samples: [
+        '30 menit',
+        '1 jam',
+        '2 jam',
+        'tiktok 1 jam',
+        'nonton film 2 jam',
+        'main game 1 jam',
+      ],
+      prefix: 'main hp',
+    },
+    family: {
+      samples: [
+        '30 menit',
+        '1 jam',
+        'main sama anak 1 jam',
+        'masak 1 jam',
+        'makan malam keluarga 1 jam',
+        'telepon ibu 20 menit',
+      ],
+      prefix: 'keluarga',
+    },
+    grain: {
+      samples: [
+        'hari ini senang, anakku habiskan makannya sendiri',
+        'dipuji bos',
+        'cuaca cerah, jalan kaki pulang',
+        'capek banget',
+        'bertengkar dengan istri',
+      ],
+      prefix: null,
+    },
+  },
+};
+
 export const ONBOARD_STEPS: readonly OnboardStep[] = [
   {
     id: 'income',
-    ask: 'Bắt đầu từ thu nhập. Tháng này bạn mang về khoảng bao nhiêu?',
-    why: 'Có số này Mira mới tính được tháng này dư hay thiếu.',
-    samples: ['8 triệu', '12 triệu', '18 triệu', '25 triệu', '40 triệu', 'lương 15tr, thưởng 3tr'],
-    prefix: 'lương tháng này',
-    skipLabel: 'Bỏ qua',
+    ask: t('lib.obIncomeAsk'),
+    why: t('lib.obIncomeWhy'),
+    samples: SAMPLES[lang()].income.samples,
+    prefix: SAMPLES[lang()].income.prefix,
+    skipLabel: t('lib.obSkip'),
   },
   {
     id: 'debt',
-    ask: 'Bạn có đang nợ khoản nào không? Tổng còn nợ khoảng bao nhiêu?',
-    why: 'Nợ là thứ giữ chân tiền của bạn lâu nhất, nên Mira tách nó ra một dòng riêng.',
-    samples: [
-      'còn nợ ngân hàng 240 triệu',
-      'còn nợ mua nhà 1 tỷ',
-      'nợ thẻ tín dụng 15 triệu',
-      'trả góp nhà 7tr',
-      'trả góp xe 3tr',
-      'trả góp điện thoại 2tr',
-    ],
-    prefix: 'còn nợ',
-    skipLabel: 'Không nợ',
+    ask: t('lib.obDebtAsk'),
+    why: t('lib.obDebtWhy'),
+    samples: SAMPLES[lang()].debt.samples,
+    prefix: SAMPLES[lang()].debt.prefix,
+    skipLabel: t('lib.obNoDebt'),
   },
   {
     id: 'netWorth',
-    ask: 'Nếu bán hết và trả hết nợ thì bạn còn khoảng bao nhiêu? Ước lượng cũng được.',
-    why: 'Chia số này cho chi tiêu tháng là ra bạn sống được mấy tháng nếu dừng lại hôm nay.',
-    samples: ['50 triệu', '100 triệu', '300 triệu', '500 triệu', '1 tỷ', '3 tỷ'],
-    prefix: 'tài sản ròng',
-    skipLabel: 'Bỏ qua',
+    ask: t('lib.obNetWorthAsk'),
+    why: t('lib.obNetWorthWhy'),
+    samples: SAMPLES[lang()].netWorth.samples,
+    prefix: SAMPLES[lang()].netWorth.prefix,
+    skipLabel: t('lib.obSkip'),
   },
   {
     id: 'expense',
-    ask: 'Hôm nay bạn tiêu gì rồi? Một khoản thôi.',
-    why: 'Từ nay mỗi khoản gõ một câu như vậy, Mira tự cộng.',
-    samples: [
-      'ăn sáng 30k',
-      'cà phê 35k',
-      'ăn trưa 60k',
-      'grab 45k',
-      'đổ xăng 80 nghìn',
-      'đi chợ 200k',
-    ],
-    prefix: 'chi tiêu',
-    skipLabel: 'Chưa tiêu gì',
+    ask: t('lib.obExpenseAsk'),
+    why: t('lib.obExpenseWhy'),
+    samples: SAMPLES[lang()].expense.samples,
+    prefix: SAMPLES[lang()].expense.prefix,
+    skipLabel: t('lib.obNothingSpent'),
   },
   {
     id: 'work',
-    ask: 'Sang thời gian. Hôm nay bạn đi làm mấy tiếng?',
-    why: 'Giờ làm là miếng to nhất của ngày, có nó thì vòng tuần mới ra hình.',
-    samples: [
-      '8 tiếng',
-      '9 tiếng',
-      '10 tiếng',
-      'làm việc 8h, họp 2 tiếng',
-      'đi lại đi làm 1 tiếng',
-    ],
-    prefix: 'làm việc',
-    skipLabel: 'Hôm nay nghỉ',
+    ask: t('lib.obWorkAsk'),
+    why: t('lib.obWorkWhy'),
+    samples: SAMPLES[lang()].work.samples,
+    prefix: SAMPLES[lang()].work.prefix,
+    skipLabel: t('lib.obDayOff'),
   },
   {
     id: 'waste',
-    ask: 'Điện thoại, mạng xã hội, xem linh tinh hôm nay hết bao lâu? Đoán cũng được.',
-    why: 'Mira không chê. Con số này là nguyên liệu để đổi sang việc bạn muốn hơn.',
-    samples: [
-      '30 phút',
-      '1 tiếng',
-      '2 tiếng',
-      'lướt tiktok 1 tiếng',
-      'xem phim 2 tiếng',
-      'chơi game 1 tiếng',
-    ],
-    prefix: 'lướt điện thoại',
-    skipLabel: 'Bỏ qua',
+    ask: t('lib.obWasteAsk'),
+    why: t('lib.obWasteWhy'),
+    samples: SAMPLES[lang()].waste.samples,
+    prefix: SAMPLES[lang()].waste.prefix,
+    skipLabel: t('lib.obSkip'),
   },
   {
     id: 'family',
-    ask: 'Còn thời gian cho gia đình hôm nay?',
-    why: 'Đây là con số Mira để ngay trên đầu màn này mỗi tuần.',
-    samples: [
-      '30 phút',
-      '1 tiếng',
-      'chơi với con 1 tiếng',
-      'nấu cơm 1h',
-      'ăn tối cả nhà 1 tiếng',
-      'gọi cho mẹ 20 phút',
-    ],
-    prefix: 'gia đình',
-    skipLabel: 'Bỏ qua',
+    ask: t('lib.obFamilyAsk'),
+    why: t('lib.obFamilyWhy'),
+    samples: SAMPLES[lang()].family.samples,
+    prefix: SAMPLES[lang()].family.prefix,
+    skipLabel: t('lib.obSkip'),
   },
   {
     id: 'grain',
-    ask: 'Câu cuối. Một dòng về hôm nay, vui hay nặng đều được.',
-    why: 'Mỗi dòng là một hạt trong hũ. Vài tháng sau Mira đưa lại cho bạn đọc.',
-    samples: [
-      'hôm nay vui, con tự xúc hết bát cơm',
-      'được sếp khen',
-      'trời đẹp, đi bộ về nhà',
-      'mệt quá',
-      'cãi nhau với vợ',
-      'kẹt xe cả tiếng',
-    ],
-    prefix: null,
-    skipLabel: 'Để sau',
+    ask: t('lib.obGrainAsk'),
+    why: t('lib.obGrainWhy'),
+    samples: SAMPLES[lang()].grain.samples,
+    prefix: SAMPLES[lang()].grain.prefix,
+    skipLabel: t('lib.obLater'),
   },
 ];
 
@@ -226,7 +418,7 @@ export function isNo(text: string): boolean {
     .trim()
     .toLowerCase()
     .replace(/[.!…]+$/u, '');
-  return /^(kh[oô]ng|ko|k|hok|ch[uư]a|kh[oô]ng c[oó]|ko c[oó]|ch[uư]a c[oó]|kh[oô]ng n[oợ]|ko n[oợ]|b[oỏ] qua|th[oô]i)$/u.test(
+  return /^(kh[oô]ng|ko|k|hok|ch[uư]a|kh[oô]ng c[oó]|ko c[oó]|ch[uư]a c[oó]|kh[oô]ng n[oợ]|ko n[oợ]|b[oỏ] qua|th[oô]i|no|nope|none|nothing|skip|not yet|no debt|tidak|tdk|nggak|ngga|gak|enggak|belum|tidak ada|gak ada|lewati|lewat)$/u.test(
     s,
   );
 }

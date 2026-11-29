@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  BUCKET_LABEL_VI,
   ROUTINE_CAP,
   TIME_BUCKETS,
   type Routine,
@@ -10,6 +9,9 @@ import {
 import { store } from '../../lib/store';
 import { minutes as fmtMinutes } from '../../lib/format';
 import { GOLDEN_HOURS } from '../../lib/features';
+import { weekdayShort } from '../../lib/date';
+import { t } from '../../i18n';
+import { bucketLabel } from './bucketLabel';
 
 /**
  * Nếp: khai một luật thay vì gõ lại mỗi ngày.
@@ -21,15 +23,8 @@ import { GOLDEN_HOURS } from '../../lib/features';
  * Mira chỉ sinh bù tối đa bảy ngày gần nhất. Vắng lâu hơn thì quãng đó để trống, vì để
  * trống là thật còn điền bừa là nói dối.
  */
-const THU = [
-  { k: '1', n: 'T2' },
-  { k: '2', n: 'T3' },
-  { k: '3', n: 'T4' },
-  { k: '4', n: 'T5' },
-  { k: '5', n: 'T6' },
-  { k: '6', n: 'T7' },
-  { k: '7', n: 'CN' },
-] as const;
+// Khoá '1'…'7' là thứ hai…chủ nhật; tên viết tắt lấy theo ngôn ngữ (thứ hai = 0).
+const THU = ['1', '2', '3', '4', '5', '6', '7'].map((k, i) => ({ k, n: weekdayShort(i) }));
 
 export function RoutineSection({
   nep,
@@ -49,11 +44,11 @@ export function RoutineSection({
     <>
       {ofToday.length > 0 && (
         <div className="card">
-          <div className="label">Hôm nay, theo nếp</div>
+          <div className="label">{t('time.todayByRoutine')}</div>
           <p className="sm" style={{ marginTop: 6, lineHeight: 1.5 }}>
             {ofToday.every((x) => x.state === 'bo-qua')
-              ? 'Hôm nay bạn đã bỏ các nếp này. Làm rồi thì nhận lại.'
-              : 'Mira ghi sẵn rồi. Hôm nào không làm thì bỏ ra.'}
+              ? t('time.allSkipped')
+              : t('time.prefilled')}
           </p>
           {ofToday.map((x) => (
             <DayRow key={x.routineId} x={x} onChanged={onChanged} />
@@ -62,15 +57,12 @@ export function RoutineSection({
       )}
 
       {previous.length > 0 && (
-        <p className="empty">
-          Mira cũng ghi bù {previous.length} mục cho mấy ngày trước. Mở nhóm việc ra để bỏ những mục
-          không đúng.
-        </p>
+        <p className="empty">{t('time.backfilled', { n: previous.length })}</p>
       )}
 
       <div className="card">
         <div className="row">
-          <div className="label">Nếp đang chạy</div>
+          <div className="label">{t('time.activeRoutines')}</div>
           <div className="sm">
             {nep.length}/{ROUTINE_CAP}
           </div>
@@ -78,7 +70,7 @@ export function RoutineSection({
 
         {nep.length === 0 ? (
           <p className="empty" style={{ marginTop: 8 }}>
-            Chưa khai nếp nào. Việc nào ngày nào cũng làm thì khai một lần, khỏi gõ lại.
+            {t('time.noRoutines')}
           </p>
         ) : (
           nep.map((n) => <RoutineRow2 key={n.id} n={n} onChanged={onChanged} />)
@@ -111,7 +103,7 @@ function DayRow({ x, onChanged }: { readonly x: RoutineDay; readonly onChanged: 
         {x.title} · {fmtMinutes(x.minutes)}
       </span>
       <button type="button" disabled={busy} onClick={bam}>
-        {boQua ? 'Nhận lại' : 'Không làm'}
+        {boQua ? t('time.undoSkip') : t('time.skip')}
       </button>
     </div>
   );
@@ -123,28 +115,28 @@ function RoutineRow2({ n, onChanged }: { readonly n: Routine; readonly onChanged
   return (
     <div className="nep-dong">
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 15, fontWeight: 600 }}>{n.title}</div>
+        <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600 }}>{n.title}</div>
         <div className="sm" style={{ marginTop: 2 }}>
-          {BUCKET_LABEL_VI[n.bucket]} · {fmtMinutes(n.minutes)} · {weekdayLabel(n.days)}
-          {GOLDEN_HOURS && n.golden ? ' · giờ vàng' : ''}
+          {bucketLabel(n.bucket)} · {fmtMinutes(n.minutes)} · {weekdayLabel(n.days)}
+          {GOLDEN_HOURS && n.golden ? ` · ${t('time.goldenLower')}` : ''}
         </div>
       </div>
       {confirming ? (
         <>
           <button type="button" className="edit__cancel" onClick={() => setChac(false)}>
-            Thôi
+            {t('time.notNow')}
           </button>
           <button
             type="button"
             className="edit__delete"
             onClick={() => void store.endRoutine(n.id).then(onChanged)}
           >
-            Dừng
+            {t('time.stop')}
           </button>
         </>
       ) : (
         <button type="button" className="edit__openDelete" onClick={() => setChac(true)}>
-          Dừng
+          {t('time.stop')}
         </button>
       )}
     </div>
@@ -173,7 +165,7 @@ function AddRoutine({ onDone }: { readonly onDone: () => void }) {
       setMo(false);
       onDone();
     } catch (cause: unknown) {
-      setLoi(cause instanceof Error ? cause.message : 'Không tạo được nếp.');
+      setLoi(cause instanceof Error ? cause.message : t('time.createRoutineFailed'));
     } finally {
       setDangChay(false);
     }
@@ -182,7 +174,7 @@ function AddRoutine({ onDone }: { readonly onDone: () => void }) {
   if (!open) {
     return (
       <button type="button" className="nep-them" onClick={() => setMo(true)}>
-        + Khai một nếp
+        {t('time.addRoutine')}
       </button>
     );
   }
@@ -192,24 +184,24 @@ function AddRoutine({ onDone }: { readonly onDone: () => void }) {
       <input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder="Việc gì? Ví dụ: Ăn tối"
+        placeholder={t('time.routinePlaceholder')}
         style={o}
       />
 
       <div className="pills" style={{ marginTop: 10, flexWrap: 'wrap' }}>
         {TIME_BUCKETS.map((b) => (
           <button key={b} type="button" aria-pressed={bucket === b} onClick={() => setBucket(b)}>
-            {BUCKET_LABEL_VI[b]}
+            {bucketLabel(b)}
           </button>
         ))}
       </div>
 
       <div className="nep-thu">
-        {THU.map((t) => {
-          const on = days.includes(t.k);
+        {THU.map((d) => {
+          const on = days.includes(d.k);
           return (
             <button
-              key={t.k}
+              key={d.k}
               type="button"
               aria-pressed={on}
               className={on ? 'is-on' : undefined}
@@ -218,13 +210,13 @@ function AddRoutine({ onDone }: { readonly onDone: () => void }) {
                   on
                     ? days
                         .split('')
-                        .filter((x) => x !== t.k)
+                        .filter((x) => x !== d.k)
                         .join('')
-                    : [...days.split(''), t.k].sort().join(''),
+                    : [...days.split(''), d.k].sort().join(''),
                 )
               }
             >
-              {t.n}
+              {d.n}
             </button>
           );
         })}
@@ -235,25 +227,31 @@ function AddRoutine({ onDone }: { readonly onDone: () => void }) {
           value={gio}
           onChange={(e) => setGio(e.target.value)}
           inputMode="decimal"
-          aria-label="Số giờ"
+          aria-label={t('common.hours')}
         />
-        <span className="sm">giờ mỗi lần</span>
+        <span className="sm">{t('time.hoursEach')}</span>
         <button
           type="button"
           className="edit__save"
           disabled={!hopLe || busy}
           onClick={() => void tao()}
         >
-          Khai
+          {t('time.declare')}
         </button>
       </div>
 
       {bucket === 'family' && (
         <label
-          style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 14 }}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            marginTop: 10,
+            fontSize: 'var(--fs-md)',
+          }}
         >
           <input type="checkbox" checked={golden} onChange={(e) => setGolden(e.target.checked)} />
-          Giờ vàng: thật sự có mặt
+          {t('time.goldenCheck')}
         </label>
       )}
 
@@ -264,7 +262,7 @@ function AddRoutine({ onDone }: { readonly onDone: () => void }) {
       )}
 
       <button type="button" className="edit__openDelete" onClick={() => setMo(false)}>
-        Thôi
+        {t('time.notNow')}
       </button>
     </div>
   );
@@ -276,16 +274,16 @@ const o = {
   border: '1.5px solid #d7dfe9',
   borderRadius: 12,
   padding: '10px 13px',
-  fontSize: 16,
+  fontSize: 'var(--fs-lg)',
 } as const;
 
 /** "1234567" → "mỗi ngày", "12345" → "T2–T6", còn lại liệt kê. */
 function weekdayLabel(days: string): string {
-  if (days === '1234567') return 'mỗi ngày';
-  if (days === '12345') return 'T2–T6';
-  if (days === '67') return 'cuối tuần';
+  if (days === '1234567') return t('time.everyDay');
+  if (days === '12345') return `${weekdayShort(0)}–${weekdayShort(4)}`;
+  if (days === '67') return t('time.weekend');
   return days
     .split('')
-    .map((k) => THU.find((t) => t.k === k)?.n ?? k)
+    .map((k) => THU.find((d) => d.k === k)?.n ?? k)
     .join(' ');
 }

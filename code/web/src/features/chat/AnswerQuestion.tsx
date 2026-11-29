@@ -21,8 +21,9 @@ import type {
   MoneyMonth,
   MoneyDerived,
 } from '@mira/contract';
-import { BUCKET_LABEL_VI, MONEY_CELL_LABEL_VI } from '@mira/contract';
 import { freeMonths, minutes as fmtMinutes, vnd as fmtVnd } from '../../lib/format';
+import { t } from '../../i18n';
+import { bucketLabel, cellLabel, rich } from './labels';
 
 export interface AnswerSource {
   readonly summary: WeekSummary | null;
@@ -34,12 +35,12 @@ export interface AnswerSource {
 }
 
 /** Câu gợi ý gõ, dùng ở hai chỗ nên để một chỗ. */
-const EXAMPLES = [
-  'sáng nay họp 3 tiếng',
-  'chơi với con 1 tiếng',
-  'lướt điện thoại 45 phút',
-  'hôm nay vui, con tự xúc hết bát cơm',
-  'lương tháng này 18 triệu',
+const EXAMPLES = (): readonly string[] => [
+  t('chat.example1'),
+  t('chat.example2'),
+  t('chat.example3'),
+  t('chat.example4'),
+  t('chat.example5'),
 ];
 
 export function AnswerQuestion({
@@ -52,15 +53,16 @@ export function AnswerQuestion({
   if (topic === 'howToLog') {
     return (
       <div className="dap">
-        <p>Gõ một câu như nói với người quen. Mira ghi luôn, không hỏi lại:</p>
+        <p>{t('chat.howToLog')}</p>
         <ul className="dap__vd">
-          {EXAMPLES.map((v) => (
+          {EXAMPLES().map((v) => (
             <li key={v}>{v}</li>
           ))}
         </ul>
         <p className="dap__chu">
-          Đọc sai thì bấm Hoàn tác ngay dưới câu trả lời. Việc nào ngày nào cũng làm thì khai một{' '}
-          <Link to="/thoi-gian">nếp</Link>, khỏi gõ lại.
+          {rich(t('chat.howToLogFoot'), {
+            link: <Link to="/thoi-gian">{t('chat.routineWord')}</Link>,
+          })}
         </p>
       </div>
     );
@@ -69,20 +71,24 @@ export function AnswerQuestion({
   if (topic === 'whereIsIt') {
     return (
       <div className="dap">
-        <p>Mọi thứ đã ghi nằm ở mấy chỗ này:</p>
+        <p>{t('chat.whereIntro')}</p>
         <ul className="dap__ds">
           <li>
-            <Link to="/thoi-gian">Thời gian</Link> — từng mục giờ, sửa ô và xoá ở đây
+            {rich(t('chat.whereTime'), {
+              link: <Link to="/thoi-gian">{t('common.tabTime')}</Link>,
+            })}
           </li>
           <li>
-            <Link to="/tai-chinh">Tài chính</Link> — bảy ô tiền của tháng
+            {rich(t('chat.whereMoney'), {
+              link: <Link to="/tai-chinh">{t('common.tabMoney')}</Link>,
+            })}
           </li>
           <li>
-            <Link to="/muc-tieu">Mục tiêu</Link> — việc đang muốn làm
+            {rich(t('chat.whereGoal'), {
+              link: <Link to="/muc-tieu">{t('chat.goalTab')}</Link>,
+            })}
           </li>
-          <li>
-            <Link to="/hu">Hũ</Link> — hũ kẹo và hũ muối
-          </li>
+          <li>{rich(t('chat.whereJar'), { link: <Link to="/hu">{t('common.tabJar')}</Link> })}</li>
         </ul>
       </div>
     );
@@ -92,7 +98,7 @@ export function AnswerQuestion({
     if (n.homNayDs.length === 0) {
       return (
         <div className="dap">
-          <p>Hôm nay chưa ghi gì cả. Gõ một câu là xong.</p>
+          <p>{t('chat.todayEmpty')}</p>
         </div>
       );
     }
@@ -100,18 +106,19 @@ export function AnswerQuestion({
     return (
       <div className="dap">
         <p>
-          Hôm nay đã ghi <b>{fmtMinutes(total)}</b>, {n.homNayDs.length} mục:
+          {rich(t('chat.todayLogged', { n: n.homNayDs.length }), {
+            total: <b>{fmtMinutes(total)}</b>,
+          })}
         </p>
         <ul className="dap__ds">
           {n.homNayDs.map((e) => (
             <li key={e.id}>
-              {e.note ?? BUCKET_LABEL_VI[e.bucket]} · {fmtMinutes(e.minutes)} ·{' '}
-              {BUCKET_LABEL_VI[e.bucket]}
+              {e.note ?? bucketLabel(e.bucket)} · {fmtMinutes(e.minutes)} · {bucketLabel(e.bucket)}
             </li>
           ))}
         </ul>
         <p className="dap__chu">
-          Sửa hay xoá ở <Link to="/thoi-gian">Thời gian</Link>.
+          {rich(t('chat.editAt'), { link: <Link to="/thoi-gian">{t('common.tabTime')}</Link> })}
         </p>
       </div>
     );
@@ -122,14 +129,16 @@ export function AnswerQuestion({
     if (s === null || s.loggedMinutes === 0) {
       return (
         <div className="dap">
-          <p>Tuần này chưa có gì trong sổ.</p>
+          <p>{t('chat.weekEmpty')}</p>
         </div>
       );
     }
     return (
       <div className="dap">
         <p>
-          Tuần này ghi <b>{fmtMinutes(s.loggedMinutes)}</b> trên {s.recordedDays} ngày:
+          {rich(t('chat.weekLogged', { n: s.recordedDays }), {
+            total: <b>{fmtMinutes(s.loggedMinutes)}</b>,
+          })}
         </p>
         <ul className="dap__ds">
           {[...s.slices]
@@ -137,12 +146,12 @@ export function AnswerQuestion({
             .sort((a, b) => b.minutes - a.minutes)
             .map((x) => (
               <li key={x.bucket}>
-                {BUCKET_LABEL_VI[x.bucket]} · {fmtMinutes(x.minutes)}
+                {bucketLabel(x.bucket)} · {fmtMinutes(x.minutes)}
               </li>
             ))}
         </ul>
         <p className="dap__chu">
-          Chi tiết ở <Link to="/thoi-gian">Thời gian</Link>.
+          {rich(t('chat.detailsAt'), { link: <Link to="/thoi-gian">{t('common.tabTime')}</Link> })}
         </p>
       </div>
     );
@@ -155,8 +164,9 @@ export function AnswerQuestion({
       return (
         <div className="dap">
           <p>
-            Tháng này chưa có con số nào. Gõ "lương 18 triệu" hoặc điền thẳng bên{' '}
-            <Link to="/tai-chinh">Tài chính</Link>.
+            {rich(t('chat.moneyEmpty'), {
+              link: <Link to="/tai-chinh">{t('common.tabMoney')}</Link>,
+            })}
           </p>
         </div>
       );
@@ -174,21 +184,27 @@ export function AnswerQuestion({
     ] as const;
     return (
       <div className="dap">
-        <p>Tháng này:</p>
+        <p>{t('chat.thisMonthColon')}</p>
         <ul className="dap__ds">
           {o
             .filter((k) => (m?.[k] ?? 0) > 0)
             .map((k) => (
               <li key={k}>
-                {MONEY_CELL_LABEL_VI[k]} · {fmtVnd(m?.[k] ?? 0)}
+                {cellLabel(k)} · {fmtVnd(m?.[k] ?? 0)}
               </li>
             ))}
         </ul>
         {n.derived?.freeCapitalMonths != null && (
           <p className="dap__chu">
-            Vốn tự do: <b>{freeMonths(n.derived.freeCapitalMonths)}</b>
-            {n.derived.freeCapitalMonths >= 120 ? '' : ' tháng'} sống được nếu thu nhập dừng. Đầy đủ
-            ở <Link to="/tai-chinh">Tài chính</Link>.
+            {rich(
+              n.derived.freeCapitalMonths >= 120
+                ? t('chat.freeCapitalLong')
+                : t('chat.freeCapitalMonths'),
+              {
+                months: <b>{freeMonths(n.derived.freeCapitalMonths)}</b>,
+                link: <Link to="/tai-chinh">{t('common.tabMoney')}</Link>,
+              },
+            )}
           </p>
         )}
       </div>
@@ -199,18 +215,20 @@ export function AnswerQuestion({
     if (n.keo === 0 && n.muoi === 0) {
       return (
         <div className="dap">
-          <p>Hũ còn trống. Gõ "hôm nay vui vì…" hay "hôm nay mệt quá" là có hạt đầu tiên.</p>
+          <p>{t('chat.jarEmpty')}</p>
         </div>
       );
     }
     return (
       <div className="dap">
         <p>
-          Hũ đang có <b>{n.keo} viên kẹo</b> và <b>{n.muoi} hạt muối</b> trong 90 ngày gần đây.
+          {rich(t('chat.jarHas'), {
+            candy: <b>{t('chat.candyCount', { n: n.keo })}</b>,
+            salt: <b>{t('chat.saltCount', { n: n.muoi })}</b>,
+          })}
         </p>
         <p className="dap__chu">
-          Xem từng hạt ở <Link to="/hu">Hũ</Link>. Hạt muối sẽ được hỏi lại sau 42 ngày — để bạn
-          thấy chuyện đó giờ ra sao.
+          {rich(t('chat.jarFoot'), { link: <Link to="/hu">{t('common.tabJar')}</Link> })}
         </p>
       </div>
     );
@@ -219,16 +237,14 @@ export function AnswerQuestion({
   // khongRo — biết là câu hỏi, không biết hỏi gì.
   return (
     <div className="dap">
-      <p>
-        Mira là cuốn nhật ký, không phải trợ lý — nó không trả lời được câu này. Nó biết bốn thứ:
-      </p>
+      <p>{t('chat.unknownIntro')}</p>
       <ul className="dap__ds">
-        <li>"hôm nay thế nào" — những gì đã ghi hôm nay</li>
-        <li>"tuần này bao nhiêu" — giờ theo từng ô</li>
-        <li>"tiền thế nào" — năm ô tiền của tháng</li>
-        <li>"hũ ra sao" — kẹo và muối</li>
+        <li>{t('chat.know1')}</li>
+        <li>{t('chat.know2')}</li>
+        <li>{t('chat.know3')}</li>
+        <li>{t('chat.know4')}</li>
       </ul>
-      <p className="dap__chu">Hỏi "ghi thế nào" nếu muốn biết cách gõ.</p>
+      <p className="dap__chu">{t('chat.askHow')}</p>
     </div>
   );
 }

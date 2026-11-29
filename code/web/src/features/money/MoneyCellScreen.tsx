@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { MONEY_CELL_LABEL_VI, MONEY_FLOW_CELLS } from '@mira/contract';
+import { MONEY_FLOW_CELLS } from '@mira/contract';
+import { t } from '../../i18n';
+import { shortDate } from '../../lib/date';
+import { cellLabel, monthCol, monthInline, monthLabel } from './labels';
 import { store } from '../../lib/store';
 import { useAsync } from '../../lib/useAsync';
 import { monthOf, today } from '../../lib/date';
@@ -31,16 +34,10 @@ function khoangThang(month: string): readonly [string, string] {
   return [`${month}-01`, cuoi];
 }
 
-const tenThang = (month: string): string => {
-  const [y, m] = month.split('-');
-  return `Tháng ${Number(m)}/${y}`;
-};
+const tenThang = (month: string): string => monthLabel(month);
 
 /** Nhãn ngắn dưới mỗi cột: "T9". Sang tháng 1 thì kèm năm, không thì hai năm lẫn nhau. */
-const nhanCot = (month: string): string => {
-  const [y, m] = month.split('-');
-  return Number(m) === 1 ? `T1/${(y ?? '').slice(2)}` : `T${Number(m)}`;
-};
+const nhanCot = (month: string): string => monthCol(month);
 
 /**
  * Chi tiết một ô tiền. Bấm vào một dòng catalog hoặc một lát vòng dòng tiền thì tới đây.
@@ -79,9 +76,9 @@ export function MoneyCellScreen() {
   if (o === null) {
     return (
       <div className="screen-body">
-        <p className="empty">Không có ô tiền nào tên như vậy.</p>
+        <p className="empty">{t('money.noSuchCell')}</p>
         <Link to="/tai-chinh" className="sm">
-          Về màn Tài chính
+          {t('money.backToMoneyScreen')}
         </Link>
       </div>
     );
@@ -109,9 +106,9 @@ export function MoneyCellScreen() {
   return (
     <div className="screen-body">
       <div className="row">
-        <div className="title">{MONEY_CELL_LABEL_VI[o]}</div>
+        <div className="title">{cellLabel(o)}</div>
         <Link to="/tai-chinh" className="sm">
-          Về Tài chính
+          {t('money.backToMoney')}
         </Link>
       </div>
 
@@ -119,11 +116,11 @@ export function MoneyCellScreen() {
           một tháng thì phải đổi tháng bằng cùng một thao tác. */}
       <div className="lui">
         <button type="button" onClick={() => setLui(lui + 1)}>
-          ‹ Tháng trước
+          {t('money.prevMonth')}
         </button>
-        <span>{lui === 0 ? 'Mới nhất' : `Lùi ${lui} tháng`}</span>
+        <span>{lui === 0 ? t('money.latest') : t('money.monthsBack', { n: lui })}</span>
         <button type="button" disabled={lui === 0} onClick={() => setLui(Math.max(0, lui - 1))}>
-          Tháng sau ›
+          {t('money.nextMonth')}
         </button>
       </div>
 
@@ -164,7 +161,7 @@ export function MoneyCellScreen() {
           nó là phần chính chứ không phải một lát. */}
       {rows.length > 0 && (
         <div className="card">
-          <div className="label">Danh mục trong tháng</div>
+          <div className="label">{t('money.categoriesThisMonth')}</div>
           {rows.map((r) => (
             <div className="cat-row" key={r.categoryId ?? ''}>
               <div className="cat-row__giua">
@@ -184,8 +181,11 @@ export function MoneyCellScreen() {
                   />
                 </div>
                 <div className="sm" style={{ marginTop: 5 }}>
-                  {r.count} lần · trung bình {vnd(Math.round(r.total / r.count))} · đã nhập{' '}
-                  {r.lastDate.slice(8)}/{r.lastDate.slice(5, 7)}
+                  {t('money.timesAvg', {
+                    n: r.count,
+                    avg: vnd(Math.round(r.total / r.count)),
+                    date: shortDate(r.lastDate),
+                  })}
                 </div>
               </div>
             </div>
@@ -194,14 +194,16 @@ export function MoneyCellScreen() {
       )}
 
       <div className="row" style={{ marginTop: 6 }}>
-        <div className="label">Từng khoản, {tenThang(month).toLowerCase()}</div>
-        {cuaThangNay.length > 0 && <div className="sm">{cuaThangNay.length} khoản</div>}
+        <div className="label">{t('money.entriesOf', { month: monthInline(month) })}</div>
+        {cuaThangNay.length > 0 && (
+          <div className="sm">{t('money.entriesCount', { n: cuaThangNay.length })}</div>
+        )}
       </div>
 
-      {state.loading && <p className="empty">Đang lấy số…</p>}
+      {state.loading && <p className="empty">{t('money.fetching')}</p>}
 
       {!state.loading && cuaThangNay.length === 0 && (
-        <p className="empty">Tháng này chưa ghi khoản nào vào ô này.</p>
+        <p className="empty">{t('money.cellEmpty')}</p>
       )}
 
       {cuaThangNay.length > 0 && (
@@ -231,13 +233,13 @@ export function MoneyCellScreen() {
       {/* Ghi thẳng từ đây, khoá sẵn ô tiền. Trước đây phải về màn ngoài rồi chọn lại ô —
           mà người đang xem chi tiết "Chi tiêu" thì rõ ràng muốn ghi một khoản chi tiêu. */}
       <AddButton
-        label={`Ghi một khoản ${MONEY_CELL_LABEL_VI[o].toLowerCase()}`}
+        label={t('money.addInCell', { cell: cellLabel(o).toLowerCase() })}
         onPress={() => setMoKhay(true)}
       />
 
       <Sheet
         open={sheetOpen}
-        headline={`${MONEY_CELL_LABEL_VI[o]} · ${tenThang(month)}`}
+        headline={`${cellLabel(o)} · ${tenThang(month)}`}
         onClose={() => {
           setMoKhay(false);
           state.reload();

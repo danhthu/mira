@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Icon } from './Icon';
 import type { WasteTrend } from '../lib/waste';
+import { t } from '../i18n';
 
 /**
  * Dải Lãng phí: một nút to, màu hổ phách, dẫn vào danh sách từng mục lãng phí.
@@ -61,7 +62,8 @@ export function WasteBand({
             </div>
           )}
           <div className="phi-band__chu">
-            {share === null ? '' : `${share} · `}Chạm để xem từng mục
+            {share === null ? '' : `${share} · `}
+            {t('ui.wasteTapHint')}
           </div>
         </>
       )}

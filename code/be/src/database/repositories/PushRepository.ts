@@ -61,13 +61,29 @@ export class PushRepository {
     return r.rows.map(toSub);
   }
 
-  /** Mọi người có ít nhất một thiết bị, kèm múi giờ của thiết bị đăng ký gần nhất. */
-  async usersWithSubs(): Promise<{ userId: string; timeZone: string }[]> {
-    const r = await this.db.query<{ user_id: string; time_zone: string }>(
-      `SELECT DISTINCT ON (user_id) user_id, time_zone
-       FROM push_subscription ORDER BY user_id, updated_at DESC`,
-    );
-    return r.rows.map((x) => ({ userId: x.user_id, timeZone: x.time_zone }));
+  /**
+   * Mọi người có ít nhất một thiết bị, kèm múi giờ của thiết bị đăng ký gần nhất và tiếng
+   * của người đó (migration 021).
+   *
+   * CSDL chưa chạy migration 021 thì cột `lang` chưa có (lỗi 42703): đọc lại không có cột
+   * đó và gửi tiếng Việt như trước, chứ không để cả lượt nhắc chết vì một cột.
+   */
+  async usersWithSubs(): Promise<{ userId: string; timeZone: string; lang: string }[]> {
+    try {
+      const r = await this.db.query<{ user_id: string; time_zone: string; lang: string }>(
+        `SELECT DISTINCT ON (s.user_id) s.user_id, s.time_zone, u.lang
+         FROM push_subscription s JOIN app_user u ON u.id = s.user_id
+         ORDER BY s.user_id, s.updated_at DESC`,
+      );
+      return r.rows.map((x) => ({ userId: x.user_id, timeZone: x.time_zone, lang: x.lang }));
+    } catch (e: unknown) {
+      if ((e as { code?: string }).code !== '42703') throw e;
+      const r = await this.db.query<{ user_id: string; time_zone: string }>(
+        `SELECT DISTINCT ON (user_id) user_id, time_zone
+         FROM push_subscription ORDER BY user_id, updated_at DESC`,
+      );
+      return r.rows.map((x) => ({ userId: x.user_id, timeZone: x.time_zone, lang: 'vi' }));
+    }
   }
 
   async remindersOf(userId: string) {

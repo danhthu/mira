@@ -37,7 +37,7 @@ export async function getTargets(db: IDatabase, userId: string): Promise<Persona
 function so(v: unknown, ten: string, max: number): number | null {
   if (v === null || v === undefined) return null;
   if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > max) {
-    throw badRequest(`${ten} phải là số nguyên từ 0 đến ${max}, hoặc null để bỏ.`);
+    throw badRequest('err.intRange', { field: ten, max });
   }
   return v;
 }

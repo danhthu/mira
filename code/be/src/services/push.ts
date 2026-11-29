@@ -7,7 +7,8 @@
 import webpush from 'web-push';
 import type { PushRepository, PushSub } from '../database/repositories/PushRepository';
 import { badRequest } from '../shared/errors';
-import { DEFAULT_REMINDER_TEXT, dueForPush, localNow } from './pushDue';
+import { dueForPush, localNow } from './pushDue';
+import { isLang, tr } from '../shared/i18n';
 
 export interface PushConfig {
   readonly publicKey: string;
@@ -57,13 +58,13 @@ export function readSubscription(body: Record<string, unknown>): PushSub {
   const endpoint = body.endpoint;
   const tz = body.timeZone;
   if (typeof endpoint !== 'string' || !/^https:\/\//.test(endpoint) || endpoint.length > 1000) {
-    throw badRequest('endpoint phải là URL https');
+    throw badRequest('err.endpointHttps');
   }
   if (typeof keys.p256dh !== 'string' || typeof keys.auth !== 'string') {
-    throw badRequest('Thiếu keys.p256dh hoặc keys.auth');
+    throw badRequest('err.missingKeys');
   }
   if (typeof tz !== 'string' || localNow(new Date(), tz) === null) {
-    throw badRequest('timeZone phải là múi giờ IANA, ví dụ Asia/Ho_Chi_Minh');
+    throw badRequest('err.badTimeZone');
   }
   return { endpoint, p256dh: keys.p256dh, auth: keys.auth, timeZone: tz };
 }
@@ -75,7 +76,7 @@ export async function runReminderPush(
   now: Date = new Date(),
 ): Promise<number> {
   let gui = 0;
-  for (const { userId, timeZone } of await repo.usersWithSubs()) {
+  for (const { userId, timeZone, lang } of await repo.usersWithSubs()) {
     const ln = localNow(now, timeZone);
     if (ln === null) continue;
     const reminders = await repo.remindersOf(userId);
@@ -96,7 +97,8 @@ export async function runReminderPush(
         if (
           await sendTo(repo, c, s, {
             title: 'Mira',
-            body: r.text ?? DEFAULT_REMINDER_TEXT,
+            // Lời nhắc người dùng tự gõ thì gửi nguyên văn; câu mặc định theo tiếng của họ.
+            body: r.text ?? tr(isLang(lang) ? lang : 'vi', 'push.defaultReminder'),
             url: '/',
             tag: 'nhac',
           })

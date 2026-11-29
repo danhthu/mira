@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "585229756791",
+    "project_id": "norse-analyst-515914-v3",
+    "storage_bucket": "norse-analyst-515914-v3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:585229756791:android:480348dc044d0f41521972",
+        "android_client_info": {
+          "package_name": "one.joybit.mira"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "585229756791-fegg95kf7ck9pl8qrr230hoombku01go.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "one.joybit.mira",
+            "certificate_hash": "57c8c249b4b21871e503673b2f177fe2190996ae"
+          }
+        },
+        {
+          "client_id": "585229756791-j21kkc2aot58k30t0okvl8tn12heit1n.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDFF_8jzybyf3znErqjSXLrcP8fsFKqGhE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "585229756791-j21kkc2aot58k30t0okvl8tn12heit1n.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

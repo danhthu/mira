@@ -17,6 +17,7 @@ import { SignJWT, jwtVerify } from 'jose';
 import type { AuthResponse, User } from '@mira/contract';
 import type { UserRepository, UserRec } from '../database/repositories/UserRepository';
 import { DomainError } from '../shared/errors';
+import type { MsgKey } from '../shared/i18n';
 import { verifyGoogleToken } from './google';
 
 export interface AuthDeps {
@@ -27,7 +28,7 @@ export interface AuthDeps {
   readonly googleClientId: string;
 }
 
-const unauthorized = (message: string) => new DomainError('unauthorized', 401, message);
+const unauthorized = (key: MsgKey) => new DomainError('unauthorized', 401, key);
 
 const toPublic = (u: UserRec): User => ({
   id: u.id,
@@ -64,7 +65,7 @@ export async function login(
   const dung = await compare(password, hashDeCompare).catch(() => false);
 
   if (user === null || user.passwordHash === null || !dung) {
-    throw unauthorized('Sai tên đăng nhập hoặc mật khẩu.');
+    throw unauthorized('err.badLogin');
   }
   return issueToken(deps, user);
 }
@@ -101,16 +102,16 @@ function nameFromEmail(email: string): string {
 export async function readToken(deps: AuthDeps, authorization: string | undefined): Promise<string> {
   const prefix = 'Bearer ';
   if (authorization === undefined || !authorization.startsWith(prefix)) {
-    throw unauthorized('Cần đăng nhập.');
+    throw unauthorized('err.needLogin');
   }
   try {
     const { payload } = await jwtVerify(authorization.slice(prefix.length), key(deps.jwtSecret));
     if (typeof payload.sub !== 'string' || payload.sub === '') {
-      throw unauthorized('Token không hợp lệ.');
+      throw unauthorized('err.badToken');
     }
     return payload.sub;
   } catch (error) {
     if (error instanceof DomainError) throw error;
-    throw unauthorized('Phiên đã hết hạn, đăng nhập lại.');
+    throw unauthorized('err.sessionExpired');
   }
 }

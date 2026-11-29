@@ -12,7 +12,8 @@ export interface GoalDeps {
   readonly timeEntries: TimeEntryRepository;
 }
 
-const TIER_LABEL_VI = { long: 'dài hạn', quarter: 'quý', rhythm: 'nhịp tuần' } as const;
+/** Mỗi tầng một câu riêng: tên tầng phải dịch theo cả câu, không chèn được như một biến. */
+const TIER_CAP_KEY = { long: 'err.goalCapLong', quarter: 'err.goalCapQuarter', rhythm: 'err.goalCapRhythm' } as const;
 
 /**
  * Tạo mục tiêu. Tầng đầy trần thì từ chối thẳng — Mira không bán việc gỡ trần, vì
@@ -20,18 +21,16 @@ const TIER_LABEL_VI = { long: 'dài hạn', quarter: 'quý', rhythm: 'nhịp tu�
  */
 export async function createGoal(deps: GoalDeps, userId: string, dto: CreateGoalDto): Promise<Goal> {
   if (dto.title.trim() === '') {
-    throw badRequest('Mục tiêu phải có tên');
+    throw badRequest('err.goalNeedsName');
   }
   if (!Number.isInteger(dto.weeklyMinutes) || dto.weeklyMinutes <= 0) {
-    throw badRequest('weeklyMinutes phải là số phút nguyên dương');
+    throw badRequest('err.positiveMinutes', { field: 'weeklyMinutes' });
   }
 
   const cap = GOAL_TIER_CAP[dto.tier];
   const running = await deps.goals.countActiveByTier(userId, dto.tier);
   if (running >= cap) {
-    throw tierFull(
-      `Tầng ${TIER_LABEL_VI[dto.tier]} đang có ${running} mục tiêu, tối đa ${cap}. Bỏ bớt một cái trước.`,
-    );
+    throw tierFull(TIER_CAP_KEY[dto.tier], { n: running, max: cap });
   }
 
   return deps.goals.create(userId, { ...dto, title: dto.title.trim() });
@@ -55,13 +54,13 @@ export async function updateGoal(
   dto: UpdateGoalDto,
 ): Promise<Goal> {
   if (dto.title !== undefined && dto.title.trim() === '') {
-    throw badRequest('Mục tiêu phải có tên');
+    throw badRequest('err.goalNeedsName');
   }
   if (
     dto.weeklyMinutes !== undefined &&
     (!Number.isInteger(dto.weeklyMinutes) || dto.weeklyMinutes <= 0)
   ) {
-    throw badRequest('weeklyMinutes phải là số phút nguyên dương');
+    throw badRequest('err.positiveMinutes', { field: 'weeklyMinutes' });
   }
 
   const updated = await deps.goals.update(userId, id, {
@@ -69,7 +68,7 @@ export async function updateGoal(
     title: dto.title?.trim(),
   });
   if (updated === null) {
-    throw notFound('Không có mục tiêu đang chạy với id này');
+    throw notFound('err.noActiveGoal');
   }
   return updated;
 }
@@ -87,7 +86,7 @@ export async function updateGoal(
 export async function deleteGoal(deps: GoalDeps, userId: string, id: string): Promise<void> {
   const xoa = await deps.goals.softDelete(userId, id);
   if (xoa === null) {
-    throw notFound('Không có mục tiêu với id này');
+    throw notFound('err.noGoal');
   }
 }
 
@@ -99,17 +98,17 @@ export async function deleteGoal(deps: GoalDeps, userId: string, id: string): Pr
 export async function endGoal(deps: GoalDeps, userId: string, id: string, dto: EndGoalDto): Promise<Goal> {
   if (dto.handOverTo != null) {
     if (dto.handOverTo === id) {
-      throw badRequest('Không thể chuyển giờ cho chính mục tiêu đang bỏ');
+      throw badRequest('err.handoverSelf');
     }
     const target = await deps.goals.findById(userId, dto.handOverTo);
     if (target === null || target.endedOn !== null) {
-      throw badRequest('Mục tiêu nhận lại số giờ này không còn chạy');
+      throw badRequest('err.handoverEnded');
     }
   }
 
   const ended = await deps.goals.end(userId, id, dto);
   if (ended === null) {
-    throw notFound('Không có mục tiêu đang chạy với id này');
+    throw notFound('err.noActiveGoal');
   }
   return ended;
 }

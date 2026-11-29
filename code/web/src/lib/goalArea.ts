@@ -1,4 +1,5 @@
-import { GOAL_AREAS, GOAL_AREA_LABEL_VI, type Goal, type GoalArea } from '@mira/contract';
+import { GOAL_AREAS, type Goal, type GoalArea } from '@mira/contract';
+import { t } from '../i18n';
 import type { IconName } from '../ui/Icon';
 
 /**
@@ -20,43 +21,43 @@ export interface AreaMeta {
 
 export const AREA: Record<GoalArea, AreaMeta> = {
   career: {
-    label: GOAL_AREA_LABEL_VI.career,
-    sub: 'Xây dựng sự nghiệp có ý nghĩa',
+    label: t('lib.area_career'),
+    sub: t('lib.areaSubCareer'),
     icon: 'briefcase',
     soft: 'var(--area-career-soft)',
     ink: 'var(--area-career-ink)',
   },
   finance: {
-    label: GOAL_AREA_LABEL_VI.finance,
-    sub: 'Không phụ thuộc vào lương',
+    label: t('lib.area_finance'),
+    sub: t('lib.areaSubFinance'),
     icon: 'wallet',
     soft: 'var(--area-finance-soft)',
     ink: 'var(--area-finance-ink)',
   },
   health: {
-    label: GOAL_AREA_LABEL_VI.health,
-    sub: 'Khoẻ mạnh, năng động lâu dài',
+    label: t('lib.area_health'),
+    sub: t('lib.areaSubHealth'),
     icon: 'heart',
     soft: 'var(--area-health-soft)',
     ink: 'var(--area-health-ink)',
   },
   family: {
-    label: GOAL_AREA_LABEL_VI.family,
-    sub: 'Thời gian và kết nối chất lượng',
+    label: t('lib.area_family'),
+    sub: t('lib.areaSubFamily'),
     icon: 'home',
     soft: 'var(--area-family-soft)',
     ink: 'var(--area-family-ink)',
   },
   experience: {
-    label: GOAL_AREA_LABEL_VI.experience,
-    sub: 'Khám phá, du lịch, tận hưởng',
+    label: t('lib.area_experience'),
+    sub: t('lib.areaSubExperience'),
     icon: 'plane',
     soft: 'var(--area-experience-soft)',
     ink: 'var(--area-experience-ink)',
   },
   growth: {
-    label: GOAL_AREA_LABEL_VI.growth,
-    sub: 'Học hỏi, sáng tạo, trưởng thành',
+    label: t('lib.area_growth'),
+    sub: t('lib.areaSubGrowth'),
     icon: 'book',
     soft: 'var(--area-growth-soft)',
     ink: 'var(--area-growth-ink)',

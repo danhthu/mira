@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import { fourWeekTrend, trendSentence, weeksUntilTrend } from '../../lib/weekly';
 import type { HabitPoint } from '../../lib/habits';
-import { Bars, dm, type ViewSpec } from '../time/WeeklyCard';
+import { Bars, type ViewSpec } from '../time/WeeklyCard';
+import { shortDate } from '../../lib/date';
+import { t } from '../../i18n';
 
 const pc = (n: number) => `${Math.round(n / 10)}%`;
 
 /** Cùng khuôn cột với thẻ "Từng tuần" ở màn Thời gian, để hai thẻ đọc theo một cách. */
 const SPEC: ViewSpec = {
-  label: 'Thói quen',
-  unit: 'số lần đã đặt',
+  label: t('goal.habitsLabel'),
+  unit: t('goal.habitUnit'),
   fmt: pc,
-  diff: (n) => `${Math.round(n / 10)} điểm phần trăm`,
+  diff: (n) => t('goal.pctPoints', { n: Math.round(n / 10) }),
   lowerIsBetter: false,
   threshold: 50,
   fill: 'var(--green)',
@@ -34,8 +36,8 @@ export function HabitHistoryCard({ series }: { readonly series: readonly HabitPo
   return (
     <div className="card tuan">
       <div className="row">
-        <div className="label">Từng tuần</div>
-        <div className="sm">12 tuần</div>
+        <div className="label">{t('goal.weekByWeek')}</div>
+        <div className="sm">{t('goal.twelveWeeks')}</div>
       </div>
 
       <div className="tuan__so">
@@ -43,11 +45,13 @@ export function HabitHistoryCard({ series }: { readonly series: readonly HabitPo
           <>
             <b>{picked.value === null ? '—' : pc(picked.value)}</b>
             <span>
-              Tuần {dm(picked.week)}
-              {picked.partial ? ' (đang chạy)' : ''}
-              {picked.target > 0 ? ` · ${picked.done}/${picked.target} lần` : ''}
-              {picked.hard ? ' · tuần nặng' : ''}
-              {picked.value === null ? ' · chưa đánh dấu lần nào' : ''}
+              {t('goal.weekOf', { date: shortDate(picked.week) })}
+              {picked.partial ? ` (${t('goal.running')})` : ''}
+              {picked.target > 0
+                ? ` · ${t('goal.timesDone', { done: picked.done, target: picked.target })}`
+                : ''}
+              {picked.hard ? ` · ${t('goal.hardWeek')}` : ''}
+              {picked.value === null ? ` · ${t('goal.noneChecked')}` : ''}
             </span>
           </>
         ) : (
@@ -55,10 +59,10 @@ export function HabitHistoryCard({ series }: { readonly series: readonly HabitPo
             <b>{trend !== null ? pc(trend.now) : tb !== null ? pc(tb) : '—'}</b>
             <span>
               {trend !== null
-                ? `${SPEC.unit}, trung bình ${k} tuần gần đây`
+                ? t('goal.avgRecent', { unit: SPEC.unit, k })
                 : tb !== null
-                  ? `${SPEC.unit}, trung bình ${daGhi.length} tuần đã đánh dấu`
-                  : 'Chưa có tuần nào đã xong để tính.'}
+                  ? t('goal.avgLogged', { unit: SPEC.unit, n: daGhi.length })
+                  : t('goal.noneDone')}
             </span>
           </>
         )}
@@ -67,19 +71,13 @@ export function HabitHistoryCard({ series }: { readonly series: readonly HabitPo
       <Bars series={series} trend={trend} spec={SPEC} pick={pick} onPick={setPick} />
 
       {sentence === null ? (
-        <div className="phi-band__xu">
-          Đánh dấu thêm {weeksUntilTrend(series)} tuần nữa là Mira so được bốn tuần gần đây với bốn
-          tuần trước đó.
-        </div>
+        <div className="phi-band__xu">{t('goal.moreWeeks', { n: weeksUntilTrend(series) })}</div>
       ) : (
         <div className={`phi-band__xu${sentence.good === true ? ' phi-band__xu--tot' : ''}`}>
           {sentence.text}
         </div>
       )}
-      <div className="sm tuan__chu">
-        Mỗi cột là một tuần riêng. Tuần không đánh dấu ô nào thì để trống, vì quên ghi khác với bỏ.
-        Làm quá số lần đặt không bù cho thói quen khác. Chạm một cột để xem tuần đó.
-      </div>
+      <div className="sm tuan__chu">{t('goal.historyNote')}</div>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import type { TimeEntry } from '@mira/contract';
+import { t } from '../i18n';
 
 /**
  * Gom các mục lặp lại thành một dòng.
@@ -165,7 +166,8 @@ export function cadenceOf(group: EntryGroup): string {
       (Date.parse(`${group.denNgay}T00:00:00Z`) - Date.parse(`${group.tuNgay}T00:00:00Z`)) /
         86_400_000,
     ) + 1;
-  if (group.times >= soNgayTrongKhoang) return 'mỗi ngày';
-  if (soNgayTrongKhoang >= 7 && group.times * 7 >= soNgayTrongKhoang * 6) return 'gần như mỗi ngày';
-  return `${group.times} trong ${soNgayTrongKhoang} ngày`;
+  if (group.times >= soNgayTrongKhoang) return t('lib.cadenceDaily');
+  if (soNgayTrongKhoang >= 7 && group.times * 7 >= soNgayTrongKhoang * 6)
+    return t('lib.cadenceNearlyDaily');
+  return t('lib.cadenceCount', { times: group.times, days: soNgayTrongKhoang });
 }

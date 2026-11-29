@@ -25,6 +25,8 @@
  * của mình.
  */
 import type { TimeEntry } from '@mira/contract';
+import { t } from '../i18n';
+import { weekdayName } from './date';
 
 export interface Reminder {
   readonly id: string;
@@ -92,7 +94,7 @@ export function remindersDue(
     .sort((a, b) => (minutesOfHour(a.at) ?? 0) - (minutesOfHour(b.at) ?? 0));
 }
 
-const WEEKDAY_VI = ['', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
+const WEEKDAY_VI = (d: number): string => (d >= 1 && d <= 7 ? weekdayName(d - 1) : '');
 
 /**
  * Đọc chuỗi thứ thành câu người đọc được.
@@ -103,11 +105,11 @@ const WEEKDAY_VI = ['', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', '
  */
 export function shiftWeekday(days: string): string {
   const sap = [...new Set(days.split(''))].sort().join('');
-  if (sap === '1234567') return 'Mỗi ngày';
-  if (sap === '12345') return 'Thứ 2 → Thứ 6';
-  if (sap === '67') return 'Cuối tuần';
+  if (sap === '1234567') return t('lib.everyDay');
+  if (sap === '12345') return t('lib.monToFri');
+  if (sap === '67') return t('lib.weekend');
   return sap
     .split('')
-    .map((d) => WEEKDAY_VI[Number(d)] ?? '')
+    .map((d) => WEEKDAY_VI(Number(d)))
     .join(', ');
 }

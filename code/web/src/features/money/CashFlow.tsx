@@ -24,6 +24,8 @@ import { Link } from 'react-router-dom';
 import { vnd } from '../../lib/format';
 import type { IncomeSplit } from '../../lib/incomeKind';
 import type { ExpenseSplit } from '../../lib/expenseKind';
+import { t } from '../../i18n';
+import { rich } from './labels';
 
 interface O {
   readonly ten: string;
@@ -89,8 +91,10 @@ export function CashFlow({
       <div className="card">
         <div className="label">{title}</div>
         <p className="empty" style={{ marginTop: 10 }}>
-          Nhập <b>thu nhập ròng</b> thì Mira vẽ được tháng này: tiền từ đâu, đi đâu, còn lại bao
-          nhiêu. Bấm dấu <b>+</b> ở góc dưới.
+          {rich(t('money.cashFlowEmpty'), {
+            income: <b>{t('money.netIncomeTerm')}</b>,
+            plus: <b>+</b>,
+          })}
         </p>
       </div>
     );
@@ -127,13 +131,13 @@ export function CashFlow({
       ...(expense.essential + expense.leisure === chi
         ? [
             {
-              ten: 'Thiết yếu',
+              ten: t('money.tileEssential'),
               so: expense.essential,
               color: 'var(--tile-expense)',
               cell: 'monthlyExpense' as const,
             },
             {
-              ten: 'Hưởng thụ',
+              ten: t('money.tileLeisure'),
               so: expense.leisure,
               color: 'var(--tile-leisure)',
               cell: 'monthlyExpense' as const,
@@ -141,23 +145,23 @@ export function CashFlow({
           ]
         : [
             {
-              ten: 'Chi tiêu',
+              ten: t('money.tileExpense'),
               so: chi,
               color: 'var(--tile-expense)',
               cell: 'monthlyExpense' as const,
             },
           ]),
-      { ten: 'Đầu tư', so: dauTu, color: 'var(--tile-invest)', cell: 'investment' },
-      { ten: 'Lãng phí', so: phi, color: 'var(--tile-waste)', cell: 'wastedMoney' },
-      { ten: 'Trả nợ', so: traNo, color: 'var(--tile-debt)', cell: 'debtPayment' },
+      { ten: t('money.tileInvest'), so: dauTu, color: 'var(--tile-invest)', cell: 'investment' },
+      { ten: t('money.tileWaste'), so: phi, color: 'var(--tile-waste)', cell: 'wastedMoney' },
+      { ten: t('money.tileDebt'), so: traNo, color: 'var(--tile-debt)', cell: 'debtPayment' },
       {
-        ten: 'Trả vay ngắn hạn',
+        ten: t('money.tileRepay'),
         so: traVay,
         color: 'var(--tile-repay)',
         soc: true,
         cell: 'loanRepayment',
       },
-      { ten: 'Còn lại', so: conLai, color: 'var(--tile-left)', cell: null },
+      { ten: t('money.tileLeft'), so: conLai, color: 'var(--tile-left)', cell: null },
     ] as const satisfies readonly O[]
   )
     .filter((o) => o.so > 0)
@@ -173,15 +177,15 @@ export function CashFlow({
       <div className="row">
         <div className="label">{title}</div>
         <Link to="/tai-chinh/tung-thang" className="xem-het">
-          Xem tất cả <span aria-hidden="true">›</span>
+          {t('common.seeAll')} <span aria-hidden="true">›</span>
         </Link>
       </div>
 
       <div className="dt__so dt__so--nho">
-        Thu nhập: <b>{vnd(thu)}</b>
+        {rich(t('money.cfIncome'), { amount: <b>{vnd(thu)}</b> })}
         {hut && (
           <>
-            , <b className="dt__hut">hụt: {vnd(can)}</b>
+            , <b className="dt__hut">{t('money.cfShort', { amount: vnd(can) })}</b>
           </>
         )}
       </div>
@@ -194,9 +198,11 @@ export function CashFlow({
             to="/tai-chinh/netIncome"
             className="dt__thu"
             style={{ flexGrow: income.regular / khung }}
-            aria-label={`Thu nhập thường xuyên ${vnd(income.regular)}`}
+            aria-label={t('money.incomeRegularAria', { amount: vnd(income.regular) })}
           >
-            {income.regular / khung >= 0.3 ? `Thường xuyên ${vnd(income.regular)}` : ''}
+            {income.regular / khung >= 0.3
+              ? t('money.incomeRegular', { amount: vnd(income.regular) })
+              : ''}
           </Link>
         )}
         {income.extra > 0 && (
@@ -204,14 +210,14 @@ export function CashFlow({
             to="/tai-chinh/netIncome"
             className="dt__thu dt__thu--ps"
             style={{ flexGrow: income.extra / khung }}
-            aria-label={`Thu nhập phát sinh ${vnd(income.extra)}`}
+            aria-label={t('money.incomeExtraAria', { amount: vnd(income.extra) })}
           >
             {/* Không nhãn (28/11/2026, theo ý Founder): màu đoạn đã nói đây là phần thêm. */}
           </Link>
         )}
         {income.regular + income.extra === 0 && (
           <Link to="/tai-chinh/netIncome" className="dt__thu" style={{ flexGrow: thu / khung }}>
-            Thu nhập {vnd(thu)}
+            {t('money.incomeTotal', { amount: vnd(thu) })}
           </Link>
         )}
         {vay > 0 && (
@@ -219,14 +225,14 @@ export function CashFlow({
             to="/tai-chinh/shortTermLoan"
             className="dt__vay"
             style={{ flexGrow: vay / khung }}
-            aria-label={`Vay ngắn hạn ${vnd(vay)}`}
+            aria-label={t('money.loanAmount', { amount: vnd(vay) })}
           />
         )}
         {thieuChuaRo > 0 && (
           <span
             className="dt__vay dt__vay--chua"
             style={{ flexGrow: thieuChuaRo / khung }}
-            aria-label={`Còn thiếu ${vnd(thieuChuaRo)}`}
+            aria-label={t('money.stillShort', { amount: vnd(thieuChuaRo) })}
           />
         )}
       </div>
@@ -235,8 +241,12 @@ export function CashFlow({
       {/* Dòng chú dưới thanh: chỉ cho phần quá hẹp không ghi chữ được bên trong. */}
       {(vay > 0 || hepTx) && (
         <div className="dt__nguon-chu">
-          {hepTx && <span className="dt__chu-tx">Thường xuyên {vnd(income.regular)}</span>}
-          {vay > 0 && <span>Vay ngắn hạn {vnd(vay)}</span>}
+          {hepTx && (
+            <span className="dt__chu-tx">
+              {t('money.incomeRegular', { amount: vnd(income.regular) })}
+            </span>
+          )}
+          {vay > 0 && <span>{t('money.loanAmount', { amount: vnd(vay) })}</span>}
         </div>
       )}
 
@@ -276,17 +286,11 @@ export function CashFlow({
       </div>
 
       <p className="sm dt__chu">
-        {vay > 0 && (
-          <>Khung tổng = {vnd(khung)} (thu nhập + vay). Phần sọc ở thanh Nguồn là tiền đi vay. </>
-        )}
+        {vay > 0 && <>{t('money.cfNoteFrame', { total: vnd(khung) })}</>}
         {vay > 0 && dauTu > 0 && (
-          <>
-            Chú ý: vừa vay {vnd(vay)} vừa đầu tư {vnd(dauTu)}, nên dừng ô đầu tư trước khi vay.{' '}
-          </>
+          <>{t('money.cfNoteLoanInvest', { loan: vnd(vay), invest: vnd(dauTu) })}</>
         )}
-        {traVay > 0 && (
-          <>Khoản vay tháng trước quay lại thành ô sọc "Trả vay ngắn hạn", chiếm chỗ của Đầu tư. </>
-        )}
+        {traVay > 0 && <>{t('money.cfNoteRepay')}</>}
       </p>
     </section>
   );

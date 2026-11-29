@@ -2,16 +2,15 @@ import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
 import { Pool } from 'pg';
+import { attachSchema, dbSchema, poolConfig } from '../poolConfig';
 
-const pool = new Pool({
-  host: process.env['DB_HOST'] ?? '127.0.0.1',
-  port: parseInt(process.env['DB_PORT'] ?? '5432', 10),
-  user: process.env['DB_USER'] ?? 'postgres',
-  password: process.env['DB_PASS'],
-  database: process.env['DB_NAME'] ?? 'mira_dev',
-});
+const pool = new Pool(poolConfig());
+attachSchema(pool);
 
 async function ensureMigrationsTable(): Promise<void> {
+  // Trên Supabase, bảng của Mira nằm trong schema riêng: tạo trước khi chạy gì khác.
+  const schema = dbSchema();
+  if (schema !== null) await pool.query(`CREATE SCHEMA IF NOT EXISTS ${schema}`);
   await pool.query(`
     CREATE TABLE IF NOT EXISTS migrations (
       id     SERIAL PRIMARY KEY,

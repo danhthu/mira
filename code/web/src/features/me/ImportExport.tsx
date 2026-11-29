@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { store } from '../../lib/store';
 import { today } from '../../lib/date';
+import { t } from '../../i18n';
 
 /**
  * Mang dữ liệu vào và ra khỏi tài khoản.
@@ -20,7 +21,13 @@ interface Dem {
 }
 
 const describe = (d: Dem) =>
-  `${d.gio} mục giờ · ${d.hat} hạt · ${d.thang} tháng tiền · ${d.mucTieu} mục tiêu · ${d.thoiQuen} thói quen`;
+  t('me.counts', {
+    gio: d.gio,
+    hat: d.hat,
+    thang: d.thang,
+    mucTieu: d.mucTieu,
+    thoiQuen: d.thoiQuen,
+  });
 
 function dem(raw: unknown): Dem | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
@@ -53,16 +60,14 @@ export function ImportExport() {
       const raw: unknown = JSON.parse(text);
       const d = dem(raw);
       if (d === null) {
-        setLoi(
-          'File không phải dữ liệu Mira. Cần một object JSON có timeEntries, moments hoặc money.',
-        );
+        setLoi(t('me.notMiraFile'));
         setChoNhan(null);
         return;
       }
       setLoi(null);
       setChoNhan({ raw, dem: d, ten });
     } catch {
-      setLoi('File này không phải JSON, Mira không đọc được.');
+      setLoi(t('me.notJson'));
       setChoNhan(null);
     }
   }
@@ -75,11 +80,17 @@ export function ImportExport() {
       const k = await store.importAll(awaitingAnswer.raw);
       setChoNhan(null);
       setXong(
-        `Đã nhập ${k.gio} mục giờ, ${k.hat} hạt, ${k.thang} tháng tiền, ` +
-          `${k.mucTieu} mục tiêu, ${k.thoiQuen} thói quen và ${k.lanDanhDau} lần đánh dấu.`,
+        t('me.imported', {
+          gio: k.gio,
+          hat: k.hat,
+          thang: k.thang,
+          mucTieu: k.mucTieu,
+          thoiQuen: k.thoiQuen,
+          lan: k.lanDanhDau,
+        }),
       );
     } catch (cause: unknown) {
-      setLoi(cause instanceof Error ? cause.message : 'Không nhập được.');
+      setLoi(cause instanceof Error ? cause.message : t('me.importFailed'));
     } finally {
       setDangChay(false);
     }
@@ -104,10 +115,12 @@ export function ImportExport() {
       a.click();
       URL.revokeObjectURL(url);
       setXong(
-        `Đã tải về ${describe(dem(bo) ?? { gio: 0, hat: 0, thang: 0, mucTieu: 0, thoiQuen: 0 })}.`,
+        t('me.downloaded', {
+          what: describe(dem(bo) ?? { gio: 0, hat: 0, thang: 0, mucTieu: 0, thoiQuen: 0 }),
+        }),
       );
     } catch (cause: unknown) {
-      setLoi(cause instanceof Error ? cause.message : 'Không xuất được.');
+      setLoi(cause instanceof Error ? cause.message : t('me.exportFailed'));
     } finally {
       setDangChay(false);
     }
@@ -124,7 +137,7 @@ export function ImportExport() {
   return (
     <>
       <div className="label" style={{ marginTop: 6 }}>
-        Mang dữ liệu vào và ra
+        {t('me.dataInOut')}
       </div>
 
       <div className="card">
@@ -135,7 +148,7 @@ export function ImportExport() {
             onClick={() => inputRef.current?.click()}
             style={{ ...nut, background: 'var(--navy)', color: '#fff' }}
           >
-            Nhập từ file
+            {t('me.importFile')}
           </button>
           <button
             type="button"
@@ -143,7 +156,7 @@ export function ImportExport() {
             onClick={() => void xuat()}
             style={{ ...nut, background: 'var(--surface)', border: '1.5px solid #E2E8F0' }}
           >
-            Xuất ra file
+            {t('me.exportFile')}
           </button>
         </div>
 
@@ -156,14 +169,13 @@ export function ImportExport() {
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file === undefined) return;
-            void file.text().then((t) => doc(t, file.name));
+            void file.text().then((text) => doc(text, file.name));
             event.target.value = '';
           }}
         />
 
         <p className="empty" style={{ marginTop: 12 }}>
-          Nhập sẽ <b>thay toàn bộ</b> dữ liệu đang có của tài khoản này. Xuất ra file trước nếu còn
-          cần.
+          {t('me.importWarnBefore')} <b>{t('me.importWarnBold')}</b> {t('me.importWarnAfter')}
         </p>
       </div>
 
@@ -177,16 +189,16 @@ export function ImportExport() {
       {awaitingAnswer !== null && (
         <div className="card" style={{ border: '1.5px solid var(--amber)' }}>
           <div className="label" style={{ color: 'var(--amber)' }}>
-            Xác nhận trước khi thay
+            {t('me.confirmReplace')}
           </div>
           <div className="sm" style={{ marginTop: 8 }}>
             {awaitingAnswer.ten}
           </div>
-          <div style={{ fontSize: 15, marginTop: 6, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 'var(--fs-base)', marginTop: 6, lineHeight: 1.5 }}>
             {describe(awaitingAnswer.dem)}
           </div>
           <p className="empty" style={{ marginTop: 10 }}>
-            Toàn bộ dữ liệu đang có của tài khoản này sẽ bị thay. Không lấy lại được.
+            {t('me.replaceWarn')}
           </p>
           <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>
             <button
@@ -195,7 +207,7 @@ export function ImportExport() {
               onClick={() => void label()}
               style={{ ...nut, background: 'var(--navy)', color: '#fff' }}
             >
-              {busy ? 'Đang nhập…' : 'Thay và mở'}
+              {busy ? t('me.importing') : t('me.replaceOpen')}
             </button>
             <button
               type="button"
@@ -203,7 +215,7 @@ export function ImportExport() {
               onClick={() => setChoNhan(null)}
               style={{ ...nut, background: 'var(--surface)', border: '1.5px solid #E2E8F0' }}
             >
-              Thôi
+              {t('me.never')}
             </button>
           </div>
         </div>

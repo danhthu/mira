@@ -26,7 +26,7 @@ const DAYS_RE = /^[1-7]{1,7}$/;
 
 function checkTime(raw: unknown): string {
   const gio = String(raw ?? '').trim();
-  if (!TIME_RE.test(gio)) throw badRequest('Giờ phải có dạng HH:MM, ví dụ 21:00.');
+  if (!TIME_RE.test(gio)) throw badRequest('err.badClock');
   return gio;
 }
 
@@ -36,7 +36,7 @@ function checkTime(raw: unknown): string {
  */
 function checkDays(raw: unknown): string {
   const days = String(raw ?? '').trim();
-  if (!DAYS_RE.test(days)) throw badRequest('Thứ phải là các số 1–7, ví dụ "12345".');
+  if (!DAYS_RE.test(days)) throw badRequest('err.badDays');
   return [...new Set(days.split(''))].sort().join('');
 }
 
@@ -44,7 +44,7 @@ function checkText(raw: unknown): string | null {
   if (raw === undefined || raw === null) return null;
   const text = String(raw).trim().replace(/\s+/g, ' ');
   if (text === '') return null;
-  if (text.length > 120) throw badRequest('Lời nhắc dài quá 120 ký tự.');
+  if (text.length > 120) throw badRequest('err.reminderLong');
   return text;
 }
 
@@ -55,7 +55,7 @@ export async function createReminder(
 ): Promise<ReminderRec> {
   const present = await deps.reminders.count(userId);
   if (present >= REMINDER_CAP) {
-    throw tierFull(`Đã có ${present} lời nhắc, tối đa ${REMINDER_CAP}. Xoá bớt một cái trước.`);
+    throw tierFull('err.reminderCap', { n: present, max: REMINDER_CAP });
   }
   return deps.reminders.create(userId, {
     at: checkTime(dto.at),
@@ -76,13 +76,13 @@ export async function updateReminder(
     text: dto.text === undefined ? undefined : checkText(dto.text),
     enabled: dto.enabled === undefined ? undefined : dto.enabled === true,
   });
-  if (ra === null) throw notFound('Không có lời nhắc nào như vậy.');
+  if (ra === null) throw notFound('err.noReminder');
   return ra;
 }
 
 export async function deleteReminder(deps: ReminderDeps, userId: string, id: string): Promise<ReminderRec> {
   const ra = await deps.reminders.softDelete(id, userId);
-  if (ra === null) throw notFound('Không có lời nhắc nào như vậy.');
+  if (ra === null) throw notFound('err.noReminder');
   return ra;
 }
 
@@ -100,6 +100,6 @@ export async function skipReminder(
   date: string,
 ): Promise<void> {
   const co = await deps.reminders.findById(id, userId);
-  if (co === null) throw notFound('Không có lời nhắc nào như vậy.');
+  if (co === null) throw notFound('err.noReminder');
   await deps.reminders.addSkip(id, userId, date);
 }

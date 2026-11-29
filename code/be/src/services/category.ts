@@ -34,12 +34,12 @@ export interface CategoryDeps {
 export const CATEGORY_CAP = 6;
 
 const duplicateNames = () =>
-  new DomainError('name_taken', 409, 'Ô này đã có danh mục tên như vậy rồi.');
+  new DomainError('name_taken', 409, 'err.nameTaken');
 
 function checkName(raw: unknown): string {
   const ten = String(raw ?? '').trim().replace(/\s+/g, ' ');
-  if (ten === '') throw badRequest('Danh mục phải có tên.');
-  if (ten.length > 60) throw badRequest('Tên danh mục dài quá 60 ký tự.');
+  if (ten === '') throw badRequest('err.categoryNeedsName');
+  if (ten.length > 60) throw badRequest('err.categoryNameLong');
   return ten;
 }
 
@@ -51,15 +51,13 @@ export async function createCategory(
   const name = checkName(dto.name);
 
   if (typeof dto.bucket !== 'string' || !TIME_BUCKETS.includes(dto.bucket as TimeBucket)) {
-    throw badRequest(`bucket phải là một trong: ${TIME_BUCKETS.join(', ')}`);
+    throw badRequest('err.oneOf', { field: 'bucket', list: TIME_BUCKETS.join(', ') });
   }
   const bucket = dto.bucket as TimeBucket;
 
   const present = await deps.categories.countInBucket(userId, bucket);
   if (present >= CATEGORY_CAP) {
-    throw tierFull(
-      `Ô này đã có ${present} danh mục, tối đa ${CATEGORY_CAP}. Cất bớt một cái trước.`,
-    );
+    throw tierFull('err.categoryCap', { n: present, max: CATEGORY_CAP });
   }
 
   // Giờ vàng chỉ có nghĩa trong ô gia đình. Ở ô khác thì lặng lẽ bỏ cờ, không báo lỗi:
@@ -82,7 +80,7 @@ export async function renameCategory(
   dto: { name: unknown; golden: unknown; icon?: unknown; color?: unknown },
 ): Promise<CategoryRec> {
   const cu = await deps.categories.findById(id, userId);
-  if (cu === null) throw notFound('Không có danh mục nào như vậy.');
+  if (cu === null) throw notFound('err.noCategory');
 
   const ra = await deps.categories.rename(
     id,
@@ -94,7 +92,7 @@ export async function renameCategory(
     dto.color === undefined ? cu.color : checkColor(dto.color),
   );
   if (ra === null) throw duplicateNames();
-  if (ra === undefined) throw notFound('Không có danh mục nào như vậy.');
+  if (ra === undefined) throw notFound('err.noCategory');
   return ra;
 }
 
@@ -104,7 +102,7 @@ export async function archiveCategory(
   id: string,
 ): Promise<CategoryRec> {
   const ra = await deps.categories.archive(id, userId);
-  if (ra === null) throw notFound('Không có danh mục nào như vậy, hoặc nó đã cất rồi.');
+  if (ra === null) throw notFound('err.noCategoryOrArchived');
   return ra;
 }
 
@@ -121,8 +119,8 @@ export async function readCategory(
   id: unknown,
 ): Promise<CategoryRec | null> {
   if (id === null || id === undefined || id === '') return null;
-  if (typeof id !== 'string') throw badRequest('danhMucId phải là chuỗi.');
+  if (typeof id !== 'string') throw badRequest('err.mustBeStringPeriod', { field: 'danhMucId' });
   const ra = await deps.categories.findById(id, userId);
-  if (ra === null) throw notFound('Không có danh mục nào như vậy.');
+  if (ra === null) throw notFound('err.noCategory');
   return ra;
 }

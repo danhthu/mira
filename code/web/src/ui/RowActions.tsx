@@ -20,12 +20,13 @@
  * donut tiền. Một mục giờ ghi nhầm không đáng để app doạ người ta.
  */
 import { useState } from 'react';
+import { t } from '../i18n';
 
 export function RowActions({
   onEdit,
   onDelete,
-  question = 'Xoá hẳn dòng này?',
-  editLabel = 'Sửa',
+  question = t('ui.rowDeleteQuestion'),
+  editLabel = t('common.edit'),
   editing = false,
 }: {
   /** Bỏ trống thì dòng này chỉ xoá được, không sửa được. */
@@ -48,7 +49,7 @@ export function RowActions({
       // KHÔNG tắt `dangChay` khi thành công: dòng sắp biến mất, và bật nút lại trong
       // một nhịp vẽ cuối chỉ mời người ta bấm xoá lần nữa.
     } catch (cause: unknown) {
-      setLoi(cause instanceof Error ? cause.message : 'Không xoá được.');
+      setLoi(cause instanceof Error ? cause.message : t('ui.deleteFailed'));
       setDangChay(false);
       setChac(false);
     }
@@ -59,10 +60,15 @@ export function RowActions({
       <div className="rowActions rowActions--confirm">
         <span className="sm">{question}</span>
         <button type="button" className="rowActions__cancel" onClick={() => setChac(false)}>
-          Thôi
+          {t('ui.notNow')}
         </button>
-        <button type="button" className="rowActions__delete" disabled={busy} onClick={() => void xoa()}>
-          {busy ? 'Đang xoá…' : 'Xoá'}
+        <button
+          type="button"
+          className="rowActions__delete"
+          disabled={busy}
+          onClick={() => void xoa()}
+        >
+          {busy ? t('ui.deleting') : t('common.delete')}
         </button>
       </div>
     );
@@ -73,11 +79,11 @@ export function RowActions({
       {loi !== null && <span className="rowActions__error">{loi}</span>}
       {onEdit !== undefined && (
         <button type="button" onClick={onEdit} aria-expanded={editing}>
-          {editing ? 'Xong' : editLabel}
+          {editing ? t('common.done') : editLabel}
         </button>
       )}
       <button type="button" onClick={() => setChac(true)}>
-        Xoá
+        {t('common.delete')}
       </button>
     </div>
   );

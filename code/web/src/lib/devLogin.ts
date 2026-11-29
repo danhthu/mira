@@ -28,6 +28,7 @@
  */
 import { store } from './store';
 import { openSession } from './session';
+import { t } from '../i18n';
 
 /** Có bật được nút đăng nhập nhanh không. Bản thật luôn là `false`. */
 export const devLoginReady: boolean =
@@ -48,7 +49,7 @@ export const devLoginUser = (): string =>
  * là thứ người ta bấm lại năm lần rồi đi báo hỏng.
  */
 export async function devLogin(): Promise<import('@mira/contract').User> {
-  if (!devLoginReady) throw new Error('Đăng nhập nhanh chỉ có ở bản đang làm.');
+  if (!devLoginReady) throw new Error(t('lib.devLoginOnly'));
   const kq = await store.login({
     username: String(import.meta.env.VITE_DEV_USER),
     password: String(import.meta.env.VITE_DEV_PASS),

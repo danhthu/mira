@@ -584,6 +584,7 @@
   "moneyWithoutCell": {
     "$note": "Câu CÓ số tiền rõ ràng mà không khớp ô nào. Trước đây rơi xuống \"chịu\" và người dùng nhận về \"Mira chưa hiểu câu này\" — vô ích, vì Mira hiểu rõ đây là tiền, chỉ không biết bỏ vào ô nào. Founder gõ \"vốn tự có 3tr\" và dính đúng chỗ này.",
     "$noGuessing": "CỐ TÌNH KHÔNG ĐOÁN. Đoán sai ô tiền là hỏng con số đầu màn Tài chính: tài sản ròng chia cho chi tiêu tháng ra \"vốn tự do\", nên nhét nhầm 3tr vào tài sản ròng sẽ báo \"0,2 tháng tự do\" — một câu sai và đáng sợ.",
-    "why": "Mira có bảy ô tiền: thu nhập ròng, chi tiêu tháng, đầu tư, lãng phí, trả nợ mỗi tháng, dư nợ, tài sản ròng. Câu này có số tiền nhưng chưa nói rõ ô nào. Thử “tài sản ròng 3tr”, hoặc bấm dấu + bên tab Tài chính."
+    "$why": "Số tiền trong câu trả lời viết rút gọn k/m/b (k = nghìn, m = triệu, b = tỷ), Founder chốt 29/11/2026 cho cả ba tiếng.",
+    "why": "Mira có bảy ô tiền: thu nhập ròng, chi tiêu tháng, đầu tư, lãng phí, trả nợ mỗi tháng, dư nợ, tài sản ròng. Câu này có số tiền nhưng chưa nói rõ ô nào. Thử “tài sản ròng 3m”, hoặc bấm dấu + bên tab Tài chính."
   }
 }

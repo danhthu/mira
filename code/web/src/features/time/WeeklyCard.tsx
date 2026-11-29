@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { BUCKET_LABEL_VI, type Moment, type TimeBucket, type TimeEntry } from '@mira/contract';
+import { type Moment, type TimeBucket, type TimeEntry } from '@mira/contract';
+import { t } from '../../i18n';
+import { shortDate } from '../../lib/date';
+import { bucketLabel } from './bucketLabel';
 import { hours as fmtHours, minutes as fmtMinutes } from '../../lib/format';
 import { BUCKET_FILL } from '../../lib/bucketColors';
 import { fourWeekTrend, weeklyStack, type WeekPoint } from '../../lib/weekly';
@@ -17,7 +20,7 @@ export interface ViewSpec {
 }
 
 /** "16/11" từ "2026-11-16". */
-export const dm = (d: string) => `${Number(d.slice(8, 10))}/${Number(d.slice(5, 7))}`;
+export const dm = (d: string) => shortDate(d);
 
 /** Dưới lên trên: công việc làm nền, lãng phí trên đỉnh cho dễ thấy. */
 const STACK: readonly TimeBucket[] = ['work', 'family', 'personal', 'waste'];
@@ -59,8 +62,8 @@ export function WeeklyCard({
   return (
     <div className="card tuan">
       <div className="row">
-        <div className="label">Từng tuần</div>
-        <div className="sm">12 tuần</div>
+        <div className="label">{t('time.weekByWeek')}</div>
+        <div className="sm">{t('time.twelveWeeks')}</div>
       </div>
 
       <div className="tuan__so">
@@ -68,18 +71,17 @@ export function WeeklyCard({
           <>
             <b>{fmtMinutes(chon.total)}</b>
             <span>
-              Tuần {dm(chon.week)}
-              {chon.partial ? ' (đang chạy)' : ''} · tự ghi {chon.handDays} ngày
-              {chon.hard ? ' · tuần nặng' : ''}
+              {chon.partial
+                ? t('time.weekPickRunning', { date: dm(chon.week), n: chon.handDays })
+                : t('time.weekPick', { date: dm(chon.week), n: chon.handDays })}
+              {chon.hard ? ` · ${t('time.hardWeek')}` : ''}
             </span>
           </>
         ) : (
           <>
             <b>{tb === null ? '—' : fmtMinutes(Math.round(tb))}</b>
             <span>
-              {tb === null
-                ? 'Chưa có tuần nào ghi xong.'
-                : `đã ghi mỗi tuần, trung bình ${daXong.length} tuần`}
+              {tb === null ? t('time.noWeekDone') : t('time.weeklyAvg', { n: daXong.length })}
             </span>
           </>
         )}
@@ -89,7 +91,7 @@ export function WeeklyCard({
         viewBox={`0 0 ${W} ${H}`}
         className="tuan__svg"
         role="img"
-        aria-label="Giờ đã ghi từng tuần, chia bốn nhóm"
+        aria-label={t('time.weeklyAria')}
       >
         <line x1={0} x2={W} y1={base} y2={base} stroke="var(--line)" strokeWidth={1} />
         {stack.map((p, i) => {
@@ -130,7 +132,7 @@ export function WeeklyCard({
                   fontSize={10.5}
                   fill="var(--fg-dim)"
                 >
-                  {i === stack.length - 1 ? 'tuần này' : dm(p.week)}
+                  {i === stack.length - 1 ? t('time.thisWeekLower') : dm(p.week)}
                 </text>
               )}
             </g>
@@ -142,18 +144,15 @@ export function WeeklyCard({
         {[...STACK].reverse().map((b) => (
           <span key={b} className="tuan__muc">
             <span className="tuan__o" style={{ background: BUCKET_FILL[b] }} />
-            {BUCKET_LABEL_VI[b]}
+            {bucketLabel(b)}
             {chon !== null && ` ${fmtHours(chon.minutes[b])}`}
           </span>
         ))}
         <span className="tuan__muc">
-          <span className="tuan__muoi" /> tuần nặng
+          <span className="tuan__muoi" /> {t('time.hardWeek')}
         </span>
       </div>
-      <div className="sm tuan__chu">
-        Tổng giờ đã ghi cả tuần, không chia ngày: tuần ghi ít thì cột thấp. Chạm một cột để xem tuần
-        đó.
-      </div>
+      <div className="sm tuan__chu">{t('time.weeklyExplain')}</div>
     </div>
   );
 }
@@ -201,8 +200,12 @@ export function Bars({
       role="img"
       aria-label={
         trend === null
-          ? `${spec.label} theo tuần, chưa đủ số`
-          : `${spec.label}: 4 tuần gần đây ${spec.fmt(trend.now)}, 4 tuần trước đó ${spec.fmt(trend.before)}`
+          ? t('time.barsNotEnough', { label: spec.label })
+          : t('time.barsAria', {
+              label: spec.label,
+              now: spec.fmt(trend.now),
+              before: spec.fmt(trend.before),
+            })
       }
     >
       <line x1={0} x2={W} y1={base} y2={base} stroke="var(--line)" strokeWidth={1} />
@@ -239,7 +242,7 @@ export function Bars({
                 fontSize={10.5}
                 fill="var(--fg-dim)"
               >
-                {i === series.length - 1 ? 'tuần này' : dm(p.week)}
+                {i === series.length - 1 ? t('time.thisWeekLower') : dm(p.week)}
               </text>
             )}
           </g>

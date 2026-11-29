@@ -16,7 +16,6 @@
  */
 import { useEffect, useState } from 'react';
 import {
-  MONEY_CELL_LABEL_VI,
   MONEY_FLOW_CELLS,
   MONEY_LEVEL_CELLS,
   type MoneyCategory,
@@ -27,6 +26,10 @@ import { store } from '../../lib/store';
 import { today } from '../../lib/date';
 import { MoneyCategoryPicker } from './MoneyCategoryPicker';
 import { afterMoney } from '../../ui/AlertHost';
+import { decimalSep, t } from '../../i18n';
+import { currencySymbol } from '../../lib/currency';
+import { cellLabel } from './labels';
+import { readAmount, showAmount, typeAmount } from '../../lib/amount';
 
 /**
  * "3000000" → "3.000.000". Dấu chấm, theo cách viết số của tiếng Việt.
@@ -37,17 +40,19 @@ import { afterMoney } from '../../ui/AlertHost';
 export function groupThousands(s: string): string {
   const so = s.replace(/\D/g, '');
   if (so === '') return '';
-  return so.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  // Dấu nhóm ngược với dấu thập phân: "." cho vi và id, "," cho en.
+  const nhom = decimalSep() === ',' ? '.' : ',';
+  return so.replace(/\B(?=(\d{3})+(?!\d))/g, nhom);
 }
 
 const GOI_Y: Record<MoneyFlowCell, string> = {
-  netIncome: 'Lương, thưởng, tiền về tay',
-  monthlyExpense: 'Ăn, đi lại, hoá đơn',
-  investment: 'Tiết kiệm, vàng, cổ phiếu',
-  wastedMoney: 'Tiêu mà tự thấy không đáng',
-  debtPayment: 'Gốc cộng lãi',
-  shortTermLoan: 'Vay người thân, thẻ tín dụng để bù tháng thiếu',
-  loanRepayment: 'Trả lại khoản vay ngắn hạn, cả lãi',
+  netIncome: t('money.hintNetIncome'),
+  monthlyExpense: t('money.hintMonthlyExpense'),
+  investment: t('money.hintInvestment'),
+  wastedMoney: t('money.hintWastedMoney'),
+  debtPayment: t('money.hintDebtPayment'),
+  shortTermLoan: t('money.hintShortTermLoan'),
+  loanRepayment: t('money.hintLoanRepayment'),
 };
 
 export function MoneyForm({
@@ -79,8 +84,9 @@ export function MoneyForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const soMoi = Number(so.replace(/\D/g, ''));
-  const valid = so.replace(/\D/g, '') !== '' && Number.isInteger(soMoi) && soMoi > 0;
+  // Gõ tắt k/m/b được (29/11/2026): "60k", "1,2m".
+  const soMoi = readAmount(so) ?? NaN;
+  const valid = Number.isInteger(soMoi) && soMoi > 0;
 
   /**
    * Ngày của khoản là HÔM NAY khi đang xem tháng này, còn xem tháng cũ thì là mùng 1
@@ -106,7 +112,7 @@ export function MoneyForm({
       onSaved();
       onDone();
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : 'Không ghi được.');
+      setError(cause instanceof Error ? cause.message : t('money.logFailed'));
     } finally {
       setBusy(false);
     }
@@ -127,7 +133,7 @@ export function MoneyForm({
                 setPick(null);
               }}
             >
-              {MONEY_CELL_LABEL_VI[c]}
+              {cellLabel(c)}
             </button>
           ))}
         </div>
@@ -151,30 +157,30 @@ export function MoneyForm({
         className="edit__text"
         value={note}
         onChange={(e) => setNote(e.target.value)}
-        placeholder="Thêm một dòng (không bắt buộc)"
-        aria-label="Ghi chú"
+        placeholder={t('money.addLine')}
+        aria-label={t('common.note')}
       />
 
       <div className="edit__row" style={{ marginTop: 12 }}>
         <input
-          value={groupThousands(so)}
-          onChange={(e) => setSo(e.target.value.replace(/\D/g, ''))}
+          value={showAmount(so)}
+          onChange={(e) => setSo(typeAmount(e.target.value))}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && valid) void them();
           }}
           inputMode="numeric"
           placeholder="0"
-          aria-label="Số tiền"
+          aria-label={t('common.amount')}
           style={{ flex: 1, minWidth: 0, textAlign: 'right' }}
         />
-        <span className="sm">đồng</span>
+        <span className="sm">{currencySymbol()}</span>
         <button
           type="button"
           className="edit__save"
           disabled={!valid || busy}
           onClick={() => void them()}
         >
-          {busy ? 'Đang ghi…' : 'Thêm'}
+          {busy ? t('money.logging') : t('common.add')}
         </button>
       </div>
 
@@ -206,7 +212,6 @@ function LevelCells({
   readonly onSaved: () => void;
 }) {
   const [draft, setDraft] = useState<Record<string, string>>({ debtBalance: '', netWorth: '' });
-  const [typing, setTyping] = useState<string | null>(null);
 
   useEffect(() => {
     setDraft({
@@ -217,8 +222,8 @@ function LevelCells({
 
   /** Ô để trống nghĩa là xoá về trạng thái chưa nhập, không phải ghi số 0. */
   const read = (raw: string): number | null => {
-    const s = raw.replace(/\D/g, '');
-    return s === '' ? null : Number(s);
+    const v = readAmount(typeAmount(raw));
+    return v === null || Number.isNaN(v) ? null : v;
   };
 
   async function save(key: string, raw: string): Promise<void> {
@@ -230,9 +235,9 @@ function LevelCells({
 
   return (
     <div style={{ marginTop: 22 }}>
-      <div className="label">Hai ô chụp một lần</div>
+      <div className="label">{t('money.twoSnapshots')}</div>
       <p className="sm" style={{ marginTop: 6, lineHeight: 1.5 }}>
-        Không cộng dồn — con số sau thay con số trước.
+        {t('money.noAccumulate')}
       </p>
 
       <div className="money-table money-table--sheet">
@@ -241,16 +246,14 @@ function LevelCells({
         {MONEY_LEVEL_CELLS.filter((k) => k === 'debtBalance' || k === 'netWorth').map((key) => (
           <div className="money-row" key={key}>
             <label htmlFor={`money-${key}`}>
-              <b>{MONEY_CELL_LABEL_VI[key]}</b>
-              <span>{key === 'debtBalance' ? 'Còn phải trả' : 'Đã trừ nợ rồi'}</span>
+              <b>{cellLabel(key)}</b>
+              <span>{key === 'debtBalance' ? t('money.stillOwed') : t('money.afterDebt')}</span>
             </label>
             <input
               id={`money-${key}`}
-              value={typing === key ? draft[key] : groupThousands(draft[key] ?? '')}
-              onChange={(e) => setDraft({ ...draft, [key]: e.target.value.replace(/\D/g, '') })}
-              onFocus={() => setTyping(key)}
+              value={showAmount(draft[key] ?? '')}
+              onChange={(e) => setDraft({ ...draft, [key]: typeAmount(e.target.value) })}
               onBlur={(e) => {
-                setTyping(null);
                 void save(key, e.target.value);
               }}
               inputMode="numeric"
@@ -260,8 +263,8 @@ function LevelCells({
             <button
               type="button"
               className="money-clear"
-              aria-label={`Xoá ô ${MONEY_CELL_LABEL_VI[key]}`}
-              title="Xoá ô này"
+              aria-label={t('money.clearCellAria', { cell: cellLabel(key) })}
+              title={t('money.clearCell')}
               style={{ visibility: (draft[key] ?? '') === '' ? 'hidden' : 'visible' }}
               onClick={() => {
                 setDraft({ ...draft, [key]: '' });

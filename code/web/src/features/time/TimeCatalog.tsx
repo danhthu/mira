@@ -1,5 +1,8 @@
 import { Link } from 'react-router-dom';
-import { BUCKET_LABEL_VI, type Category, type TimeEntry } from '@mira/contract';
+import { type Category, type TimeEntry } from '@mira/contract';
+import { t } from '../../i18n';
+import { shortDate } from '../../lib/date';
+import { bucketLabel } from './bucketLabel';
 import { minutes as fmtMinutes } from '../../lib/format';
 import { catalogOf } from '../../lib/timeCatalog';
 import { BUCKET_ICON } from '../../lib/bucketColors';
@@ -22,10 +25,7 @@ import { timeStyle } from '../../lib/categoryStyle';
  */
 
 /** "2026-11-25" → "25/11". */
-const ngayGon = (d: string): string => {
-  const [, m, ng] = d.split('-');
-  return `${Number(ng)}/${Number(m)}`;
-};
+const ngayGon = (d: string): string => shortDate(d);
 
 export function TimeCatalog({
   entries,
@@ -44,10 +44,10 @@ export function TimeCatalog({
           <div className="card" key={o.cell}>
             <div className="row">
               <div className="label">
-                {BUCKET_LABEL_VI[o.cell]} · <span className="label__so">{fmtMinutes(o.total)}</span>
+                {bucketLabel(o.cell)} · <span className="label__so">{fmtMinutes(o.total)}</span>
               </div>
               <Link to={`/thoi-gian/${o.cell}`} className="xem-het">
-                Xem tất cả <span aria-hidden="true">›</span>
+                {t('common.seeAll')} <span aria-hidden="true">›</span>
               </Link>
             </div>
 
@@ -74,7 +74,7 @@ export function TimeCatalog({
                     {/* Số lần nói một chuyện khác với tổng: 8 giờ trong 1 lần là một ngày
                       làm việc, 8 giờ trong 20 lần là hai mươi lần bị cắt ngang. */}
                     <div className="sm">
-                      {r.count} lần · ghi gần nhất {ngayGon(r.lastDate)}
+                      {t('time.catalogStats', { n: r.count, date: ngayGon(r.lastDate) })}
                     </div>
                   </div>
                   <b style={{ color: kieu.color }}>{fmtMinutes(r.total)}</b>

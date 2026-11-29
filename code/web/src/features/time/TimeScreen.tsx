@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { topWaste, wasteName } from '../../lib/waste';
-import { BUCKET_LABEL_VI, TIME_BUCKETS, type TimeBucket } from '@mira/contract';
+import { TIME_BUCKETS, type TimeBucket } from '@mira/contract';
+import { t } from '../../i18n';
+import { bucketLabel } from './bucketLabel';
 import { store } from '../../lib/store';
 import { useAsync } from '../../lib/useAsync';
 import { addDays, labelDay, today, weekStartOf } from '../../lib/date';
@@ -21,6 +23,7 @@ import { fourWeekTrend, weekStarts, weeklySeries } from '../../lib/weekly';
 import { DayBars } from '../../ui/DayBars';
 import { WasteRow } from '../../ui/WasteBand';
 import { afterTime } from '../../ui/AlertHost';
+import { softly } from '../../lib/netIssue';
 
 const COLOR = BUCKET_FILL;
 
@@ -49,7 +52,7 @@ export function TimeScreen() {
       store.listCategories(),
       // Mười hai tuần cho thẻ "Từng tuần". Hạt và tiền hỏng thì thẻ vẫn vẽ phần giờ.
       store.listTimeEntries(tu, den),
-      store.listMoments(tu, den).catch(() => []),
+      store.listMoments(tu, den).catch(softly([])),
     ]);
     return { summary, entries, previous, nep, ngayNep, categories, history, moments };
   }, [week]);
@@ -138,9 +141,9 @@ export function TimeScreen() {
           rồi bảy cột từng ngày. Nhãn nhóm nằm ngoài thẻ, "Xem tất cả" mở mười hai tuần. */}
       <section className="card tq">
         <div className="row">
-          <div className="label">Tổng quan tuần này</div>
+          <div className="label">{t('time.weekOverview')}</div>
           <Link to="/thoi-gian/tung-tuan" className="xem-het">
-            Xem tất cả <span aria-hidden="true">›</span>
+            {t('common.seeAll')} <span aria-hidden="true">›</span>
           </Link>
         </div>
         <div style={{ display: 'flex', alignItems: 'center' }}>
@@ -155,15 +158,15 @@ export function TimeScreen() {
           >
             {/* Tâm vòng (28/11/2026, theo ý Founder): tổng giờ của tuần tính đủ 24 giờ mỗi
                 ngày, từ thứ Hai tới hôm nay. Không phải giờ đã ghi: con số đó ở dải trên. */}
-            <b className="tq__tong">{soNgay * 24}h</b>
-            <span className="tq__phu">{soNgay} ngày × 24h</span>
+            <b className="tq__tong">{t('time.donutHours', { n: soNgay * 24 })}</b>
+            <span className="tq__phu">{t('time.donutSub', { n: soNgay })}</span>
           </Donut>
           <Legend
             rows={TIME_BUCKETS.map((b): LegendRow => {
               const slice = summary?.slices.find((s) => s.bucket === b) ?? null;
               return {
                 color: COLOR[b],
-                label: BUCKET_LABEL_VI[b],
+                label: bucketLabel(b),
                 value:
                   slice === null ? '—' : perMille(Math.round((slice.minutes * 1000) / tongPhut)),
                 to: `/thoi-gian/${b}`,
@@ -177,7 +180,7 @@ export function TimeScreen() {
                     {
                       color: 'var(--line)',
                       // Giờ ngủ nằm trong phần này: tâm vòng tính đủ 24h mỗi ngày.
-                      label: 'Ngủ, chưa ghi',
+                      label: t('time.sleepUnlogged'),
                       value: perMille(
                         Math.max(
                           0,
@@ -198,8 +201,13 @@ export function TimeScreen() {
             ghi trùng, và màn không nói gì. Quá 24h thì nói thẳng, kèm lối sửa. */}
         {quaNgay.length > 0 && (
           <p className="canh-bao-ngay">
-            {quaNgay.map((q) => `${labelDay(q.date)} ghi ${fmtMinutes(q.minutes)}`).join('; ')}: quá
-            24 giờ, có thể có mục ghi trùng. Mở từng nhóm bên dưới để xoá bớt.
+            {t('time.overDayWarn', {
+              days: quaNgay
+                .map((q) =>
+                  t('time.overDayItem', { day: labelDay(q.date), time: fmtMinutes(q.minutes) }),
+                )
+                .join('; '),
+            })}
           </p>
         )}
       </section>
@@ -208,7 +216,7 @@ export function TimeScreen() {
           ở màn chi tiết. Mũi tên so trung bình mỗi ngày, cùng phép so của thẻ Từng tuần. */}
       <WasteRow
         to="/thoi-gian/waste"
-        title="Lãng phí tuần này"
+        title={t('time.wasteThisWeek')}
         sub={(() => {
           const top = topWaste(
             entries
@@ -223,7 +231,7 @@ export function TimeScreen() {
           ).slice(0, 2);
           return top.length === 0
             ? null
-            : `Chủ yếu: ${top.map((t) => t.name.toLowerCase()).join(', ')}`;
+            : t('time.wasteMostly', { list: top.map((x) => x.name.toLowerCase()).join(', ') });
         })()}
         // Cùng cách ghi với nhóm Lãng phí bên dưới ("17h 18m"), không làm tròn riêng.
         value={waste === null || waste.minutes === 0 ? null : fmtMinutes(waste.minutes)}
@@ -232,7 +240,7 @@ export function TimeScreen() {
           wasteTrend4 === null || wasteTrend4.before <= 0
             ? null
             : wasteTrend4.dir === 0
-              ? { text: '→ như cũ', good: null }
+              ? { text: t('time.trendSame'), good: null }
               : {
                   // Phần trăm so với cũ (28/11/2026).
                   text: `${wasteTrend4.dir === -1 ? '↓' : '↑'} ${Math.round((Math.abs(wasteTrend4.now - wasteTrend4.before) * 100) / wasteTrend4.before)}%`,
@@ -244,34 +252,37 @@ export function TimeScreen() {
 
       {GOLDEN_HOURS && (
         <div className="card">
-          <div className="label">Trong giờ gia đình</div>
+          <div className="label">{t('time.inFamily')}</div>
           <div className="split">
             <i style={{ width: `${goldenShare}%`, background: 'var(--green)' }} />
             <i style={{ width: `${100 - goldenShare}%`, background: '#cbe2d8' }} />
           </div>
           <div className="row" style={{ marginTop: 12 }}>
-            <div style={{ fontSize: 15, fontWeight: 600 }}>
-              Giờ vàng {summary === null ? '—' : fmtMinutes(summary.goldenMinutes)}
+            <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600 }}>
+              {t('time.goldenTime', {
+                time: summary === null ? '—' : fmtMinutes(summary.goldenMinutes),
+              })}
             </div>
-            <div style={{ fontSize: 15, color: 'var(--fg-dim)' }}>
-              Còn lại{' '}
-              {summary === null || family === null
-                ? '—'
-                : fmtMinutes(Math.max(0, family.minutes - summary.goldenMinutes))}
+            <div style={{ fontSize: 'var(--fs-base)', color: 'var(--fg-dim)' }}>
+              {t('time.remaining', {
+                time:
+                  summary === null || family === null
+                    ? '—'
+                    : fmtMinutes(Math.max(0, family.minutes - summary.goldenMinutes)),
+              })}
             </div>
           </div>
           <div className="sm" style={{ marginTop: 9 }}>
-            Giờ vàng tính lúc bạn thật sự có mặt. Ngồi cùng nhà mà mỗi người một màn hình thì không
-            tính.
+            {t('time.goldenExplain')}
           </div>
         </div>
       )}
 
-      <AddButton label="Ghi giờ hôm nay" onPress={() => setMoKhay(true)} />
+      <AddButton label={t('time.logToday')} onPress={() => setMoKhay(true)} />
 
       <Sheet
         open={sheetOpen}
-        headline={`Ghi giờ · ${labelDay(day)}`}
+        headline={t('time.logSheetTitle', { day: labelDay(day) })}
         onClose={() => setMoKhay(false)}
       >
         <div className="pills" style={{ flexWrap: 'wrap' }}>
@@ -286,7 +297,7 @@ export function TimeScreen() {
                 setDanhMucId(null);
               }}
             >
-              {BUCKET_LABEL_VI[b]}
+              {bucketLabel(b)}
             </button>
           ))}
         </div>
@@ -309,7 +320,7 @@ export function TimeScreen() {
           onKeyDown={(event) => {
             if (event.key === 'Enter') void add();
           }}
-          placeholder="Thêm một dòng cho hôm nay (không bắt buộc)"
+          placeholder={t('time.todayNotePlaceholder')}
           style={{
             width: '100%',
             marginTop: 12,
@@ -317,7 +328,7 @@ export function TimeScreen() {
             border: '1.5px solid #d7dfe9',
             borderRadius: 12,
             padding: '10px 13px',
-            fontSize: 16,
+            fontSize: 'var(--fs-lg)',
           }}
         />
 
@@ -333,10 +344,10 @@ export function TimeScreen() {
               border: '1.5px solid #d7dfe9',
               borderRadius: 12,
               padding: '10px 12px',
-              fontSize: 16,
+              fontSize: 'var(--fs-lg)',
             }}
           />
-          <span className="sm">giờ</span>
+          <span className="sm">{t('time.hoursUnit')}</span>
           <button
             type="button"
             onClick={() => void add()}
@@ -349,7 +360,7 @@ export function TimeScreen() {
               fontWeight: 600,
             }}
           >
-            Thêm
+            {t('common.add')}
           </button>
         </div>
         {GOLDEN_HOURS && bucket === 'family' && (
@@ -359,7 +370,7 @@ export function TimeScreen() {
               alignItems: 'center',
               gap: 8,
               marginTop: 12,
-              fontSize: 14,
+              fontSize: 'var(--fs-md)',
             }}
           >
             <input
@@ -368,7 +379,7 @@ export function TimeScreen() {
               checked={golden}
               onChange={(event) => setGolden(event.target.checked)}
             />
-            Giờ vàng: thật sự có mặt
+            {t('time.goldenCheck')}
           </label>
         )}
       </Sheet>
@@ -388,9 +399,7 @@ export function TimeScreen() {
 
       {/* Danh sách "Ghi gần đây" đã bỏ 27/11/2026 theo ý Founder. Sửa và xoá từng mục vẫn
           có ở /thoi-gian/:bucket — bấm một dòng catalog hay một dòng chú thích của vòng. */}
-      {!state.loading && entries.length === 0 && (
-        <p className="empty">Tuần này chưa ghi giờ nào.</p>
-      )}
+      {!state.loading && entries.length === 0 && <p className="empty">{t('time.noneThisWeek')}</p>}
     </div>
   );
 }
@@ -420,11 +429,11 @@ function ChoMinh({
         <Icon name="heart" size={16} />
       </span>
       <div className="cm__giua">
-        <b className="cm__ten">Cho mình &amp; gia đình</b>
+        <b className="cm__ten">{t('time.ownTitle')}</b>
         <span className="cm__chu">
           {pm === null
-            ? 'Chưa ghi giờ tuần này'
-            : `${fmtMinutes(phut)} / ${fmtMinutes(daGhi)} đã ghi`}
+            ? t('time.ownEmpty')
+            : t('time.ownOf', { own: fmtMinutes(phut), logged: fmtMinutes(daGhi) })}
         </span>
       </div>
       <div className="mucdu__thuoc" aria-hidden="true">

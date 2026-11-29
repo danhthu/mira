@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { MONEY_CELL_LABEL_VI, type MoneyMonth } from '@mira/contract';
+import type { MoneyMonth } from '@mira/contract';
 import { store } from '../../lib/store';
 import { useAsync } from '../../lib/useAsync';
 import { monthOf, today } from '../../lib/date';
 import { vnd } from '../../lib/format';
 import { finScore, totalAssets, totalDebt } from '../../lib/finScore';
+import { softly } from '../../lib/netIssue';
+import { t } from '../../i18n';
+import { cellLabel, monthLabel } from './labels';
+import { readAmount, showAmount, typeAmount } from '../../lib/amount';
 
 /** YYYY-MM lùi một tháng. */
 function thangTruoc(t: string): string {
@@ -37,7 +41,7 @@ export function FinOverviewScreen() {
   const state = useAsync(async () => {
     const [nay, truoc] = await Promise.all([
       store.getMoney(month),
-      store.getMoney(thangTruoc(month)).catch(() => null),
+      store.getMoney(thangTruoc(month)).catch(softly(null)),
     ]);
     return { nay: nay.month, truoc: truoc?.month ?? null };
   }, [month]);
@@ -54,16 +58,16 @@ export function FinOverviewScreen() {
   return (
     <div className="screen-body">
       <Link to="/tai-chinh" className="sm">
-        ‹ Tài chính
+        ‹ {t('common.tabMoney')}
       </Link>
-      <div className="title">Tổng quan tài chính</div>
+      <div className="title">{t('money.finOverview')}</div>
       <div className="sm" style={{ marginTop: -6 }}>
-        Tháng {Number(month.slice(5))}/{month.slice(0, 4)}
+        {monthLabel(month)}
       </div>
 
       {/* Điểm và bốn phần của nó: con số nào cũng phải chỉ ra được nó đến từ đâu. */}
       <div className="card tq-diem">
-        <div className="label">Sức khoẻ tài chính</div>
+        <div className="label">{t('money.financialHealth')}</div>
         <div className="tq-diem__so">
           <b>{s.score ?? '—'}</b>
           <span>/100 · {s.label}</span>
@@ -88,34 +92,36 @@ export function FinOverviewScreen() {
       </div>
 
       <div className="tq-rong">
-        <div className="tq-rong__nhan">Tài sản ròng</div>
+        <div className="tq-rong__nhan">{cellLabel('netWorth')}</div>
         <b>{vnd(row?.netWorth ?? null)}</b>
         {tang !== null && (
           <span>
-            {tang >= 0 ? '↗ Tăng' : '↘ Giảm'} {vnd(Math.abs(tang))} so với tháng trước
+            {tang >= 0
+              ? t('money.netWorthUp', { amount: vnd(Math.abs(tang)) })
+              : t('money.netWorthDown', { amount: vnd(Math.abs(tang)) })}
           </span>
         )}
       </div>
 
       <div className="grid2">
         <div className="card tq-o">
-          <div className="tq-o__nhan">Tổng tài sản</div>
+          <div className="tq-o__nhan">{t('money.totalAssets')}</div>
           <b>{vnd(ts)}</b>
-          <span>{ts === null ? 'Chưa khai' : 'Ba loại cộng lại'}</span>
+          <span>{ts === null ? t('money.notEntered') : t('money.threeKinds')}</span>
         </div>
         <div className="card tq-o">
-          <div className="tq-o__nhan">Tổng nợ</div>
+          <div className="tq-o__nhan">{t('money.totalDebt')}</div>
           <b style={{ color: 'var(--waste-ink)' }}>{vnd(no)}</b>
           <span>
             {ts !== null && ts > 0 && no !== null
-              ? `${Math.round((no * 100) / ts)}% tổng tài sản`
-              : 'Chưa khai'}
+              ? t('money.debtOfAssets', { pct: Math.round((no * 100) / ts) })
+              : t('money.notEntered')}
           </span>
         </div>
       </div>
 
-      <CoCauCard ten="Cơ cấu tài sản" row={row} dong={TAI_SAN} tong={ts} />
-      <CoCauCard ten="Cơ cấu nợ" row={row} dong={NO} tong={no} />
+      <CoCauCard ten={t('money.assetMix')} row={row} dong={TAI_SAN} tong={ts} />
+      <CoCauCard ten={t('money.debtMix')} row={row} dong={NO} tong={no} />
 
       {sua ? (
         <SuaCoCau
@@ -128,7 +134,7 @@ export function FinOverviewScreen() {
         />
       ) : (
         <button type="button" className="nhac__them tq-sua" onClick={() => setSua(true)}>
-          Sửa tài sản và nợ tháng này
+          {t('money.editAssetsDebt')}
         </button>
       )}
     </div>
@@ -151,7 +157,7 @@ function CoCauCard({
     <div className="card tq-cc">
       <div className="label">{ten}</div>
       {co.length === 0 || tong === null || tong <= 0 ? (
-        <p className="empty">Chưa khai. Bấm "Sửa tài sản và nợ" ở dưới.</p>
+        <p className="empty">{t('money.mixEmpty')}</p>
       ) : (
         <>
           <div className="tq-cc__thanh">
@@ -162,7 +168,7 @@ function CoCauCard({
           {co.map((d) => (
             <div className="tq-cc__dong" key={d.key}>
               <i style={{ background: d.color }} />
-              <span>{MONEY_CELL_LABEL_VI[d.key]}</span>
+              <span>{cellLabel(d.key)}</span>
               <b>
                 {vnd(row?.[d.key] ?? 0)} · {Math.round(((row?.[d.key] ?? 0) * 100) / tong)}%
               </b>
@@ -173,9 +179,6 @@ function CoCauCard({
     </div>
   );
 }
-
-/** "7.500.000.000" khi gõ, để khỏi đếm số 0. */
-const nhom = (s: string) => s.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 function SuaCoCau({
   month,
@@ -198,8 +201,8 @@ function SuaCoCau({
       // Ô trống là chưa khai (null), không phải số 0.
       const patch = Object.fromEntries(
         keys.map((k) => {
-          const so = (draft[k] ?? '').replace(/\D/g, '');
-          return [k, so === '' ? null : Number(so)];
+          const v = readAmount(draft[k] ?? '');
+          return [k, v === null || Number.isNaN(v) ? null : v];
         }),
       );
       await store.saveMoney(month, patch);
@@ -211,21 +214,20 @@ function SuaCoCau({
 
   return (
     <div className="card">
-      <div className="label">Tài sản và nợ, cuối tháng</div>
+      <div className="label">{t('money.assetsDebtEom')}</div>
       <p className="sm" style={{ lineHeight: 1.5 }}>
-        Ảnh chụp, không cộng dồn: con số sau thay con số trước. Có cơ cấu thì tài sản ròng và dư nợ
-        tự tính từ đây.
+        {t('money.snapshotNote')}
       </p>
       <div className="money-table money-table--sheet">
         {keys.map((k) => (
           <div className="money-row" key={k}>
             <label htmlFor={`cc-${k}`}>
-              <b>{MONEY_CELL_LABEL_VI[k]}</b>
+              <b>{cellLabel(k)}</b>
             </label>
             <input
               id={`cc-${k}`}
-              value={nhom(draft[k] ?? '')}
-              onChange={(e) => setDraft({ ...draft, [k]: e.target.value.replace(/\D/g, '') })}
+              value={showAmount(draft[k] ?? '')}
+              onChange={(e) => setDraft({ ...draft, [k]: typeAmount(e.target.value) })}
               inputMode="numeric"
               placeholder="—"
               className="money-input"
@@ -235,10 +237,10 @@ function SuaCoCau({
       </div>
       <div className="row" style={{ marginTop: 12, justifyContent: 'flex-end', gap: 8 }}>
         <button type="button" className="edit__cancel" onClick={onDone} disabled={dang}>
-          Huỷ
+          {t('common.cancel')}
         </button>
         <button type="button" className="edit__save" onClick={() => void luu()} disabled={dang}>
-          {dang ? 'Đang lưu…' : 'Lưu'}
+          {dang ? t('common.saving') : t('common.save')}
         </button>
       </div>
     </div>

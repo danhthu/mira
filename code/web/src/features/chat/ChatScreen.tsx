@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  BUCKET_LABEL_VI,
-  MONEY_CELL_LABEL_VI,
   type ParseResult,
   type MoneyMonthUpdate,
   type Intent,
@@ -35,7 +33,9 @@ import {
   monthTrend,
   wholeHours,
 } from './LifeStrip';
-import { GRAIN_LABEL } from '../../lib/grain';
+import { t } from '../../i18n';
+import { bucketLabel, cellLabel, grainLabel, rich } from './labels';
+import { softly } from '../../lib/netIssue';
 
 /**
  * Màn Nhật ký, dạng chat.
@@ -118,15 +118,15 @@ let lineCounter = 0;
  * đẩy ô gõ xuống tận đáy, và tên nhóm là thứ người ta không cần đọc. Mỗi thứ Mira ghi
  * vẫn có ít nhất một câu: giờ, tiền, hạt, lời nhắc. Chạm là điền vào ô gõ để sửa rồi gửi.
  */
-const GOI_Y: readonly string[] = [
-  'họp 2 tiếng',
-  'chơi với con 1 tiếng',
-  'chạy bộ 30 phút',
-  'ăn trưa 60k',
-  'cà phê 35k',
-  'lương tháng này 18 triệu',
-  'hôm nay vui, con tự xúc hết bát cơm',
-  'nhắc tôi uống nước lúc 3 giờ chiều',
+const GOI_Y = (): readonly string[] => [
+  t('chat.sample1'),
+  t('chat.sample2'),
+  t('chat.sample3'),
+  t('chat.sample4'),
+  t('chat.sample5'),
+  t('chat.sample6'),
+  t('chat.sample7'),
+  t('chat.sample8'),
 ];
 
 /** Có ít nhất một ý ghi được. Câu chỉ toàn "chưa hiểu" và "không ghi" thì là không. */
@@ -175,13 +175,13 @@ export function ChatScreen() {
     // Chạy nếp TRƯỚC khi đọc, như màn Thời gian (27/11/2026). App mở vào Nhật ký: không
     // chạy ở đây thì ba ô số đầu màn thiếu giờ nếp cho tới khi ai đó mở Thời gian. Hỏng
     // thì thôi, màn vẫn chạy — nếp chỉ đỡ việc gõ.
-    await store.runRoutines(day).catch(() => []);
+    await store.runRoutines(day).catch(softly([]));
     const [summary, money, moneyTruoc, ganDay, nhac, hatDs, muoiToiHan, hatXua] = await Promise.all(
       [
         store.weekSummary(weekStartOf(day)),
         store.getMoney(monthOf(day)),
         // Tháng trước, cho dòng xu hướng của ô Tháng tự do.
-        store.getMoney(monthOf(addDays(`${monthOf(day)}-01`, -1))).catch(() => null),
+        store.getMoney(monthOf(addDays(`${monthOf(day)}-01`, -1))).catch(softly(null)),
         // Hai tuần đổ lại, để rút phím Ghi nhanh. Lấy cả đời thì phím tắt đóng băng theo
         // thói quen năm ngoái, mà việc của màn này là ghi chuyện hôm nay.
         store.listTimeEntries(addDays(day, -SUGGESTION_WINDOW_DAYS), day),
@@ -190,8 +190,8 @@ export function ChatScreen() {
         // không thêm nhịp chờ nào.
         store.listMoments(addDays(day, -GRAIN_WINDOW_DAYS), day),
         // Hai thứ kéo người ta quay lại. Trước 26/11/2026 chúng nằm ở hai màn không ai mở.
-        store.momentsDue(day).catch(() => []),
-        store.listMoments(cuTu, cuDen).catch(() => []),
+        store.momentsDue(day).catch(softly([])),
+        store.listMoments(cuTu, cuDen).catch(softly([])),
       ],
     );
 
@@ -315,7 +315,7 @@ export function ChatScreen() {
       {
         id: (lineCounter += 1),
         ai: 'mira',
-        chu: 'Xong phần làm quen. Từ giờ cứ gõ như vừa rồi, mỗi việc một câu. Ghi chi tiêu thêm vài ngày nữa là ô “tháng tự do” hiện số.',
+        chu: t('chat.onboardDone'),
       },
     ]);
   }, [buoc, coDuLieu, dangTai, thoiHoi]);
@@ -331,7 +331,7 @@ export function ChatScreen() {
     const dangHoi = buoc;
     if (dangHoi !== null && isNo(text)) {
       boQuaBuoc(dangHoi.id);
-      setDong((d) => [...d, { id: (lineCounter += 1), ai: 'mira', chu: 'Được, bỏ qua câu này.' }]);
+      setDong((d) => [...d, { id: (lineCounter += 1), ai: 'mira', chu: t('chat.skipThisOne') }]);
       return;
     }
 
@@ -361,7 +361,7 @@ export function ChatScreen() {
         {
           id: (lineCounter += 1),
           ai: 'mira',
-          chu: cause instanceof Error ? cause.message : 'Không đọc được câu này.',
+          chu: cause instanceof Error ? cause.message : t('chat.readFailed'),
         },
       ]);
     } finally {
@@ -470,7 +470,7 @@ export function ChatScreen() {
                 saving: false,
                 saved: true,
                 veT,
-                saveError: cause instanceof Error ? cause.message : 'Ghi hỏng giữa chừng.',
+                saveError: cause instanceof Error ? cause.message : t('chat.saveBrokeMidway'),
               }
             : x,
         ),
@@ -582,7 +582,7 @@ export function ChatScreen() {
             to="/tai-chinh"
             tone="tudo"
             icon="wallet"
-            label="tháng tự do"
+            label={t('chat.tileFreeMonths')}
             value={freeMonthsText(derived?.freeCapitalMonths ?? null)}
             trend={monthTrend(
               derived?.freeCapitalMonths ?? null,
@@ -593,7 +593,7 @@ export function ChatScreen() {
             to="/thoi-gian/personal"
             tone="banthan"
             icon="person"
-            label="bản thân tuần"
+            label={t('chat.tilePersonalWeek')}
             value={banThan === null || banThan === 0 ? null : wholeHours(banThan)}
             trend={summary?.previous == null ? null : minuteTrend(banThan, banThanTruoc, true)}
           />
@@ -601,7 +601,7 @@ export function ChatScreen() {
             to="/thoi-gian/waste"
             tone="phi"
             icon="hourglass"
-            label="lãng phí tuần"
+            label={t('chat.tileWasteWeek')}
             value={waste === null || waste.minutes === 0 ? null : wholeHours(waste.minutes)}
             trend={
               summary?.previous == null ? null : minuteTrend(waste?.minutes ?? 0, phiTruoc, false)
@@ -617,11 +617,11 @@ export function ChatScreen() {
         */}
         {denHan.map((nh) => (
           <div key={nh.id} className="bong bong--nhac">
-            <p className="bong__chu">{nh.text ?? 'Hôm nay chưa ghi gì. Một câu thôi cũng được.'}</p>
+            <p className="bong__chu">{nh.text ?? t('chat.reminderDefault')}</p>
             <p className="bong__chan">
-              <span className="sm">Nhắc lúc {nh.at}</span>
+              <span className="sm">{t('chat.remindAt', { at: nh.at })}</span>
               <button type="button" className="bong__go" onClick={() => void boQua(nh)}>
-                Bỏ qua hôm nay
+                {t('chat.skipToday')}
               </button>
             </p>
           </div>
@@ -633,7 +633,7 @@ export function ChatScreen() {
           <div className="chat__moi">
             {(tomTat.data?.muoiToiHan ?? 0) > 0 && (
               <Link to="/hu" className="chat__toihan">
-                Có {tomTat.data?.muoiToiHan} hạt muối tới hạn. Sau 42 ngày, nhìn lại nó thế nào ›
+                {t('chat.saltDue', { n: tomTat.data?.muoiToiHan ?? 0 })}
               </Link>
             )}
             {tomTat.data?.hatCu != null && (
@@ -642,17 +642,18 @@ export function ChatScreen() {
                 <p className="cu__t">“{tomTat.data.hatCu.text}”</p>
               </Link>
             )}
-            <p>Gõ một câu như nói với người quen, hoặc chạm một câu mẫu rồi sửa số:</p>
+            <p>{t('chat.invite')}</p>
             <div className="hoi__mau">
-              {GOI_Y.map((m) => (
+              {GOI_Y().map((m) => (
                 <button key={m} type="button" className="hoi__chip" onClick={() => dien(m)}>
                   {m}
                 </button>
               ))}
             </div>
             <p className="chat__nho">
-              Mira ghi luôn, không hỏi lại. Đọc sai thì chạm vào thẻ để sửa hoặc xoá. Việc nào ngày
-              nào cũng làm thì khai một nếp bên <Link to="/thoi-gian">Thời gian</Link>, khỏi gõ lại.
+              {rich(t('chat.autoHint'), {
+                link: <Link to="/thoi-gian">{t('common.tabTime')}</Link>,
+              })}
             </p>
           </div>
         )}
@@ -675,7 +676,7 @@ export function ChatScreen() {
           </div>
         ))}
 
-        {reading && <div className="bong bong--mira bong__cho">Đang đọc…</div>}
+        {reading && <div className="bong bong--mira bong__cho">{t('chat.reading')}</div>}
 
         {/*
           Ẩn trong lúc đang đọc, đang ghi và đang tải lại. Không ẩn thì câu hỏi CŨ nằm
@@ -684,12 +685,14 @@ export function ChatScreen() {
         {buoc !== null && !reading && !tomTat.loading && !dong.some((d) => d.saving === true) && (
           <div className="bong bong--mira bong--hoi">
             <p className="hoi__buoc">
-              Làm quen · {ONBOARD_STEPS.indexOf(buoc) + 1}/{ONBOARD_STEPS.length}
+              {t('chat.onboardStep', {
+                i: ONBOARD_STEPS.indexOf(buoc) + 1,
+                total: ONBOARD_STEPS.length,
+              })}
             </p>
             {dong.length === 0 && conLai.length === ONBOARD_STEPS.length && (
               <p className="bong__chu" style={{ marginBottom: 8 }}>
-                Chào bạn. Mira hỏi vài câu để có những con số đầu tiên. Trả lời như nói với người
-                quen, câu nào không muốn thì bỏ qua.
+                {t('chat.onboardHello')}
               </p>
             )}
             <p className="hoi__cau">{buoc.ask}</p>
@@ -706,7 +709,7 @@ export function ChatScreen() {
                 {buoc.skipLabel}
               </button>
               <button type="button" className="bong__go" onClick={() => boQuaBuoc(SKIP_ALL)}>
-                Để tôi tự ghi
+                {t('chat.letMeLog')}
               </button>
             </p>
           </div>
@@ -724,11 +727,11 @@ export function ChatScreen() {
           onKeyDown={(e) => {
             if (e.key === 'Enter') void gui();
           }}
-          placeholder="Hôm nay có gì?"
-          aria-label="Gõ một câu"
+          placeholder={t('chat.inputPlaceholder')}
+          aria-label={t('chat.inputLabel')}
         />
         <button type="button" onClick={() => void gui()} disabled={cau.trim() === '' || reading}>
-          Gửi
+          {t('chat.send')}
         </button>
       </div>
 
@@ -755,11 +758,7 @@ function Answer({
   const [typing, setDangGo] = useState(false);
 
   if (ketQua.source === 'unparsed' || ketQua.yChi.length === 0) {
-    return (
-      <p className="bong__chu">
-        Mira chưa hiểu câu này. Thử nói rõ hơn số giờ hoặc số tiền, hoặc ghi tay bên tab Thời gian.
-      </p>
-    );
+    return <p className="bong__chu">{t('chat.notUnderstood')}</p>;
   }
 
   // `khongGhi` và `chuaHieu` không ghi được, nên câu chỉ gồm hai loại đó thì không có gì
@@ -780,7 +779,7 @@ function Answer({
   return (
     <>
       {writable.length > 0 && (
-        <p className="bong__dau">{hetSach ? 'Đã xoá.' : headline(writable, dong)}</p>
+        <p className="bong__dau">{hetSach ? t('chat.deleted') : headline(writable, dong)}</p>
       )}
 
       {ketQua.yChi.map((y, i) => {
@@ -788,7 +787,7 @@ function Answer({
         if (sua === null) {
           return (
             <p key={i} className="y y--khong">
-              Đã xoá một mục.
+              {t('chat.deletedOne')}
             </p>
           );
         }
@@ -813,16 +812,17 @@ function Answer({
           Hoàn tác nằm ngay dưới đây. */}
       {dong.trung !== undefined && dong.trung.length > 0 && dong.undone !== true && !hetSach && (
         <p className="bong__trung">
-          Hôm nay đã có {dong.trung.map((t) => `“${t}”`).join(', ')} đúng như vậy rồi. Ghi thật thì
-          kệ, nhầm thì gỡ ở dưới.
+          {t('chat.duplicate', { items: dong.trung.map((x) => `“${x}”`).join(', ') })}
         </p>
       )}
 
-      {dong.saveError !== undefined && <p className="y y--khong">Ghi hỏng: {dong.saveError}</p>}
+      {dong.saveError !== undefined && (
+        <p className="y y--khong">{t('chat.saveFailedWith', { error: dong.saveError })}</p>
+      )}
 
       {writable.length > 0 && dong.saved === true && dong.undone !== true && !hetSach && (
         <p className="bong__chan">
-          <span className="bong__xong">Đã vào nhật ký</span>
+          <span className="bong__xong">{t('chat.inJournal')}</span>
           <button
             type="button"
             className="bong__go"
@@ -832,7 +832,7 @@ function Answer({
               onHoanTac();
             }}
           >
-            {typing ? 'Đang gỡ…' : '↺ Hoàn tác'}
+            {typing ? t('chat.undoing') : t('chat.undo')}
           </button>
         </p>
       )}
@@ -848,8 +848,8 @@ function Answer({
  * một việc vừa xảy ra trong nhật ký của người ta, nên nó đếm thật chứ không ghi cứng.
  */
 function headline(writable: readonly Intent[], dong: Dong): string {
-  if (dong.undone === true) return 'Đã gỡ lại.';
-  if (dong.saving === true) return 'Đang ghi…';
+  if (dong.undone === true) return t('chat.undone');
+  if (dong.saving === true) return t('chat.writing');
 
   const dem = { time: 0, grain: 0, money: 0 };
   for (const y of writable) {
@@ -858,12 +858,12 @@ function headline(writable: readonly Intent[], dong: Dong): string {
     else if (y.kind === 'money') dem.money += 1;
   }
   const phan = [
-    dem.time > 0 ? `${dem.time} mục giờ` : null,
-    dem.grain > 0 ? `${dem.grain} hạt` : null,
-    dem.money > 0 ? `${dem.money} ô tiền` : null,
+    dem.time > 0 ? t('chat.countTime', { n: dem.time }) : null,
+    dem.grain > 0 ? t('chat.countGrain', { n: dem.grain }) : null,
+    dem.money > 0 ? t('chat.countMoney', { n: dem.money }) : null,
   ].filter((x): x is string => x !== null);
 
-  return `Đã ghi ${phan.join(' · ')}`;
+  return t('chat.logged', { parts: phan.join(' · ') });
 }
 
 /**
@@ -886,7 +886,7 @@ function Mo({
 }) {
   if (onOpen === undefined) return <div className="y">{children}</div>;
   return (
-    <button type="button" className="y y--mo" onClick={onOpen} aria-label="Sửa hoặc xoá mục này">
+    <button type="button" className="y y--mo" onClick={onOpen} aria-label={t('chat.editAria')}>
       {children}
       <i className="y__toi" aria-hidden>
         ›
@@ -910,12 +910,7 @@ function IntentCard({
     return <p className="y y--khong">{y.why}</p>;
   }
   if (y.kind === 'unclear') {
-    return (
-      <p className="y y--khong">
-        Chỗ này Mira chưa đọc được: «{y.excerpt}». Những mục trên vẫn ghi được; chỗ này thì ghi tay
-        ở tab Thời gian.
-      </p>
-    );
+    return <p className="y y--khong">{t('chat.unclear', { excerpt: y.excerpt })}</p>;
   }
   if (y.kind === 'time') {
     return (
@@ -928,12 +923,12 @@ function IntentCard({
         {/* Viên ô, không phải chữ nối bằng dấu chấm: ô là thứ quyết định con số này rơi
             vào đâu, nên nó phải đọc được bằng một cái liếc. Nhãn tiếng Việt — giao diện
             này không có chỗ cho chữ "Work". */}
-        <i className={`vien vien--${y.bucket}`}>{BUCKET_LABEL_VI[y.bucket]}</i>
+        <i className={`vien vien--${y.bucket}`}>{bucketLabel(y.bucket)}</i>
         {/* Đoán thì phải nói là đoán.
             Mira không nhận ra việc này nên tự xếp vào Cá nhân. Ghi vẫn hơn bỏ, nhưng im
             lặng thì người dùng tưởng Mira hiểu — rồi một tháng sau ô Cá nhân phình lên
             toàn thứ họ không hề xếp vào đó, và họ không biết tại sao. */}
-        {y.bucketGuessed && <em className="y__doan">Mira đoán ô này · chạm để sửa</em>}
+        {y.bucketGuessed && <em className="y__doan">{t('chat.bucketGuessed')}</em>}
       </Mo>
     );
   }
@@ -944,7 +939,7 @@ function IntentCard({
           <i
             className={y.grain === 'candy' ? 'y__keo' : y.grain === 'seed' ? 'y__giong' : 'y__muoi'}
           />{' '}
-          {GRAIN_LABEL[y.grain]}
+          {grainLabel(y.grain)}
           {y.date !== homNay ? ` · ${labelDay(y.date)}` : ''}
         </b>
         <span>{y.text}</span>
@@ -954,7 +949,7 @@ function IntentCard({
   if (y.kind === 'reminder') {
     return (
       <Mo onOpen={onOpen}>
-        <b>🔔 Nhắc lúc {y.at}</b>
+        <b>🔔 {t('chat.remindAt', { at: y.at })}</b>
         <span>
           {shiftWeekday(y.days)}
           {y.text === null ? '' : ` · “${y.text}”`}
@@ -962,7 +957,7 @@ function IntentCard({
         {/* Nói thẳng giới hạn ngay tại chỗ đặt. Chữ "nhắc" làm người ta chờ điện thoại
             rung lên; không rung mà cũng không ai báo trước thì họ mất tin vào mọi con số
             khác trong app, chứ không chỉ mất tính năng này. */}
-        <em className="y__doan">Hiện trong khung này khi bạn mở Mira — không phải thông báo đẩy</em>
+        <em className="y__doan">{t('chat.notPush')}</em>
       </Mo>
     );
   }
@@ -970,11 +965,13 @@ function IntentCard({
   if (y.kind === 'question') return <AnswerQuestion topic={y.topic} n={n} />;
   return (
     <Mo onOpen={onOpen}>
-      <b>{MONEY_CELL_LABEL_VI[y.cell]}</b>
+      <b>{cellLabel(y.cell)}</b>
       <span>
         {y.adds ? `${y.cell === 'netIncome' ? '+' : '−'} ${vnd(y.vnd)}` : vnd(y.vnd)}
-        {y.adds ? '' : ' · đặt lại'}
-        {y.month !== monthOf(homNay) ? ` · tháng ${y.month.slice(5)}/${y.month.slice(0, 4)}` : ''}
+        {y.adds ? '' : t('chat.resetLevel')}
+        {y.month !== monthOf(homNay)
+          ? t('chat.inMonth', { m: y.month.slice(5), y: y.month.slice(0, 4) })
+          : ''}
       </span>
     </Mo>
   );

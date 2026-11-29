@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { JourneyNav } from '../../ui/JourneyNav';
 import { GOAL_TIER_CAP, type Goal, type GoalArea, type GoalTier } from '@mira/contract';
 import { store } from '../../lib/store';
 import { useAsync } from '../../lib/useAsync';
@@ -11,18 +12,12 @@ import { ReclaimCard } from './ReclaimCard';
 import { JourneyHeader } from './JourneyHeader';
 import { AreaGrid } from './AreaGrid';
 import { minutes as fmtMinutes } from '../../lib/format';
-import { HabitSection } from './HabitSection';
-import { HabitHistoryCard } from './HabitHistoryCard';
-import { habitSeries } from '../../lib/habits';
 import { Sheet } from '../../ui/Sheet';
 import { AddButton } from '../../ui/AddButton';
 import { RowActions } from '../../ui/RowActions';
-
-const TIER_LABEL: Record<GoalTier, string> = {
-  long: 'Dài hạn',
-  quarter: 'Quý',
-  rhythm: 'Nhịp tuần',
-};
+import { softly } from '../../lib/netIssue';
+import { t } from '../../i18n';
+import { areaLabel, tierLabel } from './labels';
 
 const TIER_ORDER: readonly GoalTier[] = ['long', 'quarter', 'rhythm'];
 
@@ -41,6 +36,7 @@ export function GoalScreen() {
   // Hai phần của cùng một màn: mục tiêu là cái đích, thói quen là bước hằng tuần đi tới
   // nó. Nằm trên URL để thẻ Trang chủ mở thẳng vào phần Thói quen.
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const xem: 'goal' | 'habit' = params.get('xem') === 'thoi-quen' ? 'habit' : 'goal';
   // Lọc theo mảng: trang Hành trình mở vào đây bằng ?nhom=health.
   const nhomRaw = params.get('nhom');
@@ -56,20 +52,12 @@ export function GoalScreen() {
       store.goalBudget(week),
       store.habitWeek(week),
       store.listGoals(),
-      store.listTimeEntries(tu, den).catch(() => []),
-      store.listMoments(tu, den).catch(() => []),
-      store.listMoneyEntries(tu, den).catch(() => []),
+      store.listTimeEntries(tu, den).catch(softly([])),
+      store.listMoments(tu, den).catch(softly([])),
+      store.listMoneyEntries(tu, den).catch(softly([])),
     ]);
-    // Mười hai tuần thói quen chỉ tải khi đang xem phần Thói quen: mười một lượt gọi nữa.
-    const habitWeeks = new Map<string, Awaited<ReturnType<typeof store.habitWeek>>>();
-    if (xem === 'habit') {
-      const ws = weekStarts(week, 12).filter((w) => w !== week);
-      const rs = await Promise.all(ws.map((w) => store.habitWeek(w).catch(() => [])));
-      ws.forEach((w, i) => habitWeeks.set(w, rs[i] ?? []));
-      habitWeeks.set(week, habits);
-    }
-    return { budget, habits, all, entries, moments, money, habitWeeks };
-  }, [week, xem]);
+    return { budget, habits, all, entries, moments, money };
+  }, [week]);
 
   const [tier, setTier] = useState<GoalTier>('quarter');
   const [area, setArea] = useState<GoalArea | null>(null);
@@ -136,7 +124,7 @@ export function GoalScreen() {
       setMoKhay(false);
       state.reload();
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : 'Không tạo được mục tiêu');
+      setError(cause instanceof Error ? cause.message : t('goal.createFailed'));
     }
   }
 
@@ -148,50 +136,13 @@ export function GoalScreen() {
 
   const doan = title.trim() === '' ? null : guessArea(title);
 
+  // Đường cũ ?xem=thoi-quen (thẻ Trang chủ, link đã lưu) đi sang màn Thói quen riêng.
+  if (xem === 'habit') return <Navigate to="/thoi-quen" replace />;
+
   return (
     <div className="screen-body">
+      <JourneyNav here="/muc-tieu" />
       <JourneyHeader goals={all} habits={state.data?.habits.length ?? 0} />
-
-      <div className="seg" role="tablist">
-        {(
-          [
-            ['goal', 'Mục tiêu'],
-            ['habit', 'Thói quen'],
-          ] as const
-        ).map(([v, ten]) => (
-          <button
-            key={v}
-            type="button"
-            role="tab"
-            aria-selected={xem === v}
-            onClick={() => setParams(v === 'habit' ? { xem: 'thoi-quen' } : {}, { replace: true })}
-          >
-            {ten}
-          </button>
-        ))}
-      </div>
-
-      {xem === 'habit' && state.data !== null && state.data !== undefined && (
-        <>
-          {/* Chưa có thói quen nào thì biểu đồ chỉ là mười hai vạch trống: ẩn. */}
-          {state.data.habits.length > 0 && (
-            <HabitHistoryCard
-              series={habitSeries(
-                weekStarts(week, 12),
-                state.data.habitWeeks,
-                week,
-                state.data.moments,
-              )}
-            />
-          )}
-          <HabitSection
-            weekStart={week}
-            weeks={state.data.habits}
-            goals={all ?? []}
-            onChanged={state.reload}
-          />
-        </>
-      )}
 
       {xem === 'goal' && (
         <>
@@ -206,15 +157,15 @@ export function GoalScreen() {
           {all !== null && nhomList.length === 0 && (
             <p className="empty">
               {nhom === null
-                ? 'Chưa có mục tiêu nào. Ít thì thường đi được xa hơn.'
-                : `Chưa có mục tiêu nào ở mảng ${AREA[nhom].label.toLowerCase()}.`}
+                ? t('goal.emptyAll')
+                : t('goal.emptyArea', { area: areaLabel(nhom).toLowerCase() })}
             </p>
           )}
 
           {nhomList.map(({ key, goals }) => (
             <section key={key ?? 'khac'}>
               <div className="label">
-                {key === null ? 'Chưa xếp mảng' : AREA[key].label} ·{' '}
+                {key === null ? t('goal.unsorted') : areaLabel(key)} ·{' '}
                 <span className="label__so">{goals.length}</span>
               </div>
               {goals.map((goal) => (
@@ -226,7 +177,7 @@ export function GoalScreen() {
                   habits={(state.data?.habits ?? []).filter((w) => w.habit.goalId === goal.id)}
                   ending={ending?.id === goal.id}
                   editing={sua?.id === goal.id}
-                  onOpenHabits={() => setParams({ xem: 'thoi-quen' }, { replace: true })}
+                  onOpenHabits={() => navigate('/thoi-quen')}
                   onEnd={() => setEnding(goal)}
                   onHandOver={(to) => void end(goal, to)}
                   onEdit={() => setSua(sua?.id === goal.id ? null : goal)}
@@ -243,7 +194,7 @@ export function GoalScreen() {
             </section>
           ))}
 
-          <AddButton label="Thêm mục tiêu" onPress={moKhay} />
+          <AddButton label={t('goal.addGoal')} onPress={moKhay} />
 
           {/* Thay hai thẻ "Nguyên liệu lấy từ đâu" / "Không đủ nguyên liệu" (27/11/2026): thẻ cũ
           lấy giờ lãng phí đã ghi làm nguồn, nên càng lãng phí càng "đủ". Xem lib/reclaim.ts. */}
@@ -257,15 +208,15 @@ export function GoalScreen() {
           )}
 
           <Link to="/chi-so" className="sm">
-            Xem mọi chỉ số so với mục tiêu ›
+            {t('goal.seeAllMetrics')}
           </Link>
 
-          <Sheet open={sheetOpen} headline="Thêm mục tiêu" onClose={() => setMoKhay(false)}>
+          <Sheet open={sheetOpen} headline={t('goal.addGoal')} onClose={() => setMoKhay(false)}>
             <input
               id="goal-title"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              placeholder="Bạn muốn làm thêm điều gì?"
+              placeholder={t('goal.titlePlaceholder')}
               style={{
                 marginTop: 10,
                 width: '100%',
@@ -273,23 +224,25 @@ export function GoalScreen() {
                 border: '1.5px solid #d7dfe9',
                 borderRadius: 12,
                 padding: '10px 12px',
-                fontSize: 16,
+                fontSize: 'var(--fs-lg)',
               }}
             />
 
             <div className="sm" style={{ marginTop: 12 }}>
-              Mảng
-              {area === null && doan !== null ? ` · Mira đoán: ${AREA[doan].label}` : ''}
+              {t('goal.areaLabel')}
+              {area === null && doan !== null
+                ? ` · ${t('goal.miraGuess', { area: areaLabel(doan) })}`
+                : ''}
             </div>
             <AreaPicker value={area} onChange={setArea} />
 
             <div className="sm" style={{ marginTop: 12 }}>
-              Tầng
+              {t('goal.tierLabel')}
             </div>
             <div className="pills">
               {TIER_ORDER.map((t) => (
                 <button key={t} type="button" aria-pressed={tier === t} onClick={() => setTier(t)}>
-                  {TIER_LABEL[t]}
+                  {tierLabel(t)}
                   {all !== null && (
                     <span className="pill-dem">
                       {' '}
@@ -313,10 +266,10 @@ export function GoalScreen() {
                   border: '1.5px solid #d7dfe9',
                   borderRadius: 12,
                   padding: '10px 12px',
-                  fontSize: 16,
+                  fontSize: 'var(--fs-lg)',
                 }}
               />
-              <span className="sm">giờ mỗi tuần, lấy từ giờ lãng phí</span>
+              <span className="sm">{t('goal.hoursFromWaste')}</span>
             </div>
             <button
               type="button"
@@ -332,11 +285,13 @@ export function GoalScreen() {
                 fontWeight: 600,
               }}
             >
-              {full ? `Tầng ${TIER_LABEL[tier].toLowerCase()} đã đầy` : 'Tạo mục tiêu'}
+              {full
+                ? t('goal.tierFull', { tier: tierLabel(tier).toLowerCase() })
+                : t('goal.createGoal')}
             </button>
             {full && (
               <p className="empty" style={{ marginTop: 10 }}>
-                Tối đa {cap} mục tiêu ở tầng này. Bỏ bớt một cái đã. Mira không bán chỗ gỡ trần.
+                {t('goal.capNote', { cap })}
               </p>
             )}
             {error !== null && (
@@ -368,7 +323,7 @@ function AreaPicker({
           aria-pressed={value === a}
           onClick={() => onChange(value === a ? null : a)}
         >
-          {AREA[a].label}
+          {areaLabel(a)}
         </button>
       ))}
     </div>
@@ -406,10 +361,13 @@ function GoalCard({
     <div className="card" style={{ padding: '14px 18px' }}>
       <div className="row">
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 16, fontWeight: 600 }}>{goal.title}</div>
+          <div style={{ fontSize: 'var(--fs-lg)', fontWeight: 600 }}>{goal.title}</div>
           <div className="sm">
-            {TIER_LABEL[goal.tier]} · {fmtMinutes(goal.weeklyMinutes)} mỗi tuần
-            {goal.expiresOn === null ? '' : ` · hết hạn ${goal.expiresOn}`}
+            {t('goal.goalLine', {
+              tier: tierLabel(goal.tier),
+              time: fmtMinutes(goal.weeklyMinutes),
+            })}
+            {goal.expiresOn === null ? '' : ` · ${t('goal.expires', { date: goal.expiresOn })}`}
           </div>
           <GoalHabits habits={habits} onOpen={onOpenHabits} />
         </div>
@@ -434,7 +392,7 @@ function GoalCard({
       {ending ? (
         <div style={{ marginTop: 12 }}>
           <div className="sm" style={{ marginBottom: 8 }}>
-            Số giờ này chuyển sang đâu?
+            {t('goal.handOverQ')}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {others.map((other) => (
@@ -463,21 +421,25 @@ function GoalCard({
                 color: 'var(--fg-dim)',
               }}
             >
-              Trả lại cho mình, chưa định làm gì
+              {t('goal.handOverSelf')}
             </button>
           </div>
         </div>
       ) : (
         <>
           <div className="row-foot" style={{ marginTop: 10 }}>
-            <button type="button" onClick={onEnd} style={{ fontSize: 14, color: 'var(--fg-dim)' }}>
-              Kết thúc mục tiêu này
+            <button
+              type="button"
+              onClick={onEnd}
+              style={{ fontSize: 'var(--fs-md)', color: 'var(--fg-dim)' }}
+            >
+              {t('goal.endGoal')}
             </button>
             <RowActions
               onEdit={onEdit}
               editing={editing}
               onDelete={onDelete}
-              question={`Xoá hẳn “${goal.title}”?`}
+              question={t('goal.deleteQ', { title: goal.title })}
             />
           </div>
 
@@ -533,7 +495,7 @@ function EditGoal({ goal, onDone }: { readonly goal: Goal; readonly onDone: () =
       });
       onDone();
     } catch (cause: unknown) {
-      setLoi(cause instanceof Error ? cause.message : 'Không lưu được.');
+      setLoi(cause instanceof Error ? cause.message : t('common.saveFailed'));
       setDangChay(false);
     }
   }
@@ -544,8 +506,8 @@ function EditGoal({ goal, onDone }: { readonly goal: Goal; readonly onDone: () =
         className="edit__text"
         value={title}
         onChange={(event) => setTitle(event.target.value)}
-        placeholder="Bạn muốn làm thêm điều gì?"
-        aria-label="Tên mục tiêu"
+        placeholder={t('goal.titlePlaceholder')}
+        aria-label={t('goal.goalNameAria')}
       />
       <AreaPicker value={area} onChange={setArea} />
       <div className="edit__row" style={{ marginTop: 10 }}>
@@ -553,16 +515,16 @@ function EditGoal({ goal, onDone }: { readonly goal: Goal; readonly onDone: () =
           value={hours}
           onChange={(event) => setHours(event.target.value)}
           inputMode="decimal"
-          aria-label="Số giờ mỗi tuần"
+          aria-label={t('goal.hoursPerWeekAria')}
         />
-        <span className="sm">giờ mỗi tuần</span>
+        <span className="sm">{t('goal.hoursPerWeek')}</span>
         <button
           type="button"
           className="edit__save"
           disabled={!hopLe || busy || !changed}
           onClick={() => void save()}
         >
-          {busy ? 'Đang lưu…' : 'Lưu'}
+          {busy ? t('common.saving') : t('common.save')}
         </button>
       </div>
       {loi !== null && (

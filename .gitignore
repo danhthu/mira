@@ -6,6 +6,8 @@ build/
 .expo/
 ios/
 android/
+# App Capacitor của Mira thì commit (có .gitignore riêng bên trong).
+!code/web/android/
 .DS_Store
 *.log
 
@@ -30,3 +32,12 @@ code/be/ra/
 # nhanh khi đang làm — tuyệt đối không lên git.
 .env.local
 .env.*.local
+
+# Chuỗi kết nối Supabase của role mira_app (sinh bởi src/cli/supabaseSetup.ts). Bí mật.
+code/be/.env.supabase
+code/be/.env.*
+!code/be/.env.example
+
+# Bản build Android để tải lên Play (aab có chữ ký): không commit.
+code/web/release/
+code/web/android/local.properties

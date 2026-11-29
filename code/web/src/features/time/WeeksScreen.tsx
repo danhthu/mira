@@ -4,6 +4,8 @@ import { useAsync } from '../../lib/useAsync';
 import { addDays, today, weekStartOf } from '../../lib/date';
 import { weekStarts } from '../../lib/weekly';
 import { WeeklyCard } from './WeeklyCard';
+import { softly } from '../../lib/netIssue';
+import { t } from '../../i18n';
 
 /**
  * "Xem tất cả" của thẻ Tổng quan tuần này: mười hai tuần, cột chồng bốn nhóm. Thẻ này
@@ -16,7 +18,7 @@ export function WeeksScreen() {
     const den = addDays(week, 6);
     const [entries, moments] = await Promise.all([
       store.listTimeEntries(tu, den),
-      store.listMoments(tu, den).catch(() => []),
+      store.listMoments(tu, den).catch(softly([])),
     ]);
     return { entries, moments };
   }, [week]);
@@ -24,9 +26,9 @@ export function WeeksScreen() {
   return (
     <div className="screen-body">
       <Link to="/thoi-gian" className="sm">
-        ‹ Thời gian
+        ‹ {t('common.tabTime')}
       </Link>
-      <div className="title">Từng tuần</div>
+      <div className="title">{t('time.weekByWeek')}</div>
       {state.data !== null && state.data !== undefined && (
         <WeeklyCard
           weeks={weekStarts(week)}

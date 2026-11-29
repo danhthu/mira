@@ -7,11 +7,12 @@
  */
 import { createClient, MiraApiError } from '@mira/api-client';
 import { getToken } from './session';
+import { lang } from '../i18n';
 
 /** Mặc định trỏ về máy chủ phát triển; bản phát hành đặt VITE_API_BASE_URL khi build. */
 const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8787';
 
-export const store = createClient({ baseUrl, token: getToken });
+export const store = createClient({ baseUrl, token: getToken, lang });
 
 export { MiraApiError };
 

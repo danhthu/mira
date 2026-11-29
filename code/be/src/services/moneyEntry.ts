@@ -30,10 +30,10 @@ const TRAN_VND = 1_000_000_000_000;
 function checkAmount(raw: unknown): number {
   const n = typeof raw === 'number' ? raw : Number(String(raw ?? '').replace(/[^\d]/g, ''));
   if (!Number.isInteger(n) || n <= 0) {
-    throw badRequest('Số tiền phải là số nguyên dương.');
+    throw badRequest('err.amountPositive');
   }
   if (n > TRAN_VND) {
-    throw badRequest('Số tiền lớn bất thường. Kiểm lại số chữ số.');
+    throw badRequest('err.amountHuge');
   }
   return n;
 }
@@ -42,7 +42,7 @@ function checkNote(raw: unknown): string | null {
   if (raw === null || raw === undefined) return null;
   const s = String(raw).trim().replace(/\s+/g, ' ');
   if (s === '') return null;
-  if (s.length > 120) throw badRequest('Ghi chú dài quá 120 ký tự.');
+  if (s.length > 120) throw badRequest('err.noteLong');
   return s;
 }
 
@@ -84,7 +84,7 @@ export async function updateMoneyEntry(
     categoryId: category === undefined ? undefined : (category?.id ?? null),
     note: dto.note === undefined ? undefined : checkNote(dto.note),
   });
-  if (ra === null) throw notFound('Không có khoản tiền nào với id này.');
+  if (ra === null) throw notFound('err.noMoneyEntry');
   return ra;
 }
 
@@ -94,5 +94,5 @@ export async function deleteMoneyEntry(
   id: string,
 ): Promise<void> {
   const ra = await deps.moneyEntries.softDelete(userId, id);
-  if (ra === null) throw notFound('Không có khoản tiền nào với id này.');
+  if (ra === null) throw notFound('err.noMoneyEntry');
 }

@@ -11,9 +11,16 @@
  * `VITE_GOOGLE_CLIENT_ID` **không phải bí mật** — nó nằm công khai trong gói JS. Chưa đặt
  * thì `googleBat` là false và màn đăng nhập ẩn nút đi thay vì hiện một nút hỏng.
  *
- * Khuôn lấy từ Vessel360 `web/src/lib/googleSignIn.ts`. Phần Capacitor/Android bỏ đi vì
- * Mira hiện chỉ có web.
+ * Khuôn lấy từ Vessel360 `web/src/lib/googleSignIn.ts`.
+ *
+ * App Android (29/11/2026): nút của Google không chạy trong WebView, nên app mở bảng chọn
+ * tài khoản của chính Android qua `@capacitor-firebase/authentication` (skipNativeAuth:
+ * chỉ lấy ID token, không tạo phiên Firebase). Cần `android/app/google-services.json` và
+ * SHA-1 của khoá upload + khoá ký Play trong Firebase. Audience của ID token là web client
+ * ID, nên máy chủ kiểm như bản web.
  */
+import { Capacitor } from '@capacitor/core';
+import { lang, t } from '../i18n';
 
 export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '';
 export const googleEnabled = GOOGLE_CLIENT_ID !== '';
@@ -46,11 +53,11 @@ function loadGsi(): Promise<GsiId> {
     s.onload = () =>
       window.google?.accounts?.id
         ? resolve(window.google.accounts.id)
-        : reject(new Error('Không tải được Google Sign-In.'));
+        : reject(new Error(t('lib.googleLoadFailed')));
     s.onerror = () => {
       // Xoá để lần bấm sau thử lại được; giữ promise hỏng thì nút chết vĩnh viễn.
       loading = null;
-      reject(new Error('Không tải được Google Sign-In.'));
+      reject(new Error(t('lib.googleLoadFailed')));
     };
     document.head.appendChild(s);
   });
@@ -80,12 +87,37 @@ export async function renderGoogleButton(
     text: 'continue_with',
     logo_alignment: 'center',
     width: Math.min(400, Math.max(200, Math.round(el.getBoundingClientRect().width) || 320)),
-    locale: 'vi',
+    locale: lang(),
   });
+}
+
+/** Đang chạy trong app Android (Capacitor), không phải trình duyệt. */
+export const isNative = Capacitor.isNativePlatform();
+
+/** App: mở bảng chọn tài khoản Google của Android, trả ID token. Người dùng đóng bảng thì null. */
+export async function nativeGoogleIdToken(): Promise<string | null> {
+  const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
+  try {
+    const r = await FirebaseAuthentication.signInWithGoogle();
+    return r.credential?.idToken ?? null;
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (/cancel/i.test(msg)) return null;
+    throw e;
+  }
 }
 
 /** Sau khi thoát thì đừng tự đăng nhập lại bằng Google. */
 export function googleSignOut(): void {
+  if (isNative) {
+    // Quên phiên Google trên máy, để lần sau được chọn lại tài khoản.
+    void import('@capacitor-firebase/authentication')
+      .then(({ FirebaseAuthentication }) => FirebaseAuthentication.signOut())
+      .catch(() => {
+        /* bỏ qua */
+      });
+    return;
+  }
   try {
     window.google?.accounts?.id?.disableAutoSelect();
   } catch {

@@ -12,12 +12,29 @@ import { habitSeries } from '../../lib/habits';
 import { budgetRows, budgetTotal, monthPace } from '../../lib/budget';
 import { GOLDEN_HOURS } from '../../lib/features';
 import { buildKpis, countByStatus, suggest, type Kpi, type KpiStatus } from '../../lib/kpi';
+import { softly } from '../../lib/netIssue';
+import { currencySymbol } from '../../lib/currency';
+import { amountForInput, parseAmount } from '../../lib/amount';
+import { t } from '../../i18n';
 
+// Chữ của một người nói về chính mình, không phải chữ của bảng điều hành (28/11/2026,
+// theo ý Founder: "chỉ số thiết kế lại cho đúng cá nhân"). Cách tính không đổi.
 const NHAN: Record<KpiStatus, string> = {
-  dat: 'Đạt',
-  'theo-doi': 'Theo dõi',
-  'chu-y': 'Cần chú ý',
-  'chua-co': 'Chưa có số',
+  dat: t('kpi.statusReached'),
+  'theo-doi': t('kpi.statusClose'),
+  'chu-y': t('kpi.statusWatch'),
+  'chua-co': t('kpi.statusNoData'),
+};
+
+/** Thứ tự trên thanh tổng: tốt trước, chưa có số sau cùng. */
+const THU_TU: readonly KpiStatus[] = ['dat', 'theo-doi', 'chu-y', 'chua-co'];
+
+/** Mỗi nhóm trả lời một câu người ta tự hỏi mình. */
+const CAU_HOI: Record<string, string> = {
+  'lang-phi': t('kpi.qWaste'),
+  'muc-tieu': t('kpi.qGoals'),
+  'tai-chinh': t('kpi.qMoney'),
+  'nguoi-va-nhip': t('kpi.qPeople'),
 };
 
 const fmtMin = (m: number) => fmtMinutes(Math.round(m));
@@ -49,17 +66,17 @@ export function KpiScreen() {
     const ws4 = [1, 2, 3, 4].map((i) => addDays(week, -7 * i));
     const [entries, moments, money, goals, budget, cats, targets, cur, prev, habitWeeks, sums] =
       await Promise.all([
-        store.listTimeEntries(tu, den).catch(() => []),
-        store.listMoments(tu, den).catch(() => []),
-        store.listMoneyEntries(tu, den).catch(() => []),
+        store.listTimeEntries(tu, den).catch(softly([])),
+        store.listMoments(tu, den).catch(softly([])),
+        store.listMoneyEntries(tu, den).catch(softly([])),
         store.listGoals(),
         store.goalBudget(week),
         store.listMoneyCategories(),
         store.getTargets(),
-        store.getMoney(month).catch(() => null),
-        store.getMoney(prevMonth(month)).catch(() => null),
-        Promise.all(ws4.map((w) => store.habitWeek(w).catch(() => []))),
-        Promise.all(ws4.map((w) => store.weekSummary(w).catch(() => null))),
+        store.getMoney(month).catch(softly(null)),
+        store.getMoney(prevMonth(month)).catch(softly(null)),
+        Promise.all(ws4.map((w) => store.habitWeek(w).catch(softly([])))),
+        Promise.all(ws4.map((w) => store.weekSummary(w).catch(softly(null)))),
       ]);
     return {
       entries,
@@ -148,21 +165,8 @@ export function KpiScreen() {
   return (
     <div className="screen-body">
       <JourneyNav here="/chi-so" />
-      <div className="row">
-        <div className="title">Chỉ số</div>
-        <div className="sm">
-          {groups === null ? '' : `${groups.reduce((t, g) => t + g.items.length, 0)} chỉ số`}
-        </div>
-      </div>
 
-      {dem !== null && (
-        <div className="kpi-tong">
-          <TongO so={dem.dat} chu="chỉ số đạt" lop="dat" />
-          <TongO so={dem['theo-doi']} chu="cần theo dõi" lop="theo-doi" />
-          <TongO so={dem['chu-y']} chu="cần chú ý" lop="chu-y" />
-          <TongO so={dem['chua-co']} chu="chưa có số" lop="chua-co" />
-        </div>
-      )}
+      {dem !== null && <KpiSummary dem={dem} />}
 
       {d !== null && d !== undefined && (
         <TargetsCard
@@ -197,7 +201,7 @@ export function KpiScreen() {
         <section key={g.id} className={`card kpi-nhom kpi-nhom--${g.id}`}>
           <div className="kpi-nhom__dau">
             <h2>{g.name}</h2>
-            <span className="kpi-nhom__cot">Hiện tại so với mục tiêu</span>
+            {CAU_HOI[g.id] !== undefined && <p className="kpi-nhom__hoi">{CAU_HOI[g.id]}</p>}
           </div>
           {g.items.map((k) => (
             <KpiRow key={k.id} k={k} />
@@ -206,46 +210,54 @@ export function KpiScreen() {
       ))}
 
       <div className="sm kpi-chu">
-        <p>
-          Cách đọc: mỗi chỉ số là phần trăm của mục tiêu, càng cao càng tốt. Với lãng phí, 100%
-          nghĩa là đã xuống tới mục tiêu. Vạch đen là mục tiêu; nền nhạt là ba vùng: cần chú ý, theo
-          dõi, đạt.
-        </p>
-        <p>
-          Mục tiêu ghi “bạn đặt” là của bạn. “Mira gợi ý” là mức đầu trừ 10%, bậc đầu của thang mục
-          tiêu, cho tới khi bạn tự đặt. “Quy tắc chung” là mốc phổ biến (quỹ dự phòng 6 tháng, đầu
-          tư 20% thu nhập), không phải lời khuyên tài chính riêng cho bạn.
-        </p>
-        <p>Chạm một chỉ số để mở màn có số gốc.</p>
+        <p>{t('kpi.footnote')}</p>
       </div>
     </div>
   );
 }
 
-function TongO({
-  so,
-  chu,
-  lop,
-}: {
-  readonly so: number;
-  readonly chu: string;
-  readonly lop: KpiStatus;
-}) {
+/**
+ * Thẻ tổng (28/11/2026, theo ý Founder): một thanh ngang chia màu theo số chỉ số mỗi
+ * trạng thái, số và chữ nằm dưới thanh. Thay cho bốn ô trên nền xanh đậm.
+ */
+function KpiSummary({ dem }: { readonly dem: Record<KpiStatus, number> }) {
+  const tong = THU_TU.reduce((t, s) => t + dem[s], 0);
   return (
-    <div className="kpi-tong__o">
-      <span className={`kpi-cham kpi-cham--${lop}`} aria-hidden="true" />
-      <div>
-        <b>{so}</b>
-        <span>{chu}</span>
+    <section className="card kpi-sum">
+      <div className="row">
+        <b className="kpi-sum__ten">{t('kpi.myPicture')}</b>
+        <span className="sm">{t('kpi.metricsCount', { n: tong })}</span>
       </div>
-    </div>
+      <div
+        className="kpi-sum__thanh"
+        role="img"
+        aria-label={THU_TU.map((s) =>
+          t('kpi.summaryPart', { n: dem[s], label: NHAN[s].toLowerCase() }),
+        ).join(', ')}
+      >
+        {THU_TU.filter((s) => dem[s] > 0).map((s) => (
+          <i key={s} className={`kpi-sum__doan kpi-sum__doan--${s}`} style={{ flexGrow: dem[s] }} />
+        ))}
+      </div>
+      <div className="kpi-sum__so">
+        {THU_TU.map((s) => (
+          <div key={s} className={dem[s] === 0 ? 'is-0' : undefined}>
+            <b>
+              <i className={`kpi-sum__cham kpi-sum__doan--${s}`} aria-hidden="true" />
+              {dem[s]}
+            </b>
+            <span>{NHAN[s]}</span>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
 const NGUON: Record<string, string> = {
-  user: 'bạn đặt',
-  suggested: 'Mira gợi ý',
-  rule: 'quy tắc chung',
+  user: t('kpi.srcUser'),
+  suggested: t('kpi.srcSuggested'),
+  rule: t('kpi.srcRule'),
 };
 
 function KpiRow({ k }: { readonly k: Kpi }) {
@@ -257,36 +269,23 @@ function KpiRow({ k }: { readonly k: Kpi }) {
       <div className="kpi__trai">
         <b className="kpi__ten">{k.name}</b>
         <span className="kpi__so">{k.detail}</span>
-        <span className="kpi__nguon">
-          {k.source}
-          {k.targetFrom === null ? '' : ` · mục tiêu: ${NGUON[k.targetFrom]}`}
-        </span>
+        {/* Chỉ còn nói mục tiêu của ai; nguồn số nằm ở màn mở ra khi chạm. */}
+        {k.targetFrom !== null && (
+          <span className="kpi__nguon">
+            {t('kpi.targetFrom', { src: NGUON[k.targetFrom] ?? '' })}
+          </span>
+        )}
       </div>
       <div className="kpi__phai">
         <div className="kpi__thanh" aria-hidden="true">
-          <i className="kpi__vung kpi__vung--chu-y" style={{ left: 0, width: x(k.yellowAt) }} />
-          <i
-            className="kpi__vung kpi__vung--theo-doi"
-            style={{ left: x(k.yellowAt), width: `calc(${x(k.greenAt)} - ${x(k.yellowAt)})` }}
-          />
-          <i className="kpi__vung kpi__vung--dat" style={{ left: x(k.greenAt), right: 0 }} />
           {k.pct !== null && (
             <i className={`kpi__dat kpi__dat--${k.status}`} style={{ width: x(k.pct) }} />
           )}
           <i className="kpi__moc" style={{ left: x(k.greenAt) }} />
         </div>
-        <span className="kpi__nguong">
-          {k.pct === null ? k.missing : `Ngưỡng theo dõi ${k.yellowAt}% · đạt ${k.greenAt}%`}
-        </span>
+        {k.pct === null && k.missing !== null && <span className="kpi__nguong">{k.missing}</span>}
       </div>
       <div className="kpi__ket">
-        <b className={`kpi__pct kpi__pct--${k.status}`}>
-          {k.pct === null
-            ? '—'
-            : k.pct >= 200
-              ? '200%+'
-              : `${String(Math.round(k.pct * 10) / 10).replace('.', ',')}%`}
-        </b>
         <span className={`kpi__nhan kpi__nhan--${k.status}`}>{NHAN[k.status]}</span>
       </div>
     </Link>
@@ -309,7 +308,7 @@ function TargetsCard({
   const [mo, setMo] = useState(false);
   const [phut, setPhut] = useState(targets.wasteMinutesDaily?.toString() ?? '');
   const [tien, setTien] = useState(
-    targets.wasteMoneyWeekly === null ? '' : String(targets.wasteMoneyWeekly / 1000),
+    targets.wasteMoneyWeekly === null ? '' : amountForInput(targets.wasteMoneyWeekly),
   );
   const [vang, setVang] = useState(
     targets.goldenMinutesWeekly === null ? '' : String(targets.goldenMinutesWeekly / 60),
@@ -322,54 +321,57 @@ function TargetsCard({
     return Number.isFinite(v) && v >= 0 ? v : undefined;
   };
 
+  const tienHop = (v: number): number | undefined => (Number.isFinite(v) && v >= 0 ? v : undefined);
+
   async function luu(): Promise<void> {
-    const t = {
+    const dat = {
       wasteMinutesDaily: so(phut, 1),
-      wasteMoneyWeekly: so(tien, 1000),
+      // Tiền nhập thẳng, gõ tắt k/m/b được (29/11/2026); trước đây nhập theo nghìn.
+      wasteMoneyWeekly: tien.trim() === '' ? null : tienHop(parseAmount(tien)),
       goldenMinutesWeekly: so(vang, 60),
     };
-    if (Object.values(t).some((v) => v === undefined)) {
-      setLoi('Chỉ nhập số. Để trống là chưa đặt.');
+    if (Object.values(dat).some((v) => v === undefined)) {
+      setLoi(t('kpi.onlyNumbers'));
       return;
     }
     try {
-      await store.putTargets(t as PersonalTargets);
+      await store.putTargets(dat as PersonalTargets);
       setLoi(null);
       setMo(false);
       onSaved();
     } catch (e: unknown) {
-      setLoi(e instanceof Error ? e.message : 'Không lưu được.');
+      setLoi(e instanceof Error ? e.message : t('common.saveFailed'));
     }
   }
 
   const tomTat = [
     targets.wasteMinutesDaily === null
       ? null
-      : `lãng phí ≤ ${fmtMin(targets.wasteMinutesDaily)}/ngày`,
-    targets.wasteMoneyWeekly === null ? null : `tiền phí ≤ ${vnd(targets.wasteMoneyWeekly)}/tuần`,
+      : t('kpi.sumWaste', { x: fmtMin(targets.wasteMinutesDaily) }),
+    targets.wasteMoneyWeekly === null
+      ? null
+      : t('kpi.sumMoney', { x: vnd(targets.wasteMoneyWeekly) }),
     !GOLDEN_HOURS || targets.goldenMinutesWeekly === null
       ? null
-      : `giờ vàng ≥ ${fmtMin(targets.goldenMinutesWeekly)}/tuần`,
+      : t('kpi.sumGolden', { x: fmtMin(targets.goldenMinutesWeekly) }),
   ].filter((x) => x !== null);
 
   return (
     <div className="card">
       <div className="row">
-        <div className="label">Mục tiêu của tôi</div>
+        <div className="label">{t('kpi.myTargets')}</div>
         <button type="button" className="nhac__them" onClick={() => setMo(!mo)}>
-          {mo ? 'Đóng' : tomTat.length === 0 ? 'Đặt mục tiêu' : 'Sửa'}
+          {mo ? t('common.close') : tomTat.length === 0 ? t('kpi.setTargets') : t('common.edit')}
         </button>
       </div>
       {!mo && (
         <p className="sm day__chu">
-          {tomTat.length === 0
-            ? 'Chưa đặt. Mira đang dùng gợi ý: mức đầu của bạn trừ 10%.'
-            : tomTat.join(' · ')}
+          {tomTat.length === 0 ? t('kpi.notSetYet') : tomTat.join(' · ')}
         </p>
       )}
       {mo && (
         <div className="kpi-dat">
-          <label htmlFor="mt-phut">Giờ lãng phí tối đa mỗi ngày</label>
+          <label htmlFor="mt-phut">{t('kpi.labelWasteMin')}</label>
           <div className="kpi-dat__o">
             <input
               id="mt-phut"
@@ -378,13 +380,13 @@ function TargetsCard({
               placeholder={
                 suggestions.wasteMinutesDaily === null
                   ? ''
-                  : `gợi ý ${suggestions.wasteMinutesDaily}`
+                  : t('kpi.suggestion', { n: suggestions.wasteMinutesDaily })
               }
               onChange={(e) => setPhut(e.target.value)}
             />
-            <span className="sm">phút</span>
+            <span className="sm">{t('kpi.unitMinutes')}</span>
           </div>
-          <label htmlFor="mt-tien">Tiền lãng phí tối đa mỗi tuần</label>
+          <label htmlFor="mt-tien">{t('kpi.labelWasteMoney')}</label>
           <div className="kpi-dat__o">
             <input
               id="mt-tien"
@@ -393,15 +395,15 @@ function TargetsCard({
               placeholder={
                 suggestions.wasteMoneyWeekly === null
                   ? ''
-                  : `gợi ý ${suggestions.wasteMoneyWeekly / 1000}`
+                  : t('kpi.suggestion', { n: amountForInput(suggestions.wasteMoneyWeekly) })
               }
               onChange={(e) => setTien(e.target.value)}
             />
-            <span className="sm">nghìn đồng</span>
+            <span className="sm">{currencySymbol()}</span>
           </div>
           {GOLDEN_HOURS && (
             <>
-              <label htmlFor="mt-vang">Giờ vàng mỗi tuần</label>
+              <label htmlFor="mt-vang">{t('kpi.labelGolden')}</label>
               <div className="kpi-dat__o">
                 <input
                   id="mt-vang"
@@ -409,14 +411,14 @@ function TargetsCard({
                   value={vang}
                   onChange={(e) => setVang(e.target.value)}
                 />
-                <span className="sm">giờ</span>
+                <span className="sm">{t('kpi.unitHours')}</span>
               </div>
             </>
           )}
           <div className="row" style={{ marginTop: 12 }}>
-            <span className="sm faint">Để trống là chưa đặt.</span>
+            <span className="sm faint">{t('kpi.blankNotSet')}</span>
             <button type="button" className="edit__save" onClick={() => void luu()}>
-              Lưu
+              {t('common.save')}
             </button>
           </div>
           {loi !== null && <p className="sm day__chu">{loi}</p>}

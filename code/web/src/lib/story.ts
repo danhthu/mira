@@ -1,4 +1,6 @@
 import type { Moment, TimeBucket, TimeEntry } from '@mira/contract';
+import { t as tr } from '../i18n';
+import { minutes as fmtMin } from './format';
 
 /**
  * Bộ dò sự kiện cho màn "Sáu tháng của bạn".
@@ -73,11 +75,11 @@ interface WeekCount {
 }
 
 const TEN: Record<TimeBucket | 'golden', string> = {
-  work: 'Công việc',
-  family: 'Giờ gia đình',
-  personal: 'Giờ cá nhân',
-  waste: 'Giờ lãng phí',
-  golden: 'Giờ vàng',
+  work: tr('lib.storyWork'),
+  family: tr('lib.storyFamily'),
+  personal: tr('lib.storyPersonal'),
+  waste: tr('lib.storyWaste'),
+  golden: tr('lib.storyGolden'),
 };
 
 /** Nhóm nào tăng là tin vui, nhóm nào tăng là tin nặng. */
@@ -114,28 +116,25 @@ function duplicateLabel(xs: readonly number[]): number {
   return s.length % 2 === 1 ? (s[middle] ?? 0) : ((s[middle - 1] ?? 0) + (s[middle] ?? 0)) / 2;
 }
 
-const gio = (phut: number): string => {
-  const h = Math.floor(phut / 60);
-  const m = Math.round(phut % 60);
-  if (h === 0) return `${m}m`;
-  if (m === 0) return `${h}h`;
-  return `${h}h ${String(m).padStart(2, '0')}m`;
-};
+const gio = (phut: number): string => fmtMin(Math.round(phut));
 
 const percent = (x: number): string => `${Math.round(Math.abs(x) * 100)}%`;
 
-export function buildStory(
-  entries: readonly TimeEntry[],
-  moments: readonly Moment[],
-): Story {
+export function buildStory(entries: readonly TimeEntry[], moments: readonly Moment[]): Story {
   const byWeek = new Map<string, WeekCount>();
   const ngayCuaTuan = new Map<string, Set<string>>();
 
   for (const e of entries) {
     const w = monday(e.date);
-    const t =
-      byWeek.get(w) ??
-      { batDau: w, daysLogged: 0, work: 0, family: 0, personal: 0, waste: 0, golden: 0 };
+    const t = byWeek.get(w) ?? {
+      batDau: w,
+      daysLogged: 0,
+      work: 0,
+      family: 0,
+      personal: 0,
+      waste: 0,
+      golden: 0,
+    };
     t[e.bucket] += e.minutes;
     if (e.golden) t.golden += e.minutes;
     byWeek.set(w, t);
@@ -187,9 +186,11 @@ export function buildStory(
 
       const len = cach > 0;
       phan.push({
-        chu: `${TEN[k]} ${len ? 'vọt lên' : 'tụt còn'} ${gio(t[k])}, ${
-          len ? 'cao hơn' : 'thấp hơn'
-        } mức thường ${percent(offBy)}`,
+        chu: tr(len ? 'lib.storyUp' : 'lib.storyDown', {
+          name: TEN[k],
+          value: gio(t[k]),
+          pct: percent(offBy),
+        }),
         vui: len === MORE_IS_BETTER[k],
       });
     }
@@ -206,7 +207,7 @@ export function buildStory(
     // Nhưng nếu nặng CHỈ vì hạt, phải nói ra. Không thì thẻ tô vàng mà câu toàn tin vui,
     // và người đọc chỉ thấy màu cãi nhau với chữ.
     const cau = `${phan.map((p) => p.chu).join('; ')}.${
-      nang && !gioNang ? ` Số giờ thì nhẹ, nhưng tuần đó bạn bỏ ${h.muoi} hạt muối vào hũ.` : ''
+      nang && !gioNang ? ` ${tr('lib.storySaltNote', { n: h.muoi })}` : ''
     }`;
 
     thoKe.push({

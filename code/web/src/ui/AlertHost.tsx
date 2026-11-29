@@ -4,6 +4,7 @@ import type { MoneyEntry, TimeEntry } from '@mira/contract';
 import { checkMoney, checkTime, onAlerts, showAlerts, type Alert } from '../lib/alerts';
 import { store } from '../lib/store';
 import { today } from '../lib/date';
+import { t } from '../i18n';
 
 /**
  * Gọi sau khi ghi xong một khoản tiền. Đọc hỏng thì im lặng: khoản đã ghi rồi, không có
@@ -49,11 +50,11 @@ export function AlertHost() {
           <p>{a.text}</p>
           <div className="canh-bao__nut">
             <Link to={a.to} onClick={() => setList((l) => l.filter((x) => x !== a))}>
-              Xem
+              {t('ui.alertSee')}
             </Link>
             <button
               type="button"
-              aria-label="Đóng cảnh báo"
+              aria-label={t('ui.alertClose')}
               onClick={() => setList((l) => l.filter((x) => x !== a))}
             >
               ✕

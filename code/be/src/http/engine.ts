@@ -21,6 +21,7 @@ import { PushRepository } from '../database/repositories/PushRepository';
 import type { PushConfig } from '../services/push';
 import type { AuthDeps } from '../services/auth';
 import { DomainError } from '../shared/errors';
+import { langFromHeader } from '../shared/i18n';
 
 /** Tên header luôn viết thường. */
 export interface Req {
@@ -106,7 +107,9 @@ export async function run(handler: PublicHandler, req: Req, deps: AppDeps): Prom
     return await handler(req, deps);
   } catch (error) {
     if (error instanceof DomainError) {
-      const body: ApiError = { code: error.code, message: error.message };
+      // Câu lỗi dựng theo tiếng của request (header accept-language), mặc định tiếng Việt.
+      const message = error.localized(langFromHeader(req.headers['accept-language']));
+      const body: ApiError = { code: error.code, message };
       return { status: error.status, body };
     }
     throw error;
@@ -117,7 +120,7 @@ export async function run(handler: PublicHandler, req: Req, deps: AppDeps): Prom
 export function requireQuery(req: Req, name: string): string {
   const value = req.query[name];
   if (value === undefined || value === '') {
-    throw new DomainError('bad_request', 400, `Thiếu tham số ${name}`);
+    throw new DomainError('bad_request', 400, 'err.missingParam', { name });
   }
   return value;
 }
@@ -125,7 +128,7 @@ export function requireQuery(req: Req, name: string): string {
 /** Ép body về object để đọc trường. Body không phải object là lỗi 400. */
 export function asObject(body: unknown): Record<string, unknown> {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
-    throw new DomainError('bad_request', 400, 'Body phải là một object JSON');
+    throw new DomainError('bad_request', 400, 'err.bodyNotObject');
   }
   return body as Record<string, unknown>;
 }

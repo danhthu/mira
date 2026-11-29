@@ -5,6 +5,7 @@ import { Pool, PoolClient, types } from 'pg';
 // Number an toàn.
 types.setTypeParser(20, (v) => Number(v));
 import type { IDatabase, QueryResult } from '../shared/interfaces/IDatabase';
+import { attachSchema, poolConfig } from './poolConfig';
 
 // pg require T extends QueryResultRow; cast attraverso Record per mantenere IDatabase generico
 type PgRow = Record<string, unknown>;
@@ -41,13 +42,8 @@ export class PostgresAdapter implements IDatabase {
   private readonly pool: Pool;
 
   constructor() {
-    this.pool = new Pool({
-      host: process.env['DB_HOST'] ?? '127.0.0.1',
-      port: parseInt(process.env['DB_PORT'] ?? '5432', 10),
-      user: process.env['DB_USER'] ?? 'postgres',
-      password: process.env['DB_PASS'],
-      database: process.env['DB_NAME'] ?? 'mira_dev',
-    });
+    this.pool = new Pool(poolConfig());
+    attachSchema(this.pool);
   }
 
   async query<T>(sql: string, params?: unknown[]): Promise<QueryResult<T>> {

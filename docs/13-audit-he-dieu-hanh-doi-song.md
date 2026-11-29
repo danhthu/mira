@@ -416,3 +416,15 @@ Mira trả lời tốt câu 2, là câu nó được sinh ra để trả lời. 
 - **Tên tab:** tab đầu là "Hôm nay" (chỉ đổi nhãn), tab cuối là "Hành trình", có thanh điều hướng Hũ | Chỉ số. Đã lên bản live.
 - **Nguyên tắc kế thừa toàn bộ:** không bỏ hay viết lại màn, khái niệm, dữ liệu nào đang có. Hệ quả: câu hỏi 1 và 2 ở mục 3.7 đóng lại theo hướng **không đổi** (giữ bốn nhóm giờ; không gộp thói quen với nếp, chỉ nối chúng).
 - **Việc 2, 3, 4, 5:** mở rộng concept trước khi duyệt. Bản concept, kèm bản đồ mười mối nối và bảng kế thừa từng màn: `concept/mira-concept-nam-tru.html`.
+- **Giữ chân:** Founder không đặt việc này lên trước; người dùng thật sẽ cho biết. Điểm giữ chân trong các bảng so sánh là ước lượng, không dùng để chọn việc.
+- **Giao diện:** đồng ý mọi cải tiến giúp app nói rõ hơn. Mục 3.8 đã làm (28/11/2026):
+  - Chỉ số: vào bằng thanh Hũ | Chỉ số ở tab Hành trình (I2).
+  - Trang "Hành trình của tôi" đổi tên thành "Con đường mục tiêu"; bốn chặng thành Tầm nhìn, Mục tiêu, Lộ trình, Tiến độ (D4).
+  - Chú giải thẻ Cuộc sống: Founder chốt giữ chữ "đường" (I4 để nguyên có chủ ý).
+  - Chạm vào hạt trong dòng thời gian thì hiện ngày và câu chuyện (U3).
+  - Viền focus khi đi bằng bàn phím, và tắt hiệu ứng khi máy đã tắt chuyển động (U3).
+- **Thêm (28/11/2026), theo lời Founder "fix đi":**
+  - U4: lệnh đọc hỏng vì mất mạng hay máy chủ lỗi thì hiện dải "Không tải được số liệu. Màn này có thể đang thiếu, không phải bạn chưa ghi." kèm nút Thử lại. Máy chủ trả 4xx ("không có") thì không báo. Mã: `lib/netIssue.ts`, `ui/NetNotice.tsx`.
+  - U2: 26 cỡ chữ gom về mười bậc `--fs-2xs` … `--fs-4xl` trong `tokens.css`. Cỡ trình bày 30–40px để nguyên.
+- **Màn chào dựng lại (28/11/2026):** năm trang theo năm trụ và tên tab mới; số trên thẻ là của tài khoản demo "anh Minh", có nhãn "Ví dụ".
+- **Làm quen:** concept mới `concept/mira-concept-lam-quen.html`. Hỏi khung thường ngày (đi làm, ngủ, thu nhập, khoản cố định) và điều ưu tiên, thay cho tám câu về "hôm nay". Chờ duyệt.

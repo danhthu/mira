@@ -15,7 +15,7 @@ async function assertGoal(deps: HabitDeps, userId: string, goalId: string | null
   if (goalId === null) return;
   const goal = await deps.goals.findById(userId, goalId);
   if (goal === null || goal.endedOn !== null) {
-    throw badRequest('Không có mục tiêu đang chạy với id này');
+    throw badRequest('err.noActiveGoal');
   }
 }
 
@@ -33,17 +33,15 @@ export async function createHabit(
   goalId: string | null = null,
 ) {
   if (title.trim() === '') {
-    throw badRequest('Thói quen phải có tên');
+    throw badRequest('err.habitNeedsName');
   }
   if (!Number.isInteger(targetPerWeek) || targetPerWeek < 1 || targetPerWeek > 7) {
-    throw badRequest('Số lần mỗi tuần phải là số nguyên từ 1 đến 7');
+    throw badRequest('err.habitPerWeek');
   }
 
   const running = await deps.habits.countActive(userId);
   if (running >= HABIT_CAP) {
-    throw tierFull(
-      `Đang có ${running} thói quen, tối đa ${HABIT_CAP}. Bỏ bớt một cái trước.`,
-    );
+    throw tierFull('err.habitCap', { n: running, max: HABIT_CAP });
   }
 
   await assertGoal(deps, userId, goalId);
@@ -59,7 +57,7 @@ export async function setHabitGoal(
 ) {
   await assertGoal(deps, userId, goalId);
   const habit = await deps.habits.setGoal(userId, habitId, goalId);
-  if (habit === null) throw notFound('Không có thói quen đang chạy với id này');
+  if (habit === null) throw notFound('err.noActiveHabit');
   return habit;
 }
 
@@ -103,7 +101,7 @@ export async function toggleCheck(
   assertDate(date, 'date');
   const habit = await deps.habits.findById(userId, habitId);
   if (habit === null || habit.endedOn !== null) {
-    throw notFound('Không có thói quen đang chạy với id này');
+    throw notFound('err.noActiveHabit');
   }
   if (done) {
     await deps.habits.check(userId, habitId, date);

@@ -12,6 +12,7 @@ import { BUCKET_ICON } from '../../lib/bucketColors';
 import { timeStyle } from '../../lib/categoryStyle';
 import { store } from '../../lib/store';
 import { GOLDEN_HOURS } from '../../lib/features';
+import { t } from '../../i18n';
 
 /**
  * Sửa tên và cất danh mục, đặt ngay trong màn chi tiết của ô.
@@ -34,18 +35,20 @@ export function CategoryManager({
   const [open, setMo] = useState(false);
 
   if (categories.length === 0 && !open) {
+    // Cả câu một khoá, nút chen vào chỗ {link}: thứ tự chữ mỗi tiếng một khác.
+    const [truoc, sau] = t('time.noCats').split('{link}');
     return (
       <p className="empty" style={{ marginTop: 10 }}>
-        Ô này chưa có danh mục nào. Khai ở ô ghi giờ bên màn Thời gian, hoặc{' '}
+        {truoc}
         <button
           type="button"
           className="expand-hint"
           style={{ padding: 0 }}
           onClick={() => setMo(true)}
         >
-          thêm ngay tại đây
+          {t('time.noCatsLink')}
         </button>
-        .
+        {sau}
       </p>
     );
   }
@@ -53,7 +56,7 @@ export function CategoryManager({
   return (
     <div className="card">
       <div className="row">
-        <div className="label">Danh mục của ô này</div>
+        <div className="label">{t('time.bucketCategories')}</div>
         <div className="sm">
           {categories.length}/{CATEGORY_CAP}
         </div>
@@ -90,7 +93,7 @@ function CategoryRow2({ d, onChanged }: { readonly d: Category; readonly onChang
       setSua(false);
       onChanged();
     } catch (cause: unknown) {
-      setLoi(cause instanceof Error ? cause.message : 'Không lưu được.');
+      setLoi(cause instanceof Error ? cause.message : t('common.saveFailed'));
     }
   }
 
@@ -114,7 +117,7 @@ function CategoryRow2({ d, onChanged }: { readonly d: Category; readonly onChang
             <span style={{ color: kieu.color, display: 'flex' }}>
               <Icon name={kieu.icon} size={18} />
             </span>
-            <span style={{ fontSize: 15, fontWeight: 600 }}>{d.name}</span>
+            <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600 }}>{d.name}</span>
             {d.golden && <Icon name="flame" size={14} />}
           </span>
           <span className="group-arrow" aria-hidden>
@@ -132,7 +135,7 @@ function CategoryRow2({ d, onChanged }: { readonly d: Category; readonly onChang
           value={ten}
           onChange={(e) => setTen(e.target.value)}
           style={{ flex: 1, minWidth: 0 }}
-          aria-label="Tên danh mục"
+          aria-label={t('time.categoryName')}
         />
         <button
           type="button"
@@ -143,7 +146,7 @@ function CategoryRow2({ d, onChanged }: { readonly d: Category; readonly onChang
           }
           onClick={() => void save()}
         >
-          Lưu
+          {t('common.save')}
         </button>
       </div>
 
@@ -156,11 +159,11 @@ function CategoryRow2({ d, onChanged }: { readonly d: Category; readonly onChang
             alignItems: 'center',
             gap: 8,
             marginTop: 10,
-            fontSize: 14,
+            fontSize: 'var(--fs-md)',
           }}
         >
           <input type="checkbox" checked={vang} onChange={(e) => setVang(e.target.checked)} />
-          Mặc định là giờ vàng
+          {t('time.defaultGolden')}
         </label>
       )}
 
@@ -173,23 +176,23 @@ function CategoryRow2({ d, onChanged }: { readonly d: Category; readonly onChang
       {confirming ? (
         <div className="edit__row" style={{ marginTop: 10 }}>
           <span className="sm" style={{ flex: 1 }}>
-            Cất danh mục này? Số cũ vẫn giữ nguyên.
+            {t('time.archiveQuestion')}
           </span>
           <button type="button" className="edit__cancel" onClick={() => setChac(false)}>
-            Thôi
+            {t('time.notNow')}
           </button>
           <button
             type="button"
             className="edit__delete"
             onClick={() => void store.archiveCategory(d.id).then(onChanged)}
           >
-            Cất
+            {t('time.archive')}
           </button>
         </div>
       ) : (
         <div className="edit__row" style={{ marginTop: 4 }}>
           <button type="button" className="edit__openDelete" onClick={() => setChac(true)}>
-            Cất đi
+            {t('time.archiveOpen')}
           </button>
           <button
             type="button"
@@ -197,7 +200,7 @@ function CategoryRow2({ d, onChanged }: { readonly d: Category; readonly onChang
             style={{ marginLeft: 'auto' }}
             onClick={() => setSua(false)}
           >
-            Đóng
+            {t('common.close')}
           </button>
         </div>
       )}
@@ -228,14 +231,14 @@ function QuickAdd({
       setMo(false);
       onDone();
     } catch (cause: unknown) {
-      setLoi(cause instanceof Error ? cause.message : 'Không tạo được.');
+      setLoi(cause instanceof Error ? cause.message : t('time.createFailed'));
     }
   }
 
   if (!open) {
     return (
       <button type="button" className="nep-them" onClick={() => setMo(true)}>
-        + Thêm danh mục
+        {t('time.addCategory')}
       </button>
     );
   }
@@ -249,9 +252,9 @@ function QuickAdd({
           onKeyDown={(e) => {
             if (e.key === 'Enter' && ten.trim() !== '') void tao();
           }}
-          placeholder="Tên danh mục"
+          placeholder={t('time.categoryName')}
           style={{ flex: 1, minWidth: 0 }}
-          aria-label="Tên danh mục mới"
+          aria-label={t('time.newCategoryName')}
         />
         <button
           type="button"
@@ -259,7 +262,7 @@ function QuickAdd({
           disabled={ten.trim() === ''}
           onClick={() => void tao()}
         >
-          Tạo
+          {t('time.create')}
         </button>
         {loi !== null && (
           <span className="sm" style={{ color: 'var(--amber)' }}>

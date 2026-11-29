@@ -112,7 +112,7 @@ export function Legend({ rows }: { readonly rows: readonly LegendRow[] }) {
                 <span
                   style={{
                     display: 'block',
-                    fontSize: 11.5,
+                    fontSize: 'var(--fs-2xs)',
                     fontWeight: 400,
                     color: 'var(--fg-dim)',
                   }}
@@ -131,7 +131,7 @@ export function Legend({ rows }: { readonly rows: readonly LegendRow[] }) {
           display: 'flex',
           alignItems: 'center',
           gap: 8,
-          fontSize: 13.5,
+          fontSize: 'var(--fs-sm)',
           whiteSpace: 'nowrap',
           color: 'inherit',
           textDecoration: 'none',

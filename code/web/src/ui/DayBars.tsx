@@ -1,8 +1,9 @@
-import { addDays } from '../lib/date';
+import { addDays, weekdayShort } from '../lib/date';
 import { hours as fmtHours } from '../lib/format';
+import { t } from '../i18n';
 import { Columns } from './Columns';
 
-const THU = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const THU = [0, 1, 2, 3, 4, 5, 6].map(weekdayShort);
 
 /**
  * Bảy cột giờ đã ghi từng ngày trong tuần, ngày đang chọn tô đậm kèm nhãn nổi. Mặc định
@@ -39,7 +40,7 @@ export function DayBars({
       fmt={fmtHours}
       floor={60}
       color="var(--peak)"
-      ariaLabel="Giờ đã ghi từng ngày trong tuần"
+      ariaLabel={t('ui.dayBarsAria')}
     />
   );
 }
@@ -90,7 +91,7 @@ export function MonthBars({
       values={values}
       initial={Math.max(0, initial)}
       fmt={fmt}
-      ariaLabel="Tiền chi ra từng tuần trong tháng"
+      ariaLabel={t('ui.monthBarsAria')}
     />
   );
 }

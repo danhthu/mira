@@ -1,7 +1,8 @@
-import { NavLink, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { t } from '../i18n';
 
-/** Các màn thuộc tab Hành trình: đứng ở màn nào trong số này thì tab cuối vẫn sáng. */
-const THUOC_HANH_TRINH = ['/hu', '/chi-so', '/toi'];
+/** Các màn thuộc tab Tôi: đứng ở màn nào trong số này thì tab cuối vẫn sáng. */
+const THUOC_TOI = ['/muc-tieu', '/nhin-lai', '/thoi-quen', '/chi-so', '/toi'];
 import { Icon, type IconName } from './Icon';
 
 /**
@@ -22,17 +23,22 @@ import { Icon, type IconName } from './Icon';
  */
 const TABS: readonly { to: string; icon: IconName; label: string }[] = [
   // Nhãn "Hôm nay" (28/11/2026, theo ý Founder). Chỉ đổi nhãn: màn vẫn là khung gõ cũ.
-  { to: '/', icon: 'journal', label: 'Hôm nay' },
-  { to: '/thoi-gian', icon: 'clock', label: 'Thời gian' },
-  { to: '/tai-chinh', icon: 'wallet', label: 'Tài chính' },
-  { to: '/muc-tieu', icon: 'target', label: 'Mục tiêu' },
-  // Nhãn "Tôi" (28/11/2026, theo ý Founder): rồi "Hành trình" cùng ngày: tab này gom Hũ và Chỉ số, Thiết lập nằm ở nút ⋯.
-  { to: '/hu', icon: 'jar', label: 'Hành trình' },
+  { to: '/', icon: 'journal', label: t('common.tabToday') },
+  { to: '/thoi-gian', icon: 'clock', label: t('common.tabTime') },
+  { to: '/tai-chinh', icon: 'wallet', label: t('common.tabMoney') },
+  // Hũ thành tab riêng, tab cuối đổi nhãn "Tôi" và gom Mục tiêu, Nhìn lại, Thói quen, Chỉ số
+  // (29/11/2026, theo ý Founder). Thiết lập vẫn ở nút ⋯ trong tab Tôi.
+  { to: '/hu', icon: 'jar', label: t('common.tabJar') },
+  { to: '/muc-tieu', icon: 'person', label: t('common.tabMe') },
 ];
+
+/** Đường dẫn có thuộc tab này không: '/' chỉ khớp đúng nó, tab khác khớp cả màn con. */
+const khopTab = (to: string, pathname: string): boolean =>
+  to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`);
 
 export function TabBar() {
   const { pathname } = useLocation();
-  const oHanhTrinh = THUOC_HANH_TRINH.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const oToi = THUOC_TOI.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   return (
     <nav
       style={{
@@ -50,39 +56,35 @@ export function TabBar() {
         marginInline: 'auto',
       }}
     >
-      {TABS.map((tab) => (
-        <NavLink
-          key={tab.to}
-          to={tab.to}
-          end={tab.to === '/'}
-          style={({ isActive: khop }) => {
-            const isActive = khop || (tab.to === '/hu' && oHanhTrinh);
-            return {
+      {TABS.map((tab) => {
+        // Tự tính "đang ở tab này" thay vì để NavLink tính: NavLink chỉ gắn aria-current
+        // khi chính đường dẫn của nó khớp, nên tab Tôi sáng ở /nhin-lai mà trình đọc màn
+        // hình không biết đó là tab đang chọn.
+        const isActive = khopTab(tab.to, pathname) || (tab.to === '/muc-tieu' && oToi);
+        return (
+          <Link
+            key={tab.to}
+            to={tab.to}
+            aria-current={isActive ? 'page' : undefined}
+            style={{
               flex: 1,
               textAlign: 'center',
-              fontSize: 11,
+              fontSize: 'var(--fs-2xs)',
               textDecoration: 'none',
               fontWeight: isActive ? 600 : 400,
               color: isActive ? 'var(--brand)' : 'var(--fg-muted)',
-            };
-          }}
-        >
-          {({ isActive: khop }) => {
-            const isActive = khop || (tab.to === '/hu' && oHanhTrinh);
-            return (
-              <>
-                {/* Icon nhuộm theo màu chữ của tab nhờ currentColor, nên tab đang chọn
+            }}
+          >
+            {/* Icon nhuộm theo màu chữ của tab nhờ currentColor, nên tab đang chọn
                   sáng màu thương hiệu còn bốn tab kia xám. Emoji không làm được việc đó:
                   nó giữ màu của phông, nên cái đang chọn trông y hệt cái không chọn. */}
-                <span style={{ display: 'flex', justifyContent: 'center', marginBottom: 5 }}>
-                  <Icon name={tab.icon} size={21} strokeWidth={isActive ? 1.95 : 1.6} />
-                </span>
-                {tab.label}
-              </>
-            );
-          }}
-        </NavLink>
-      ))}
+            <span style={{ display: 'flex', justifyContent: 'center', marginBottom: 5 }}>
+              <Icon name={tab.icon} size={21} strokeWidth={isActive ? 1.95 : 1.6} />
+            </span>
+            {tab.label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

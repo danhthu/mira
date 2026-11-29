@@ -100,7 +100,7 @@ describe('finScore — Mức dư nói cả con số của thẻ Dòng tiền (au
     );
     const du = r.parts.find((p) => p.key === 'surplus');
     expect(du?.chu).toBe(
-      'Thiếu 4% thu nhập sau chi, trả nợ, trả vay. Tính cả 1,5tr đầu tư thì hụt 2,2tr.',
+      'Thiếu 4% thu nhập sau chi, trả nợ, trả vay. Tính cả 1,5m đầu tư thì hụt 2,2m.',
     );
   });
 });

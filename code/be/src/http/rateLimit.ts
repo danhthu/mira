@@ -12,6 +12,7 @@
  * phải đổi sang Redis hoặc bảng trong CSDL — nhớ sửa chỗ này, đừng để nó im lặng vô dụng.
  */
 import { DomainError } from '../shared/errors';
+import type { MsgKey } from '../shared/i18n';
 
 const WINDOW_MS = 15 * 60 * 1000;
 
@@ -24,13 +25,13 @@ const WINDOW_MS = 15 * 60 * 1000;
  */
 export interface Nguong {
   readonly toiDa: number;
-  /** `{con}` được thay bằng số phút còn lại. */
-  readonly thongDiep: string;
+  /** Khoá câu trong `shared/i18n.ts`; `{con}` được thay bằng số phút còn lại. */
+  readonly thongDiep: MsgKey;
 }
 
 export const LOGIN_THRESHOLD: Nguong = {
   toiDa: 8,
-  thongDiep: 'Sai quá nhiều lần. Thử lại sau {con} phút.',
+  thongDiep: 'err.tooManyLogin',
 };
 
 /**
@@ -39,7 +40,7 @@ export const LOGIN_THRESHOLD: Nguong = {
  */
 export const PARSE_THRESHOLD: Nguong = {
   toiDa: 60,
-  thongDiep: 'Gõ hơi nhanh rồi. Nghỉ {con} phút nữa nhé.',
+  thongDiep: 'err.tooFast',
 };
 /** Dọn định kỳ để map không phình mãi khi máy chủ chạy nhiều ngày. */
 const SWEEP_MS = 5 * 60 * 1000;
@@ -79,7 +80,7 @@ export function checkRateLimit(ip: string, username: string, threshold: Nguong =
   d.times += 1;
   if (d.times > threshold.toiDa) {
     const con = Math.ceil((d.hetHan - bayGio) / 60000);
-    throw new DomainError('unauthorized', 429, threshold.thongDiep.replace('{con}', String(con)));
+    throw new DomainError('unauthorized', 429, threshold.thongDiep, { con });
   }
 }
 

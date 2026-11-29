@@ -1,0 +1,198 @@
+{
+  "$doc": "Bộ luật TIẾNG INDONESIA. Cùng khuôn với parse-rules.json (tiếng Việt) — đọc $hardRules ở file đó trước. Cách đọc số, đơn vị, ngày nằm ở src/services/parseLang.id.ts.",
+  "$hardRules": [
+    "MỌI từ khoá viết THƯỜNG và KHÔNG DẤU, như file tiếng Việt.",
+    "THỨ TỰ TRONG MẢNG LÀ THỨ TỰ ƯU TIÊN. Cái cụ thể đứng trước cái chung: 'bayar utang' (trả nợ) phải nằm trên 'utang' (dư nợ) và 'bayar' (chi tiêu); 'rapat dengan anak buah' phải ra công việc nên nhóm công việc đứng trên chữ 'anak'.",
+    "Từ khoá so theo RANH GIỚI TỪ.",
+    "notSupported.items và notRecorded giữ CÙNG THỨ TỰ với file tiếng Việt: câu tiếng Việt đọc bằng bộ vi được trả lời bằng câu cùng vị trí ở đây."
+  ],
+  "version": 1,
+  "goldenHours": false,
+  "defaultBucket": "personal",
+  "bucketKeywords": [
+    {
+      "bucket": "work",
+      "golden": false,
+      "words": [
+        "kerja", "bekerja", "kerjaan", "pekerjaan", "kantor", "ngantor", "di kantor", "rapat", "meeting",
+        "klien", "proyek", "project", "deadline", "email", "laporan", "presentasi", "wawancara",
+        "interview", "pelatihan", "training", "lembur", "zoom", "shift", "anak buah"
+      ]
+    },
+    {
+      "bucket": "family",
+      "golden": true,
+      "words": [
+        "main sama anak", "main dengan anak", "bermain dengan anak", "sama anak", "dengan anak",
+        "bareng anak", "anak", "anak-anak", "sama istri", "dengan istri", "istri", "sama suami", "suami",
+        "keluarga", "bersama keluarga", "orang tua", "ortu", "ibu", "ayah", "mama", "papa", "nenek",
+        "kakek", "antar anak", "jemput anak", "telepon ibu", "telpon ibu", "telepon mama", "dongeng"
+      ]
+    },
+    {
+      "bucket": "family",
+      "golden": false,
+      "words": [
+        "makan malam", "makan siang", "sarapan", "masak", "memasak", "cuci piring", "nyuci", "cuci baju",
+        "mencuci", "jemur baju", "beres-beres", "bersih-bersih", "bersihin rumah", "nyapu", "menyapu",
+        "ngepel", "belanja dapur", "belanja bulanan", "ke pasar", "pasar"
+      ]
+    },
+    {
+      "bucket": "waste",
+      "golden": false,
+      "words": [
+        "buang waktu", "buang-buang waktu", "main hp", "main handphone", "hp", "scroll", "scrolling",
+        "medsos", "media sosial", "sosmed", "facebook", "fb", "instagram", "ig", "tiktok", "youtube", "yt",
+        "nonton", "nonton tv", "nonton drakor", "drakor", "netflix", "main game", "game", "ngegame",
+        "mabar", "rebahan"
+      ]
+    },
+    {
+      "bucket": "personal",
+      "golden": false,
+      "words": [
+        "tidur", "tidur siang", "olahraga", "gym", "fitness", "lari", "jogging", "jalan kaki", "jalan pagi",
+        "sepeda", "bersepeda", "gowes", "renang", "berenang", "futsal", "sepak bola", "main bola",
+        "badminton", "bulu tangkis", "tenis", "yoga", "meditasi", "mandi", "baca", "baca buku", "membaca",
+        "belajar", "kursus", "kuliah", "les", "ke dokter", "dokter", "potong rambut", "cukur", "ibadah",
+        "sholat", "salat", "ngaji", "mengaji", "gereja"
+      ]
+    },
+    {
+      "bucket": "work",
+      "golden": false,
+      "$note": "Đi lại. Đứng cuối như file tiếng Việt.",
+      "words": ["perjalanan", "nyetir", "menyetir", "macet", "kena macet", "naik ojek", "ojek", "naik bus", "krl", "commute", "pulang kantor"]
+    }
+  ],
+  "moneyKeywords": [
+    {
+      "cell": "netIncome",
+      "adds": true,
+      "moneyOnly": true,
+      "words": ["gaji", "gajian", "terima gaji", "salary", "pendapatan", "penghasilan", "bonus", "thr", "dapat uang", "dikasih", "dikasih uang", "komisi", "honor"]
+    },
+    {
+      "cell": "investment",
+      "adds": true,
+      "moneyOnly": true,
+      "words": ["investasi", "invest", "nabung", "menabung", "tabungan", "deposito", "beli emas", "emas", "saham", "reksadana", "reksa dana", "obligasi", "bitcoin", "kripto", "crypto"]
+    },
+    {
+      "cell": "wastedMoney",
+      "adds": true,
+      "moneyOnly": false,
+      "words": ["boros", "buang uang", "buang-buang uang", "pemborosan", "kalap", "impulsif"]
+    },
+    {
+      "cell": "debtPayment",
+      "adds": true,
+      "moneyOnly": true,
+      "words": ["bayar utang", "bayar hutang", "cicilan", "nyicil", "bayar cicilan", "angsuran", "bayar kpr", "bayar paylater", "bayar pinjaman", "bayar kartu kredit", "bayar cc", "lunasin"]
+    },
+    {
+      "cell": "debtBalance",
+      "adds": false,
+      "moneyOnly": true,
+      "words": ["utang", "hutang", "sisa utang", "sisa hutang", "pinjaman", "kpr", "paylater", "kartu kredit", "masih utang"]
+    },
+    {
+      "cell": "monthlyExpense",
+      "adds": true,
+      "moneyOnly": true,
+      "words": ["belanja", "beli", "bayar", "pengeluaran", "biaya", "tagihan", "listrik", "bayar listrik", "token listrik", "pdam", "sewa", "kos", "kontrakan", "uang sekolah", "spp", "pulsa", "kuota", "internet", "wifi", "asuransi", "bpjs", "langganan"]
+    },
+    {
+      "cell": "monthlyExpense",
+      "adds": true,
+      "moneyOnly": false,
+      "$note": "Nhóm NƯỚC ĐÔI: 'makan siang 45rb' là tiền, 'makan siang 30 menit' là thời gian.",
+      "words": ["makan", "makan siang", "makan malam", "sarapan", "ngopi", "kopi", "cafe", "kafe", "teh", "boba", "jajan", "camilan", "snack", "bensin", "isi bensin", "parkir", "ojol", "gojek", "grab", "gocar", "goride", "taksi", "ongkir", "gofood", "grabfood", "shopeefood", "supermarket", "indomaret", "alfamart", "warung", "nongkrong", "minum"]
+    },
+    {
+      "cell": "netWorth",
+      "adds": false,
+      "moneyOnly": true,
+      "words": ["kekayaan", "kekayaan bersih", "total aset", "aset", "harta", "net worth"]
+    }
+  ],
+  "cashWithdrawal": {
+    "words": ["tarik tunai", "ambil uang", "tarik uang", "narik", "ambil duit", "atm"],
+    "cell": "monthlyExpense",
+    "adds": true,
+    "moneyOnly": true
+  },
+  "mood": {
+    "wish": ["semoga", "mudah-mudahan", "moga-moga", "berharap", "harapan", "pengen mulai", "ingin mulai", "mau mulai", "pengen belajar", "ingin belajar", "pengen bisa", "ingin bisa", "suatu hari", "suatu saat", "kelak", "impian", "mimpiku", "cita-cita"],
+    "$wishNote": "Không nhận 'pengen'/'ingin' trần: 'pengen tidur, capek' là một câu mệt, không phải mong ước.",
+    "happy": [
+      "senang", "seneng", "bahagia", "gembira", "asyik", "asik", "seru", "mantap", "mantul", "keren",
+      "hebat", "luar biasa", "bersyukur", "syukur", "alhamdulillah", "bangga", "lega", "puas", "tenang",
+      "damai", "nyaman", "beruntung", "berhasil", "sukses", "dipuji", "ketawa", "tertawa", "senyum",
+      "tersenyum", "hari yang indah", "hari yang baik", "menyenangkan", "cuaca cerah", "happy"
+    ],
+    "sad": [
+      "sedih", "capek", "capai", "cape", "lelah", "letih", "stres", "stress", "tertekan", "pusing", "kesal",
+      "kesel", "marah", "bete", "galau", "kecewa", "khawatir", "cemas", "takut", "gelisah", "kesepian",
+      "nangis", "menangis", "frustrasi", "putus asa", "bertengkar", "berantem", "ribut", "gagal", "sakit",
+      "sakit kepala", "burnout", "berat", "hari yang berat", "susah", "sulit", "macet", "kena macet",
+      "jenuh", "bosan"
+    ]
+  },
+  "reminder": {
+    "words": ["ingatkan", "ingetin", "ingatin", "pengingat", "alarm", "atur pengingat", "pasang alarm", "reminder"],
+    "everyDay": ["setiap hari", "tiap hari", "semua hari", "sehari-hari"],
+    "weekdays": ["hari kerja", "senin sampai jumat", "senin-jumat", "senin hingga jumat", "weekdays"],
+    "weekends": ["akhir pekan", "weekend", "sabtu minggu", "sabtu dan minggu"]
+  },
+  "question": {
+    "$note": "Không nhận 'apa' hay 'bisa' trần: 'nggak tahu harus apa, sedih' là một hạt muối.",
+    "questionMarks": ["bagaimana", "gimana", "gmn", "gmna", "berapa", "di mana", "dimana", "kapan", "kenapa", "mengapa", "apakah", "apa yang", "apa saja", "apa itu", "cara", "bisakah"],
+    "topics": [
+      { "code": "howToLog", "words": ["cara mencatat", "cara catat", "cara pakai", "cara menggunakan", "gimana cara", "bagaimana cara", "bantuan", "tolong", "cara"] },
+      { "code": "whereIsIt", "words": ["di mana", "dimana", "layar mana", "tab mana", "menu mana"] },
+      { "code": "jar", "words": ["toples", "stoples", "permen", "garam"] },
+      { "code": "money", "words": ["uang", "duit", "keuangan", "gaji", "pendapatan", "pengeluaran", "utang", "hutang", "aset", "kekayaan"] },
+      { "code": "today", "words": ["hari ini"] },
+      { "code": "thisWeek", "words": ["minggu ini", "pekan ini", "bulan ini", "minggu", "bulan"] }
+    ]
+  },
+  "notSupported": {
+    "items": [
+      {
+        "words": ["ubah catatan", "edit catatan", "ganti catatan", "perbaiki catatan", "koreksi catatan"],
+        "why": "Chat hanya bisa menambah catatan baru, belum bisa mengubah yang sudah ada. Buka tab Waktu, ketuk Ubah di baris itu untuk mengganti kolom, jam, atau catatannya."
+      },
+      {
+        "words": ["hapus catatan", "hapus semua", "hapus hari ini", "buang catatan"],
+        "why": "Chat hanya bisa membatalkan yang BARU SAJA dicatat, lewat tombol Batalkan di bawah jawabannya. Catatan lama: ketuk Hapus di baris itu di tab Waktu."
+      },
+      {
+        "words": ["matikan pengingat", "nonaktifkan pengingat", "nyalakan pengingat", "aktifkan pengingat", "ubah pengingat", "ganti jam pengingat", "hapus pengingat", "matikan alarm"],
+        "why": "Chat bisa memasang pengingat baru, tapi belum bisa menyalakan atau mematikan yang sudah ada. Buka tab Saya untuk menyalakan, mematikan, atau menghapusnya."
+      },
+      {
+        "words": ["buat rutinitas", "tambah rutinitas", "rutinitas baru"],
+        "why": "Rutinitas itu kegiatan berulang yang diisi otomatis tiap hari, beda dengan catatan sekali. Atur rutinitas di tab Waktu."
+      },
+      {
+        "words": ["buat kategori", "tambah kategori", "kategori baru"],
+        "why": "Kategori diatur di tab Waktu. Setelah diberi nama, nama itu jadi kata kunci: ketik langsung di sini dan Mira langsung paham."
+      },
+      {
+        "words": ["buat tujuan", "tambah tujuan", "tujuan baru", "pasang target", "buat target"],
+        "why": "Tujuan diatur di tab Saya, ketuk tombol + di bawah: tujuan perlu tingkat dan jam per minggu, lebih dari yang bisa dikatakan satu kalimat. Ubah dan hapus juga di baris itu."
+      }
+    ]
+  },
+  "notRecorded": [
+    {
+      "words": ["transfer", "tf", "pindah dana", "isi saldo", "top up", "topup"],
+      "why": "Memindahkan uang antar rekeningmu sendiri tidak mengubah total kekayaan. Mira hanya perlu tujuh angka per bulan, bukan setiap transfer."
+    }
+  ],
+  "moneyWithoutCell": {
+    "why": "Mira punya tujuh kolom uang: pendapatan bersih, pengeluaran bulanan, investasi, pemborosan, cicilan utang per bulan, sisa utang, kekayaan bersih. Kalimat ini ada jumlah uangnya tapi belum jelas kolom yang mana. Coba “kekayaan bersih 3m”, atau ketuk + di tab Keuangan."
+  }
+}

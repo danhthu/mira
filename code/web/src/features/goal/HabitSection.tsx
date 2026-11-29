@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { HABIT_CAP, type Goal, type HabitWeek } from '@mira/contract';
 import { groupByGoal } from '../../lib/habits';
 import { store } from '../../lib/store';
-import { addDays, today } from '../../lib/date';
+import { addDays, today, weekdayShort } from '../../lib/date';
+import { t } from '../../i18n';
 
-const WEEKDAY = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const WEEKDAY = [0, 1, 2, 3, 4, 5, 6].map(weekdayShort);
 
 /**
  * Thói quen của tuần. Mira hỗ trợ thói quen nhưng đếm theo tuần, không theo chuỗi ngày:
@@ -39,7 +40,7 @@ export function HabitSection({
       setError(null);
       onChanged();
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : 'Không tạo được thói quen');
+      setError(cause instanceof Error ? cause.message : t('goal.createHabitFailed'));
     }
   }
 
@@ -54,7 +55,7 @@ export function HabitSection({
       setError(null);
       onChanged();
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : 'Không gắn được mục tiêu');
+      setError(cause instanceof Error ? cause.message : t('goal.linkFailed'));
     }
   }
 
@@ -64,25 +65,25 @@ export function HabitSection({
   return (
     <>
       <div className="row" style={{ marginTop: 6 }}>
-        <div className="label">Thói quen tuần này</div>
+        <div className="label">{t('goal.habitsThisWeek')}</div>
         {weeks.length > 0 && (
-          <div className="sm">
-            {tongXong}/{tongDat} lần
-          </div>
+          <div className="sm">{t('goal.timesDone', { done: tongXong, target: tongDat })}</div>
         )}
       </div>
 
       {weeks.length === 0 ? (
-        <p className="empty">Chưa có thói quen nào. Tối đa {HABIT_CAP}.</p>
+        <p className="empty">{t('goal.habitsEmpty', { cap: HABIT_CAP })}</p>
       ) : (
         groupByGoal(weeks, goals).flatMap(({ goal, habits }) => [
           <div className="sm thoiquen__nhom" key={`nhom-${goal?.id ?? 'le'}`}>
-            {goal === null ? 'Không gắn mục tiêu' : `→ ${goal.title}`}
+            {goal === null ? t('goal.noGoal') : `→ ${goal.title}`}
           </div>,
           ...habits.map(({ habit, done, dates }) => (
             <div className="card" key={habit.id} style={{ padding: '14px 18px' }}>
               <div className="row">
-                <div style={{ fontSize: 16, fontWeight: 600, minWidth: 0 }}>{habit.title}</div>
+                <div style={{ fontSize: 'var(--fs-lg)', fontWeight: 600, minWidth: 0 }}>
+                  {habit.title}
+                </div>
                 <div
                   style={{
                     fontWeight: 700,
@@ -110,7 +111,7 @@ export function HabitSection({
                         flex: 1,
                         height: 38,
                         borderRadius: 10,
-                        fontSize: 12,
+                        fontSize: 'var(--fs-xs)',
                         fontWeight: 600,
                         background: checked ? 'var(--green)' : 'var(--screen)',
                         color: checked ? '#fff' : future ? 'var(--fg-faint)' : 'var(--fg-dim)',
@@ -127,7 +128,7 @@ export function HabitSection({
               <div className="row" style={{ marginTop: 10 }}>
                 <select
                   className="thoiquen__gan"
-                  aria-label={`Mục tiêu của ${habit.title}`}
+                  aria-label={t('goal.goalOfAria', { title: habit.title })}
                   value={
                     habit.goalId !== null && goals.some((g) => g.id === habit.goalId)
                       ? habit.goalId
@@ -135,7 +136,7 @@ export function HabitSection({
                   }
                   onChange={(event) => void link(habit.id, event.target.value)}
                 >
-                  <option value="">Không gắn mục tiêu</option>
+                  <option value="">{t('goal.noGoal')}</option>
                   {goals.map((g) => (
                     <option key={g.id} value={g.id}>
                       → {g.title}
@@ -147,9 +148,9 @@ export function HabitSection({
                   onClick={() => {
                     void store.endHabit(habit.id).then(onChanged);
                   }}
-                  style={{ fontSize: 14, color: 'var(--fg-dim)', flex: 'none' }}
+                  style={{ fontSize: 'var(--fs-md)', color: 'var(--fg-dim)', flex: 'none' }}
                 >
-                  Dừng
+                  {t('goal.stop')}
                 </button>
               </div>
             </div>
@@ -158,12 +159,12 @@ export function HabitSection({
       )}
 
       <div className="card">
-        <div className="label">Thêm thói quen</div>
+        <div className="label">{t('goal.addHabit')}</div>
         <input
           id="habit-title"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
-          placeholder="Bạn muốn làm đều đặn điều gì?"
+          placeholder={t('goal.habitPlaceholder')}
           disabled={full}
           style={{
             marginTop: 10,
@@ -172,7 +173,7 @@ export function HabitSection({
             border: '1.5px solid #d7dfe9',
             borderRadius: 12,
             padding: '10px 12px',
-            fontSize: 16,
+            fontSize: 'var(--fs-lg)',
           }}
         />
         <div className="row" style={{ marginTop: 10 }}>
@@ -186,7 +187,7 @@ export function HabitSection({
               border: '1.5px solid #d7dfe9',
               borderRadius: 12,
               padding: '10px 12px',
-              fontSize: 16,
+              fontSize: 'var(--fs-lg)',
             }}
           >
             {[1, 2, 3, 4, 5, 6, 7].map((n) => (
@@ -195,7 +196,7 @@ export function HabitSection({
               </option>
             ))}
           </select>
-          <span className="sm">lần mỗi tuần</span>
+          <span className="sm">{t('goal.timesPerWeek')}</span>
         </div>
         {goals.length > 0 && (
           <select
@@ -206,10 +207,10 @@ export function HabitSection({
             disabled={full}
             style={{ marginTop: 10, width: '100%' }}
           >
-            <option value="">Không gắn mục tiêu</option>
+            <option value="">{t('goal.noGoal')}</option>
             {goals.map((g) => (
               <option key={g.id} value={g.id}>
-                Phục vụ: {g.title}
+                {t('goal.serves', { title: g.title })}
               </option>
             ))}
           </select>
@@ -228,12 +229,12 @@ export function HabitSection({
               fontWeight: 600,
             }}
           >
-            Thêm
+            {t('common.add')}
           </button>
         </div>
         {full && (
           <p className="empty" style={{ marginTop: 10 }}>
-            Tối đa {HABIT_CAP} thói quen. Dừng bớt một cái trước.
+            {t('goal.habitCap', { cap: HABIT_CAP })}
           </p>
         )}
         {error !== null && (
@@ -243,10 +244,7 @@ export function HabitSection({
         )}
       </div>
 
-      <p className="empty">
-        Bỏ một tuần thì tuần sau đếm lại từ đầu. Mira không đếm chuỗi ngày và không hỏi vì sao bạn
-        bỏ.
-      </p>
+      <p className="empty">{t('goal.habitNote')}</p>
     </>
   );
 }

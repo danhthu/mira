@@ -18,6 +18,7 @@ import type { MoneyCategory, MoneyEntry, PersonalTargets, TimeEntry } from '@mir
 import { budgetState, monthPace } from './budget';
 import { addDays, monthOf, weekStartOf } from './date';
 import { minutes as fmtMin, vnd } from './format';
+import { t } from '../i18n';
 
 export type AlertKind = 'budget-over' | 'budget-watch' | 'waste-money' | 'waste-time';
 
@@ -61,13 +62,23 @@ export function moneyAlerts(
     if (sSau === 'over') {
       out.push({
         kind: 'budget-over',
-        text: `${cat.name} ${sTruoc === 'over' ? 'vẫn đang' : 'vừa'} quá ngân sách tháng: ${vnd(sau)} / ${vnd(b)}, quá ${vnd(sau - b)}.`,
+        text: t(sTruoc === 'over' ? 'lib.alertBudgetOverStill' : 'lib.alertBudgetOverJust', {
+          cat: cat.name,
+          spent: vnd(sau),
+          budget: vnd(b),
+          over: vnd(sau - b),
+        }),
         to: thang,
       });
     } else if (sSau === 'watch' && sTruoc === 'ok') {
       out.push({
         kind: 'budget-watch',
-        text: `${cat.name} đã tiêu ${Math.round((sau / b) * 100)}% ngân sách, mới qua ${Math.round(pace * 100)}% tháng. Còn ${vnd(b - sau)}.`,
+        text: t('lib.alertBudgetWatch', {
+          cat: cat.name,
+          used: Math.round((sau / b) * 100),
+          pace: Math.round(pace * 100),
+          left: vnd(b - sau),
+        }),
         to: thang,
       });
     }
@@ -83,7 +94,10 @@ export function moneyAlerts(
     if (sau > muc) {
       out.push({
         kind: 'waste-money',
-        text: `Tiền lãng phí tuần này ${sau - entry.amount > muc ? 'vẫn' : 'vừa'} quá mục tiêu: ${vnd(sau)} / ${vnd(muc)}.`,
+        text: t(sau - entry.amount > muc ? 'lib.alertWasteMoneyStill' : 'lib.alertWasteMoneyJust', {
+          spent: vnd(sau),
+          target: vnd(muc),
+        }),
         to: '/chi-so',
       });
     }
@@ -107,16 +121,20 @@ export function timeAlerts(
   return [
     {
       kind: 'waste-time',
-      text: `Giờ lãng phí ${ngayChu(entry.date, today)} ${sau - entry.minutes > muc ? 'vẫn' : 'vừa'} quá mục tiêu: ${fmtMin(sau)} / ${fmtMin(muc)} một ngày.`,
+      text: t(sau - entry.minutes > muc ? 'lib.alertWasteTimeStill' : 'lib.alertWasteTimeJust', {
+        when: ngayChu(entry.date, today),
+        spent: fmtMin(sau),
+        target: fmtMin(muc),
+      }),
       to: '/chi-so',
     },
   ];
 }
 
 function ngayChu(date: string, today: string): string {
-  if (date === today) return 'hôm nay';
-  if (date === addDays(today, -1)) return 'hôm qua';
-  return `ngày ${date.slice(8, 10)}/${date.slice(5, 7)}`;
+  if (date === today) return t('lib.whenToday');
+  if (date === addDays(today, -1)) return t('lib.whenYesterday');
+  return t('lib.onDate', { d: date.slice(8, 10), m: date.slice(5, 7) });
 }
 
 /**

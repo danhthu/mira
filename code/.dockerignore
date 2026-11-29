@@ -1,0 +1,13 @@
+# Ảnh Fly chỉ cần contract + be. Quan trọng nhất là hai dòng bí mật/riêng tư:
+**/.env
+**/.env.*
+be/ra/
+**/node_modules
+**/dist
+**/*.log
+be/mira-api.pid
+web/android
+web/ios
+tools
+docs
+fe

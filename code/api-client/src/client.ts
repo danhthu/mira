@@ -62,6 +62,8 @@ export interface ClientOptions {
    * mới nhất sau khi đăng nhập lại mà không phải dựng lại client.
    */
   readonly token?: () => string | null;
+  /** Ngôn ngữ người dùng (vi, en, id): máy chủ trả lời chat và gửi thông báo bằng tiếng này. */
+  readonly lang?: () => string;
 }
 
 export interface MoneyResponse {
@@ -78,6 +80,8 @@ export function createClient(options: ClientOptions) {
     const headers: Record<string, string> = {};
     if (body !== undefined) headers['content-type'] = 'application/json';
     if (token !== null) headers.authorization = `Bearer ${token}`;
+    const lang = options.lang?.();
+    if (lang !== undefined) headers['accept-language'] = lang;
 
     const response = await doFetch(`${base}${path}`, {
       method,

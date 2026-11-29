@@ -8,6 +8,7 @@ import {
 } from '@mira/contract';
 import { store } from '../../lib/store';
 import { IconColorPicker } from '../../ui/IconColorPicker';
+import { t } from '../../i18n';
 
 /**
  * Chọn danh mục, và tạo mới ngay tại chỗ.
@@ -58,7 +59,7 @@ export function CategoryPicker({
       setMoTao(false);
       onCreated(moi);
     } catch (cause: unknown) {
-      setLoi(cause instanceof Error ? cause.message : 'Không tạo được danh mục.');
+      setLoi(cause instanceof Error ? cause.message : t('time.createCategoryFailed'));
     } finally {
       setDangChay(false);
     }
@@ -68,7 +69,7 @@ export function CategoryPicker({
     <div style={{ marginTop: 12 }}>
       <div className="pills" style={{ flexWrap: 'wrap' }}>
         <button type="button" aria-pressed={pick === null} onClick={() => onPick(null)}>
-          Không chọn
+          {t('time.noPick')}
         </button>
         {inBucket.map((d) => (
           <button
@@ -83,7 +84,7 @@ export function CategoryPicker({
         ))}
         {!dayO && !moTao && (
           <button type="button" onClick={() => setMoTao(true)}>
-            + Mới
+            {t('time.newShort')}
           </button>
         )}
       </div>
@@ -96,9 +97,9 @@ export function CategoryPicker({
             onKeyDown={(e) => {
               if (e.key === 'Enter' && ten.trim() !== '') void tao();
             }}
-            placeholder="Tên danh mục"
+            placeholder={t('time.categoryName')}
             style={{ flex: 1, minWidth: 0 }}
-            aria-label="Tên danh mục"
+            aria-label={t('time.categoryName')}
           />
           <button
             type="button"
@@ -106,10 +107,10 @@ export function CategoryPicker({
             disabled={ten.trim() === '' || busy}
             onClick={() => void tao()}
           >
-            Tạo
+            {t('time.create')}
           </button>
           <button type="button" className="edit__cancel" onClick={() => setMoTao(false)}>
-            Thôi
+            {t('time.notNow')}
           </button>
         </div>
       )}
@@ -129,7 +130,7 @@ export function CategoryPicker({
 
       {dayO && (
         <p className="empty" style={{ marginTop: 8 }}>
-          Ô này đã đủ {CATEGORY_CAP} danh mục. Cất bớt một cái ở màn chi tiết nhóm việc.
+          {t('time.bucketFull', { n: CATEGORY_CAP })}
         </p>
       )}
     </div>

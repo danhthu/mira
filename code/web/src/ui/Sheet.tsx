@@ -20,6 +20,7 @@
  * • Đáy khay chừa `env(safe-area-inset-bottom)` cho vạch Home của iPhone.
  */
 import { useEffect, type ReactNode } from 'react';
+import { t } from '../i18n';
 
 export function Sheet({
   open,
@@ -63,7 +64,12 @@ export function Sheet({
       >
         <div className="sheet__head">
           <div className="sheet__title">{headline}</div>
-          <button type="button" className="sheet__close" onClick={onClose} aria-label="Đóng">
+          <button
+            type="button"
+            className="sheet__close"
+            onClick={onClose}
+            aria-label={t('common.close')}
+          >
             ✕
           </button>
         </div>

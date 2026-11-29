@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { reportLoadFailure } from './netIssue';
+import { t } from '../i18n';
 
 export interface AsyncState<T> {
   readonly data: T | null;
@@ -34,7 +36,10 @@ export function useAsync<T>(load: () => Promise<T>, deps: readonly unknown[]): A
         }
       })
       .catch((cause: unknown) => {
-        if (alive) setError(cause instanceof Error ? cause.message : 'Có lỗi xảy ra');
+        // Bật dải báo chung (U4): không màn nào tự hiện `error`, nên trước đây lỗi tải
+        // trông y như "chưa có gì".
+        reportLoadFailure(cause);
+        if (alive) setError(cause instanceof Error ? cause.message : t('lib.errorGeneric'));
       })
       .finally(() => {
         if (alive) setLoading(false);

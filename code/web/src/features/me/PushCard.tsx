@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { store } from '../../lib/store';
 import { pushState, turnOff, turnOn, type PushState } from '../../lib/push';
+import { t } from '../../i18n';
 
 /**
  * Thông báo đẩy cho lời nhắc, trên ĐÚNG thiết bị đang cầm.
@@ -8,16 +9,13 @@ import { pushState, turnOff, turnOn, type PushState } from '../../lib/push';
  * Một câu phải nói thẳng: máy chủ Mira đang chạy trên laptop, tắt máy là không có thông
  * báo nào. Lời nhắc trong khung Nhật ký thì vẫn luôn còn.
  */
-const CHU: Record<PushState, string> = {
-  unsupported:
-    'Trình duyệt này không nhận được thông báo đẩy. Lời nhắc vẫn hiện trong tab Hôm nay.',
-  'ios-install':
-    'Trên iPhone, cài Mira lên màn hình chính trước (thẻ Cài Mira bên dưới), rồi mở Mira từ biểu tượng đó để bật thông báo.',
-  'server-off': 'Máy chủ chưa bật thông báo đẩy.',
-  denied:
-    'Bạn đã chặn thông báo cho Mira. Mở cài đặt trang của trình duyệt, cho phép Thông báo, rồi quay lại đây.',
-  off: 'Đang tắt trên thiết bị này.',
-  on: 'Đang bật trên thiết bị này. Tới giờ nhắc mà hôm đó bạn chưa ghi gì, điện thoại sẽ rung.',
+const CHU: Record<PushState, () => string> = {
+  unsupported: () => t('me.pushUnsupported'),
+  'ios-install': () => t('me.pushIosInstall'),
+  'server-off': () => t('me.pushServerOff'),
+  denied: () => t('me.pushDenied'),
+  off: () => t('me.pushOff'),
+  on: () => t('me.pushOn'),
 };
 
 export function PushCard() {
@@ -35,7 +33,7 @@ export function PushCard() {
     try {
       setSt(st === 'on' ? await turnOff() : await turnOn());
     } catch (e: unknown) {
-      setMsg(e instanceof Error ? e.message : 'Không đổi được. Thử lại sau.');
+      setMsg(e instanceof Error ? e.message : t('me.pushToggleFailed'));
     } finally {
       setBusy(false);
     }
@@ -46,13 +44,9 @@ export function PushCard() {
     setMsg(null);
     try {
       const r = await store.pushTest();
-      setMsg(
-        r.sent > 0
-          ? `Đã gửi thử tới ${r.sent} thiết bị. Không thấy gì thì kiểm chế độ Không làm phiền.`
-          : 'Chưa gửi được tới thiết bị nào. Tắt rồi bật lại thông báo.',
-      );
+      setMsg(r.sent > 0 ? t('me.pushTestSent', { n: r.sent }) : t('me.pushTestNone'));
     } catch (e: unknown) {
-      setMsg(e instanceof Error ? e.message : 'Không gửi được.');
+      setMsg(e instanceof Error ? e.message : t('me.pushSendFailed'));
     } finally {
       setBusy(false);
     }
@@ -63,7 +57,7 @@ export function PushCard() {
   return (
     <div className="day">
       <div className="row">
-        <b>Thông báo đẩy</b>
+        <b>{t('me.pushTitle')}</b>
         {coNut && (
           <button
             type="button"
@@ -74,20 +68,17 @@ export function PushCard() {
             onClick={() => void doi()}
           >
             <span />
-            <span className="sr">{st === 'on' ? 'Tắt thông báo' : 'Bật thông báo'}</span>
+            <span className="sr">{st === 'on' ? t('me.pushTurnOff') : t('me.pushTurnOn')}</span>
           </button>
         )}
       </div>
-      <p className="sm day__chu">{st === null ? 'Đang kiểm…' : CHU[st]}</p>
+      <p className="sm day__chu">{st === null ? t('me.pushChecking') : CHU[st]()}</p>
       {st === 'on' && (
         <button type="button" className="nhac__them" disabled={busy} onClick={() => void thu()}>
-          Gửi thử một thông báo
+          {t('me.pushSendTest')}
         </button>
       )}
-      <p className="sm faint day__chu">
-        Thông báo đi từ máy chủ Mira. Máy chủ tắt thì không có thông báo; lời nhắc trong khung Nhật
-        ký vẫn còn khi bạn mở app.
-      </p>
+      <p className="sm faint day__chu">{t('me.pushServerNote')}</p>
       {msg !== null && <p className="sm day__chu">{msg}</p>}
     </div>
   );

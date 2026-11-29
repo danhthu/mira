@@ -1,6 +1,7 @@
 import type { Moment } from '@mira/contract';
 import { store } from '../../lib/store';
 import { labelDay } from '../../lib/date';
+import { t } from '../../i18n';
 
 /**
  * Hạt muối tới hạn: 42 ngày sau một ngày nặng, Mira hỏi lại đúng một lần.
@@ -10,9 +11,9 @@ import { labelDay } from '../../lib/date';
  * gần như không ai thấy. Nó thuộc về Hũ, nơi các hạt nằm.
  */
 const ANSWERS = [
-  ['same', 'Vẫn nặng như hôm đó'],
-  ['lighter', 'Nhẹ hơn rồi'],
-  ['gone', 'Không còn thấy gì'],
+  ['same', () => t('home.answerSame')],
+  ['lighter', () => t('home.answerLighter')],
+  ['gone', () => t('home.answerGone')],
 ] as const;
 
 export function DueSalt({
@@ -32,16 +33,16 @@ export function DueSalt({
   return (
     <>
       <div className="label" style={{ marginTop: 6 }}>
-        Hạt muối tới hạn · {due.length}
+        {t('home.saltDue', { count: due.length })}
       </div>
       {due.map((moment) => (
         <div className="card" key={moment.id}>
           <div className="sm">{labelDay(moment.date)}</div>
-          <div style={{ fontSize: 17, marginTop: 6, fontStyle: 'italic' }}>
-            {moment.text ?? 'Một ngày nặng, không ghi chữ nào.'}
+          <div style={{ fontSize: 'var(--fs-xl)', marginTop: 6, fontStyle: 'italic' }}>
+            {moment.text ?? t('home.heavyNoText')}
           </div>
           <div className="sm" style={{ marginTop: 12 }}>
-            Bây giờ nhìn lại, nó thế nào?
+            {t('home.lookBack')}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
             {ANSWERS.map(([value, label]) => (
@@ -54,15 +55,15 @@ export function DueSalt({
                   border: '1.5px solid var(--line)',
                   borderRadius: 12,
                   padding: '12px 14px',
-                  fontSize: 15,
+                  fontSize: 'var(--fs-base)',
                 }}
               >
-                {label}
+                {label()}
               </button>
             ))}
           </div>
           <p className="empty" style={{ marginTop: 10 }}>
-            Bỏ qua cũng được. Mira không đếm số lần bạn bỏ qua.
+            {t('home.skipOk')}
           </p>
         </div>
       ))}

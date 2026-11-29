@@ -2,17 +2,13 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { Pool } from 'pg';
 import * as dotenv from 'dotenv';
+import { attachSchema, poolConfig } from '../poolConfig';
 
 dotenv.config({ path: path.resolve(__dirname, '../../../..', '.env') });
 
 async function runSeed(): Promise<void> {
-  const pool = new Pool({
-    host: process.env['DB_HOST'] ?? '127.0.0.1',
-    port: parseInt(process.env['DB_PORT'] ?? '5432', 10),
-    user: process.env['DB_USER'] ?? 'postgres',
-    password: process.env['DB_PASS'],
-    database: process.env['DB_NAME'] ?? 'mira_dev',
-  });
+  const pool = new Pool(poolConfig());
+  attachSchema(pool);
 
   const seedPath = path.join(__dirname, 'seed.sql');
   const sql = fs.readFileSync(seedPath, 'utf8');

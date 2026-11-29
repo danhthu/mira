@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import {
-  MONEY_CELL_LABEL_VI,
   MONEY_FLOW_CELLS,
   type MoneyCategory,
   type MoneyEntry,
   type MoneyFlowCell,
 } from '@mira/contract';
+import { t } from '../../i18n';
+import { currencySymbol } from '../../lib/currency';
+import { cellLabel } from './labels';
 import { labelDay } from '../../lib/date';
 import { vnd } from '../../lib/format';
 import { store } from '../../lib/store';
@@ -14,6 +16,7 @@ import { MoneyCategoryPicker } from './MoneyCategoryPicker';
 import { Icon } from '../../ui/Icon';
 import { MONEY_CELL_COLOR, MONEY_CELL_ICON } from '../../lib/moneyColors';
 import { moneyStyle } from '../../lib/categoryStyle';
+import { readAmount, showAmount, typeAmount } from '../../lib/amount';
 
 /** Màu của từng ô tiền: dùng bảng chung, không chép lại. */
 const MAU: Record<MoneyFlowCell, string> = MONEY_CELL_COLOR;
@@ -48,7 +51,7 @@ export function MoneyEntryRow({
 }) {
   const [open, setOpen] = useState(false);
   const dm = categories.find((d) => d.id === e.categoryId);
-  const ten = dm?.name ?? MONEY_CELL_LABEL_VI[e.cell];
+  const ten = dm?.name ?? cellLabel(e.cell);
   const vao = e.cell === 'netIncome';
   // Hình của danh mục, rơi về hình của ô khi chưa chọn. Mũi tên vào/ra chuyển xuống dòng
   // phụ dưới dạng dấu + và −, nên liếc một cái vẫn biết tiền vào hay ra.
@@ -63,7 +66,7 @@ export function MoneyEntryRow({
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div className="row" style={{ alignItems: 'baseline' }}>
-          <div style={{ fontSize: 15, fontWeight: 600 }}>{ten}</div>
+          <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600 }}>{ten}</div>
           <div style={{ fontWeight: 700, color: MAU[e.cell], marginLeft: 'auto' }}>
             {vao ? '+' : '−'}
             {vnd(e.amount)}
@@ -81,7 +84,7 @@ export function MoneyEntryRow({
         <div className="dong-chan">
           <div className="sm" style={{ minWidth: 0 }}>
             {hideDate ? '' : labelDay(e.date)}
-            {e.categoryId === null ? '' : `${hideDate ? '' : ' · '}${MONEY_CELL_LABEL_VI[e.cell]}`}
+            {e.categoryId === null ? '' : `${hideDate ? '' : ' · '}${cellLabel(e.cell)}`}
             {e.note === null || e.note.trim() === '' ? '' : ` · ${e.note}`}
           </div>
           <RowActions
@@ -91,7 +94,7 @@ export function MoneyEntryRow({
               await store.deleteMoneyEntry(e.id);
               onChanged();
             }}
-            question="Xoá hẳn khoản này?"
+            question={t('money.deleteEntryQuestion')}
           />
         </div>
 
@@ -134,7 +137,7 @@ function EditMoneyEntry({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const soMoi = Number(so.replace(/\D/g, ''));
+  const soMoi = readAmount(so) ?? NaN;
   const valid = Number.isInteger(soMoi) && soMoi > 0;
   const noteMoi = note.trim() === '' ? null : note.trim();
   const changed =
@@ -152,7 +155,7 @@ function EditMoneyEntry({
       });
       onDone();
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : 'Không lưu được.');
+      setError(cause instanceof Error ? cause.message : t('common.saveFailed'));
       setBusy(false);
     }
   }
@@ -171,7 +174,7 @@ function EditMoneyEntry({
               setPick(null);
             }}
           >
-            {MONEY_CELL_LABEL_VI[c]}
+            {cellLabel(c)}
           </button>
         ))}
       </div>
@@ -191,25 +194,25 @@ function EditMoneyEntry({
         className="edit__text"
         value={note}
         onChange={(ev) => setNote(ev.target.value)}
-        placeholder="Ghi chú (không bắt buộc)"
-        aria-label="Ghi chú"
+        placeholder={`${t('common.note')} ${t('common.optional')}`}
+        aria-label={t('common.note')}
       />
 
       <div className="edit__row" style={{ marginTop: 10 }}>
         <input
-          value={so}
-          onChange={(ev) => setSo(ev.target.value.replace(/\D/g, ''))}
+          value={showAmount(so)}
+          onChange={(ev) => setSo(typeAmount(ev.target.value))}
           inputMode="numeric"
-          aria-label="Số tiền"
+          aria-label={t('common.amount')}
         />
-        <span className="sm">đồng</span>
+        <span className="sm">{currencySymbol()}</span>
         <button
           type="button"
           className="edit__save"
           disabled={!valid || busy || !changed}
           onClick={() => void save()}
         >
-          {busy ? 'Đang lưu…' : 'Lưu'}
+          {busy ? t('common.saving') : t('common.save')}
         </button>
       </div>
 

@@ -5,6 +5,10 @@ import { store } from '../../lib/store';
 import { useAsync } from '../../lib/useAsync';
 import { monthOf, today } from '../../lib/date';
 import { vnd } from '../../lib/format';
+import { softly } from '../../lib/netIssue';
+import { t } from '../../i18n';
+import { monthName } from '../../lib/date';
+import { monthWord } from './labels';
 
 /** YYYY-MM lùi `n` tháng. */
 function lui(thang: string, n: number): string {
@@ -15,11 +19,11 @@ function lui(thang: string, n: number): string {
 /** Bốn khoản ra, xếp chồng. Cùng thứ tự và màu với vòng dòng tiền. */
 const RA = [
   // Không đỏ (28/11/2026, audit): đỏ chỉ dùng trong thẻ Dòng tiền. Cùng màu ô Chi tiêu ở đó.
-  { key: 'monthlyExpense', ten: 'Chi tiêu', color: 'var(--tile-expense)' },
-  { key: 'wastedMoney', ten: 'Lãng phí', color: 'var(--waste)' },
-  { key: 'investment', ten: 'Đầu tư', color: 'var(--work)' },
-  { key: 'debtPayment', ten: 'Trả nợ', color: 'var(--navy)' },
-  { key: 'loanRepayment', ten: 'Trả vay', color: 'var(--candy)' },
+  { key: 'monthlyExpense', ten: t('money.tileExpense'), color: 'var(--tile-expense)' },
+  { key: 'wastedMoney', ten: t('money.tileWaste'), color: 'var(--waste)' },
+  { key: 'investment', ten: t('money.tileInvest'), color: 'var(--work)' },
+  { key: 'debtPayment', ten: t('money.tileDebt'), color: 'var(--navy)' },
+  { key: 'loanRepayment', ten: t('money.tileRepayShort'), color: 'var(--candy)' },
 ] as const;
 
 const SO_THANG = 6;
@@ -39,7 +43,7 @@ export function MonthsScreen() {
           store
             .getMoney(t)
             .then((r) => r.month)
-            .catch(() => null),
+            .catch(softly(null)),
         ),
       ),
     [now],
@@ -66,28 +70,38 @@ export function MonthsScreen() {
   return (
     <div className="screen-body">
       <Link to="/tai-chinh" className="sm">
-        ‹ Tài chính
+        ‹ {t('common.tabMoney')}
       </Link>
-      <div className="title">Từng tháng</div>
+      <div className="title">{t('money.byMonth')}</div>
 
       <div className="card tuan">
         <div className="row">
-          <div className="label">Sáu tháng gần đây</div>
+          <div className="label">{t('money.lastSixMonths')}</div>
         </div>
 
         <div className="tuan__so">
           {chon === null ? (
             <>
               <b>—</b>
-              <span>Tháng {Number(thang[pick]?.slice(5))} chưa có số.</span>
+              <span>
+                {t('money.monthNoData', { month: monthName(Number(thang[pick]?.slice(5))) })}
+              </span>
             </>
           ) : (
             <>
               <b>{vnd(ra(chon))}</b>
               <span>
-                ra trong tháng {Number(thang[pick]?.slice(5))}
+                {t('money.outInMonth', { month: monthWord(Number(thang[pick]?.slice(5))) })}
                 {chon.netIncome != null && chon.netIncome > 0
-                  ? ` · thu ${vnd(chon.netIncome)} · ${chon.netIncome - ra(chon) >= 0 ? 'còn' : 'thiếu'} ${vnd(Math.abs(chon.netIncome - ra(chon)))}`
+                  ? t(
+                      chon.netIncome - ra(chon) >= 0
+                        ? 'money.incomeAndLeft'
+                        : 'money.incomeAndShort',
+                      {
+                        income: vnd(chon.netIncome),
+                        diff: vnd(Math.abs(chon.netIncome - ra(chon))),
+                      },
+                    )
                   : ''}
               </span>
             </>
@@ -98,16 +112,16 @@ export function MonthsScreen() {
           viewBox={`0 0 ${W} ${H}`}
           className="tuan__svg"
           role="img"
-          aria-label="Tiền ra từng tháng, chia bốn khoản, vạch ngang là thu nhập"
+          aria-label={t('money.chartAria')}
         >
           <line x1={0} x2={W} y1={base} y2={base} stroke="var(--line)" strokeWidth={1} />
-          {thang.map((t, i) => {
+          {thang.map((thangI, i) => {
             const r = rows[i] ?? null;
             const mo = pick === i ? 1 : 0.5;
             let y = base;
             const thu = r?.netIncome ?? 0;
             return (
-              <g key={t} onClick={() => setPick(i)} style={{ cursor: 'pointer' }}>
+              <g key={thangI} onClick={() => setPick(i)} style={{ cursor: 'pointer' }}>
                 <rect x={i * slot} y={0} width={slot} height={H} fill="transparent" />
                 {ra(r) === 0 && (
                   <rect x={x(i)} y={base - 3} width={bw} height={3} rx={1.5} fill="var(--line)" />
@@ -148,7 +162,9 @@ export function MonthsScreen() {
                   fontWeight={pick === i ? 700 : 400}
                   fill={pick === i ? 'var(--fg)' : 'var(--fg-dim)'}
                 >
-                  {i === SO_THANG - 1 ? 'tháng này' : `T${Number(t.slice(5))}`}
+                  {i === SO_THANG - 1
+                    ? t('money.thisMonthCol')
+                    : t(`money.monShort${Number(thangI.slice(5))}`)}
                 </text>
               </g>
             );
@@ -166,12 +182,10 @@ export function MonthsScreen() {
           ))}
           <span className="tuan__muc">
             <span className="tuan__o" style={{ background: 'var(--family-ink)', height: 3 }} />
-            Thu nhập
+            {t('money.incomeLegend')}
           </span>
         </div>
-        <div className="sm tuan__chu">
-          Cột cao hơn vạch xanh là tháng tiêu quá thu. Chạm một cột để xem tháng đó.
-        </div>
+        <div className="sm tuan__chu">{t('money.chartNote')}</div>
         {/* Màn Tài chính không còn nút lùi tháng: tháng cũ mở từ đây. */}
         {chon !== null && (
           <Link
@@ -179,7 +193,8 @@ export function MonthsScreen() {
             className="xem-het"
             style={{ display: 'inline-block', marginTop: 10 }}
           >
-            Xem dòng tiền tháng {Number(thang[pick]?.slice(5))} <span aria-hidden="true">›</span>
+            {t('money.seeMonthFlow', { month: monthWord(Number(thang[pick]?.slice(5))) })}{' '}
+            <span aria-hidden="true">›</span>
           </Link>
         )}
       </div>

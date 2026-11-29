@@ -18,6 +18,9 @@ import { Sheet } from '../../ui/Sheet';
 import { AddButton } from '../../ui/AddButton';
 import { BudgetCard } from './BudgetCard';
 import { vnd } from '../../lib/format';
+import { softly } from '../../lib/netIssue';
+import { t } from '../../i18n';
+import { monthInline, monthLabel as tenThang, rich } from './labels';
 
 /**
  * Màn Tài chính. **Chỉ còn phần đọc** — ô nhập nằm sau nút cộng ở góc dưới.
@@ -58,10 +61,7 @@ function ngayCuoiThang(month: string): string {
   return new Date(Date.UTC(y ?? 2026, m ?? 1, 0)).toISOString().slice(0, 10);
 }
 
-const monthLabel = (thang: string): string => {
-  const [y, m] = thang.split('-');
-  return `Tháng ${Number(m)}/${y}`;
-};
+const monthLabel = (thang: string): string => tenThang(thang);
 
 export function MoneyScreen() {
   // Bỏ viên Tháng · Quý · Năm và nút lùi/tới (29/11/2026, theo ý Founder): màn này nói
@@ -87,7 +87,7 @@ export function MoneyScreen() {
       store
         .listMoneyEntries(`${monthsBack(month, 3)}-01`, ngayCuoiThang(truoc))
         .then((xs) => xs.filter((e) => e.cell === 'netIncome'))
-        .catch(() => []),
+        .catch(softly([])),
     ]);
     return { tien, khoan, danhMuc, khoanTruoc, thuBaThang };
   }, [month]);
@@ -118,7 +118,11 @@ export function MoneyScreen() {
         row={row}
         income={splitIncome(khoan, state.data?.thuBaThang ?? [], danhMuc)}
         expense={splitExpense(khoan, danhMuc)}
-        title={lui === 0 ? 'Dòng tiền tháng này' : `Dòng tiền ${monthLabel(month).toLowerCase()}`}
+        title={
+          lui === 0
+            ? t('money.cashFlowThisMonth')
+            : t('money.cashFlowOf', { month: monthInline(month) })
+        }
       />
 
       {/* Lãng phí ra một nút riêng (27/11/2026): đây là khoản người ta bớt được. */}
@@ -126,7 +130,9 @@ export function MoneyScreen() {
           tháng trước, số tiền. Từng mục nằm ở màn chi tiết. */}
       <WasteRow
         to="/tai-chinh/wastedMoney"
-        title={lui === 0 ? 'Lãng phí tháng này' : `Lãng phí ${monthLabel(month).toLowerCase()}`}
+        title={
+          lui === 0 ? t('money.wasteThisMonth') : t('money.wasteOf', { month: monthInline(month) })
+        }
         value={row?.wastedMoney == null || row.wastedMoney === 0 ? null : vnd(row.wastedMoney)}
         trend={
           state.data === null || state.data === undefined
@@ -163,17 +169,16 @@ export function MoneyScreen() {
       {/* Sáu khoản gần nhất thôi. Bản đầy đủ nằm trong màn chi tiết từng ô — giống hệt
           "Ghi gần đây" bên Thời gian, nơi danh sách dài nằm ở /thoi-gian/:bucket. */}
       <div className="row" style={{ marginTop: 6 }}>
-        <div className="label">Ghi gần đây</div>
-        {khoan.length > 0 && <div className="sm">{khoan.length} khoản trong tháng</div>}
+        <div className="label">{t('money.recent')}</div>
+        {khoan.length > 0 && (
+          <div className="sm">{t('money.entriesInMonth', { n: khoan.length })}</div>
+        )}
       </div>
 
-      {state.loading && <p className="empty">Đang lấy số…</p>}
+      {state.loading && <p className="empty">{t('money.fetching')}</p>}
 
       {!state.loading && khoan.length === 0 && (
-        <p className="empty">
-          Tháng này chưa ghi khoản nào. Bấm dấu <b>+</b> ở góc dưới, hoặc gõ thẳng ở tab Hôm nay — "ăn
-          trưa 60k".
-        </p>
+        <p className="empty">{rich(t('money.monthEmpty'), { plus: <b>+</b> })}</p>
       )}
 
       {ganDay.length > 0 && (
@@ -201,16 +206,13 @@ export function MoneyScreen() {
         </div>
       )}
 
-      <p className="empty">
-        Mira không nối API ngân hàng và không bóc hoá đơn. Mấy khoản bạn tự gõ là tất cả những gì nó
-        cần.
-      </p>
+      <p className="empty">{t('money.noBankApi')}</p>
 
-      <AddButton label="Ghi một khoản tiền" onPress={() => setMoKhay(true)} />
+      <AddButton label={t('money.addMoneyEntry')} onPress={() => setMoKhay(true)} />
 
       <Sheet
         open={sheetOpen}
-        headline={`Ghi một khoản · ${monthLabel(month)}`}
+        headline={t('money.addEntryHeadline', { month: monthLabel(month) })}
         onClose={() => {
           setMoKhay(false);
           state.reload();
@@ -237,7 +239,7 @@ function xuTien(now: number, before: number): WasteTrend | null {
   // trống (28/11/2026, theo ý Founder — không viết "chưa so được").
   if (before === 0) return null;
   const d = now - before;
-  if (Math.abs(d) <= 10_000) return { text: '→ như cũ', good: null };
+  if (Math.abs(d) <= 10_000) return { text: t('money.sameAsBefore'), good: null };
   const p = Math.round((Math.abs(d) * 100) / before);
   return d < 0 ? { text: `↓ ${p}%`, good: true } : { text: `↑ ${p}%`, good: false };
 }

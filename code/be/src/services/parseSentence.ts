@@ -32,9 +32,29 @@
  * VÀ KHI ĐỌC ĐƯỢC MỘT PHẦN THÌ PHẢI NÓI RA PHẦN CÒN LẠI. Mảnh nào có số mà không ai đọc
  * được thì trả về `chuaHieu` kèm nguyên văn mảnh đó. Im lặng bỏ bớt một mảnh có số là
  * làm mất một mục người dùng tưởng đã ghi.
+ *
+ * BA TIẾNG (29/11/2026). Câu tiếng Anh và tiếng Indonesia đi qua ĐÚNG thuật toán này, chỉ
+ * đổi từ vựng (`parse-rules.en.json`, `parse-rules.id.json`) và cách đọc số, đơn vị, ngày
+ * (`parseLang.en.ts`, `parseLang.id.ts`). Mọi luật cứng ở dưới — tiền trước giờ, nhắc trước
+ * tất cả, hạt chỉ khi không đọc được giờ hay tiền, không đoán ô tiền — áp cho cả ba.
  */
 import type { TimeBucket } from '../shared/types/enums';
-import luat from './parse-rules.json';
+import { tr, type Lang } from '../shared/i18n';
+import viRules from './parse-rules.json';
+import enRules from './parse-rules.en.json';
+import idRules from './parse-rules.id.json';
+import {
+  addDaysTo,
+  buildRegex,
+  isoWeekday,
+  MAX_BACK,
+  previousMonth,
+  stripDiacritics,
+  type LangOps,
+  type RulesFile,
+} from './parseShared';
+import { EN_OPS } from './parseLang.en';
+import { ID_OPS } from './parseLang.id';
 
 export type Intent =
   | {
@@ -144,24 +164,6 @@ export interface MoneyCategoryBrief {
 }
 
 /**
- * Bỏ dấu để so khớp, vì người ta gõ "ngu" lẫn "ngủ".
- *
- * **HẠ CHỮ THƯỜNG TRƯỚC, BỎ DẤU SAU.** "Đ" hoa là U+0110, một ký tự riêng không tách
- * được bằng NFD, nên nó không rơi vào lớp dấu thanh ở dưới. Hạ chữ sau cùng thì `đ` →
- * `d` đã chạy xong từ trước và "Đ" còn nguyên: câu "Đi làm 8 tiếng" ra "đi lam 8 tieng",
- * từ khoá `di lam` không khớp, và cả câu rơi xuống LLM.
- *
- * Mà người ta viết hoa chữ đầu câu — "Đi làm", "Đón con", "Đọc sách" — nên lỗi này ăn
- * đúng vào những câu hay gõ nhất.
- */
-const stripDiacritics = (s: string): string =>
-  s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/đ/g, 'd');
-
-/**
  * ─────────────────────────────────────────────────────────────────────────────
  * TỪ VỰNG KHÔNG NẰM Ở ĐÂY NỮA. Nó nằm ở `parse-rules.json` bên cạnh.
  * ─────────────────────────────────────────────────────────────────────────────
@@ -176,71 +178,81 @@ const stripDiacritics = (s: string): string =>
  * sai tên ô).
  *
  * Thứ tự trong mảng JSON LÀ thứ tự ưu tiên — khớp được dòng nào thì dừng ở đó.
+ *
+ * Mỗi tiếng một file JSON cùng khuôn (`RulesFile`), dựng thành một `RuleSet` lúc nạp mô-đun.
  */
-/** Chữ đặc biệt của biểu thức chính quy, phòng khi ai đó gõ nhầm vào file luật. */
-const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+interface RuleSet {
+  readonly lang: Lang;
+  readonly rules: RulesFile;
+  readonly ops: LangOps;
+  readonly bucketKeywords: ReadonlyArray<readonly [RegExp, TimeBucket, boolean]>;
+  readonly defaultBucket: TimeBucket;
+  readonly happy: RegExp;
+  readonly sad: RegExp;
+  readonly wish: RegExp;
+  readonly moneyCells: ReadonlyArray<readonly [RegExp, MoneyCell, boolean, boolean]>;
+  readonly cashWithdrawal: RegExp;
+  readonly cashWithdrawalCell: MoneyCell;
+  readonly cashWithdrawalAdds: boolean;
+  readonly notRecorded: ReadonlyArray<readonly [RegExp, string]>;
+  readonly notSupported: ReadonlyArray<readonly [RegExp, string]>;
+  readonly questionMarks: RegExp;
+  readonly questionTopics: ReadonlyArray<readonly [RegExp, QuestionTopic]>;
+  readonly reminderWords: RegExp;
+  readonly reminderEveryDay: RegExp;
+  readonly reminderWeekdays: RegExp;
+  readonly reminderWeekends: RegExp;
+}
 
-/**
- * Dựng biểu thức khớp theo RANH GIỚI TỪ từ một danh sách từ khoá.
- *
- * Từ dài xếp trước từ ngắn, để "tap the duc" không bị "the duc" nuốt mất phần đầu khi
- * cả hai cùng nằm trong một nhóm.
- */
-const buildRegex = (wordList: readonly string[]): RegExp =>
-  new RegExp(`\\b(${[...wordList].sort((a, b) => b.length - a.length).map(escapeRe).join('|')})\\b`);
-
-/**
- * Giờ vàng đang TẮT theo quyết định ngày 25/11/2026 (`gioVang` trong file luật).
- *
- * Tắt ở tầng đọc câu nghĩa là câu chat không bao giờ gắn cờ vàng nữa. Cột `golden` dưới
- * CSDL vẫn nguyên, mục cũ vẫn giữ cờ cũ — nên bật lại chỉ là đổi một chữ trong JSON,
- * không phải viết lại gì.
- */
-const GOLDEN_HOURS_ON: boolean = luat.goldenHours;
-
-const BUCKET_KEYWORDS: ReadonlyArray<readonly [RegExp, TimeBucket, boolean]> = luat.bucketKeywords.map(
-  (n) => [buildRegex(n.words), n.bucket as TimeBucket, GOLDEN_HOURS_ON && n.golden] as const,
-);
-
-const DEFAULT_BUCKET = luat.defaultBucket as TimeBucket;
-
-const VUI = buildRegex(luat.mood.happy);
-const BUON = buildRegex(luat.mood.sad);
-const MONG = buildRegex(luat.mood.wish);
-
-const MONEY_CELLS: ReadonlyArray<readonly [RegExp, MoneyCell, boolean, boolean]> = luat.moneyKeywords.map(
-  (n) => [buildRegex(n.words), n.cell as MoneyCell, n.adds, n.moneyOnly] as const,
-);
-
-const CASH_WITHDRAWAL = buildRegex(luat.cashWithdrawal.words);
-const CASH_WITHDRAWAL_CELL = luat.cashWithdrawal.cell as MoneyCell;
-const CASH_WITHDRAWAL_ADDS: boolean = luat.cashWithdrawal.adds;
-
-const NOT_RECORDED: ReadonlyArray<readonly [RegExp, string]> = luat.notRecorded.map(
-  (n) => [buildRegex(n.words), n.why] as const,
-);
-
-/**
- * Việc khung chat CHƯA làm được.
- *
- * Phải chặn TRƯỚC mọi nhánh ghi, vì không chặn thì chúng không im lặng bỏ qua — chúng
- * GHI SAI, và sai theo kiểu người dùng không nhìn ra:
- *
- *   "sửa mục họp thành 3 tiếng"  → ghi THÊM một mục 3 tiếng; ngày đó giờ có cả 2 lẫn 3
- *   "tắt lời nhắc 21h"           → ĐẶT một lời nhắc 21h, đúng ngược điều người ta xin
- *   "khai nếp đi làm 8 tiếng"    → ghi một mục 8 tiếng hôm nay, không có nếp nào
- *
- * Nói thẳng "chỗ này chưa làm được, vào tab kia" thì thật thà hơn, và dẫn người ta tới
- * đúng chỗ làm được.
- */
-const NOT_SUPPORTED: ReadonlyArray<readonly [RegExp, string]> = luat.notSupported.items.map(
-  (n) => [buildRegex(n.words), n.why] as const,
-);
-
-const QUESTION_MARKS = buildRegex(luat.question.questionMarks);
-const QUESTION_TOPICS: ReadonlyArray<readonly [RegExp, QuestionTopic]> = luat.question.topics.map(
-  (n) => [buildRegex(n.words), n.code as QuestionTopic] as const,
-);
+function compileRules(lang: Lang, luat: RulesFile, ops: LangOps): RuleSet {
+  /**
+   * Giờ vàng đang TẮT theo quyết định ngày 25/11/2026 (`gioVang` trong file luật).
+   *
+   * Tắt ở tầng đọc câu nghĩa là câu chat không bao giờ gắn cờ vàng nữa. Cột `golden` dưới
+   * CSDL vẫn nguyên, mục cũ vẫn giữ cờ cũ — nên bật lại chỉ là đổi một chữ trong JSON,
+   * không phải viết lại gì.
+   */
+  const goldenOn: boolean = luat.goldenHours;
+  return {
+    lang,
+    rules: luat,
+    ops,
+    bucketKeywords: luat.bucketKeywords.map(
+      (n) => [buildRegex(n.words), n.bucket as TimeBucket, goldenOn && n.golden] as const,
+    ),
+    defaultBucket: luat.defaultBucket as TimeBucket,
+    happy: buildRegex(luat.mood.happy),
+    sad: buildRegex(luat.mood.sad),
+    wish: buildRegex(luat.mood.wish),
+    moneyCells: luat.moneyKeywords.map(
+      (n) => [buildRegex(n.words), n.cell as MoneyCell, n.adds, n.moneyOnly] as const,
+    ),
+    cashWithdrawal: buildRegex(luat.cashWithdrawal.words),
+    cashWithdrawalCell: luat.cashWithdrawal.cell as MoneyCell,
+    cashWithdrawalAdds: luat.cashWithdrawal.adds,
+    notRecorded: luat.notRecorded.map((n) => [buildRegex(n.words), n.why] as const),
+    /**
+     * Việc khung chat CHƯA làm được.
+     *
+     * Phải chặn TRƯỚC mọi nhánh ghi, vì không chặn thì chúng không im lặng bỏ qua — chúng
+     * GHI SAI, và sai theo kiểu người dùng không nhìn ra:
+     *
+     *   "sửa mục họp thành 3 tiếng"  → ghi THÊM một mục 3 tiếng; ngày đó giờ có cả 2 lẫn 3
+     *   "tắt lời nhắc 21h"           → ĐẶT một lời nhắc 21h, đúng ngược điều người ta xin
+     *   "khai nếp đi làm 8 tiếng"    → ghi một mục 8 tiếng hôm nay, không có nếp nào
+     *
+     * Nói thẳng "chỗ này chưa làm được, vào tab kia" thì thật thà hơn, và dẫn người ta tới
+     * đúng chỗ làm được.
+     */
+    notSupported: luat.notSupported.items.map((n) => [buildRegex(n.words), n.why] as const),
+    questionMarks: buildRegex(luat.question.questionMarks),
+    questionTopics: luat.question.topics.map((n) => [buildRegex(n.words), n.code as QuestionTopic] as const),
+    reminderWords: buildRegex(luat.reminder.words),
+    reminderEveryDay: buildRegex(luat.reminder.everyDay),
+    reminderWeekdays: buildRegex(luat.reminder.weekdays),
+    reminderWeekends: buildRegex(luat.reminder.weekends),
+  };
+}
 
 /**
  * Câu này có phải câu hỏi không, và hỏi về cái gì.
@@ -253,9 +265,9 @@ const QUESTION_TOPICS: ReadonlyArray<readonly [RegExp, QuestionTopic]> = luat.qu
  * Biết chắc là câu hỏi mà không rõ hỏi gì thì trả `khongRo`. Đó vẫn là câu trả lời tốt
  * hơn "Mira chưa hiểu": nó nói đúng cái người ta đang cần biết — Mira làm được gì.
  */
-function parseQuestion(caCau: string, cauGoc: string): QuestionTopic | null {
-  if (!cauGoc.includes('?') && !QUESTION_MARKS.test(caCau)) return null;
-  for (const [re, ma] of QUESTION_TOPICS) if (re.test(caCau)) return ma;
+function parseQuestion(rs: RuleSet, caCau: string, cauGoc: string): QuestionTopic | null {
+  if (!cauGoc.includes('?') && !rs.questionMarks.test(caCau)) return null;
+  for (const [re, ma] of rs.questionTopics) if (re.test(caCau)) return ma;
   return 'unclear';
 }
 
@@ -272,10 +284,7 @@ function parseQuestion(caCau: string, cauGoc: string): QuestionTopic | null {
  * "nhắc lại chuyện cũ 2 tiếng" vẫn là một mục giờ chứ không thành lời nhắc lúc 2 giờ
  * sáng.
  */
-const REMINDER_WORDS = buildRegex(luat.reminder.words);
-const REMINDER_EVERY_DAY = buildRegex(luat.reminder.everyDay);
-const REMINDER_WEEKDAYS = buildRegex(luat.reminder.weekdays);
-const REMINDER_WEEKENDS = buildRegex(luat.reminder.weekends);
+// Từ khoá nhắc, "hàng ngày", "ngày thường", "cuối tuần": xem `RuleSet.reminder*`.
 
 /**
  * Giờ đồng hồ trong câu đặt nhắc.
@@ -301,14 +310,20 @@ function clockTime(clause: string): string | null {
 }
 
 /** Những thứ trong tuần nói tới trong câu. Không nói gì thì mỗi ngày. */
-function weekdayInSentence(clause: string): string {
-  if (REMINDER_EVERY_DAY.test(clause)) return '1234567';
-  if (REMINDER_WEEKDAYS.test(clause)) return '12345';
-  if (REMINDER_WEEKENDS.test(clause)) return '67';
+function weekdayInSentence(rs: RuleSet, clause: string): string {
+  if (rs.reminderEveryDay.test(clause)) return '1234567';
+  if (rs.reminderWeekdays.test(clause)) return '12345';
+  if (rs.reminderWeekends.test(clause)) return '67';
+  const ds = rs.ops.namedWeekdays(clause);
+  return ds.size === 0 ? '1234567' : [...ds].sort().join('');
+}
+
+/** "thứ 2" … "thứ 7", "chủ nhật" trong câu đặt nhắc. */
+function namedWeekdaysVi(clause: string): ReadonlySet<string> {
   const ds = new Set<string>();
   for (const m of clause.matchAll(/\bthu ([2-7])\b/g)) ds.add(String(Number(m[1]) - 1));
   if (/\bchu nhat\b/.test(clause)) ds.add('7');
-  return ds.size === 0 ? '1234567' : [...ds].sort().join('');
+  return ds;
 }
 
 /**
@@ -345,16 +360,20 @@ function reminderText(original: string): string | null {
  * năm ô tiền — là chỗ người ta gõ "tỷ" nhiều nhất.
  */
 function parseMoney(cau: string, nhanM = false): number | null {
+  // Cách viết rút gọn chung cho cả ba tiếng (Founder chốt 29/11/2026): k = nghìn, m = triệu,
+  // b = tỷ. "b" và "k" luôn là tiền. "m" có PHẦN THẬP PHÂN ("1,5m") cũng luôn là tiền —
+  // không ai đo một phẩy năm phút. Còn "m" trần sau số nguyên vẫn theo luật cũ: chỉ là triệu
+  // ở ô chỉ-tiền (`nhanM`), còn lại là phút ("ăn tối 30m").
   const re = nhanM
-    ? /(\d+(?:[.,]\d+)?)\s*(ty|ti|trieu|tr|m|nghin|ngan|k|dong|d)\b/
-    : /(\d+(?:[.,]\d+)?)\s*(ty|ti|trieu|tr|nghin|ngan|k|dong|d)\b/;
+    ? /(\d+(?:[.,]\d+)?)\s*(ty|ti|trieu|tr|m|b|nghin|ngan|k|dong|d)\b/
+    : /(\d+(?:[.,]\d+)?)\s*(ty|ti|trieu|tr|b|nghin|ngan|k|dong|d)\b|(\d+[.,]\d+)\s*(m)\b/;
   const m = re.exec(cau);
   if (m === null) return null;
-  const so = Number((m[1] ?? '0').replace(',', '.'));
-  const donVi = m[2] ?? '';
+  const so = Number((m[1] ?? m[3] ?? '0').replace(',', '.'));
+  const donVi = m[2] ?? m[4] ?? '';
   if (!Number.isFinite(so)) return null;
   const label =
-    donVi === 'ty' || donVi === 'ti'
+    donVi === 'ty' || donVi === 'ti' || donVi === 'b'
       ? 1_000_000_000
       : donVi === 'trieu' || donVi === 'tr' || donVi === 'm'
         ? 1_000_000
@@ -398,27 +417,13 @@ function parseMinutes(cau: string): number | null {
     const so = Number((gio[1] ?? '0').replace(',', '.'));
     return Number.isFinite(so) ? Math.round(so * 60) : null;
   }
-  const phut = /(\d+)\s*(?:phut|p|m)\b/.exec(cau);
+  // Không nhận "5m" đứng sau dấu thập phân: "1,5m" là một triệu rưỡi, không phải năm phút.
+  const phut = /(?<![\d.,])(\d+)\s*(?:phut|p|m)\b/.exec(cau);
   if (phut !== null) return Number(phut[1]);
   return null;
 }
 
-// ── ngày: bốn hàm chuỗi, không kéo thư viện ngày tháng vào
-
-const addDaysTo = (date: string, so: number): string => {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + so);
-  return d.toISOString().slice(0, 10);
-};
-
-/** Thứ theo ISO: thứ hai là 1, chủ nhật là 7. */
-const isoWeekday = (date: string): number => {
-  const d = new Date(`${date}T00:00:00Z`);
-  return ((d.getUTCDay() + 6) % 7) + 1;
-};
-
-/** Xa nhất cho phép lùi. Quá một năm thì gần như chắc là gõ sai, không phải ý thật. */
-const MAX_BACK = 365;
+// ── ngày: hàm chung (addDaysTo, isoWeekday, MAX_BACK) nằm ở `parseShared.ts`
 
 /**
  * Tách cụm chỉ ngày ra khỏi mảnh câu, trả về số ngày lùi và mảnh đã sạch.
@@ -500,13 +505,6 @@ function splitWeekday(clause: string, today: string): { readonly date: string | 
   };
 }
 
-/** "tháng trước" → tháng liền trước của `thang` (YYYY-MM). */
-function previousMonth(thang: string): string {
-  const nam = Number(thang.slice(0, 4));
-  const thg = Number(thang.slice(5, 7));
-  return thg === 1 ? `${nam - 1}-12` : `${nam}-${String(thg - 1).padStart(2, '0')}`;
-}
-
 /**
  * Cắt phần số, đơn vị và cụm chỉ thời điểm ra khỏi câu để lấy tên việc.
  *
@@ -543,7 +541,7 @@ function taskName(original: string): string {
     .replace(/^\s*(s[áa]ng|chi[ềe]u|t[ốo]i|nay)\b/i, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  if (sach === '') return 'Ghi tay';
+  if (sach === '') return '';
   return sach.charAt(0).toUpperCase() + sach.slice(1);
 }
 
@@ -642,13 +640,19 @@ export function normalizeColloquial(cau: string): string {
       '$1,5 $2',
     )
     .replace(/(?<![\p{L}\d])n[ửưu]a\s+(?:ti[ếêe]ng|gi[ờo])(?![\p{L}\d])/giu, '30 phút')
-    .replace(/(\d+)tr(\d{1,2})(?![\p{L}\d])/giu, '$1,$2 tr');
+    .replace(/(\d+)tr(\d{1,2})(?![\p{L}\d])/giu, '$1,$2 tr')
+    // "1m2" = 1,2 triệu, "1k5" = 1,5 nghìn, "1b2" = 1,2 tỷ — cùng kiểu "1tr2", viết liền.
+    .replace(/(\d+)([mkb])(\d{1,2})(?![\p{L}\d])/giu, '$1,$3$2');
 }
 
-function parseClause(originalRaw: string, bc: ParseContext): ClauseResult {
-  const original = normalizeColloquial(originalRaw);
+function parseClause(originalRaw: string, bc: ParseContext, rs: RuleSet, outLang: Lang): ClauseResult {
+  const { ops } = rs;
+  const original = ops.normalize(originalRaw);
   const hasNumbers = /\d/.test(original);
   const thoNgay = stripDiacritics(original);
+  // Ngày viết kiểu tiếng này không đoán được ("3/11" bên tiếng Anh): nói ra là chưa hiểu,
+  // đừng ghi vào hôm nay. Bộ tiếng Việt luôn trả false ở đây.
+  if (ops.ambiguousDate(thoNgay)) return { y: null, hasNumbers: true };
 
   // Lời nhắc xét TRƯỚC MỌI THỨ, kể cả trước khi cắt cụm chỉ ngày.
   //
@@ -658,20 +662,20 @@ function parseClause(originalRaw: string, bc: ParseContext): ClauseResult {
   //   2. "thứ 3 thứ 5" trong câu đặt nhắc là LỊCH LẶP, không phải một ngày trong quá
   //      khứ. `tachThu` ở dưới sẽ nuốt chúng và biến thành một ngày cụ thể, nên lời nhắc
   //      mất sạch phần thứ và rơi về "mỗi ngày".
-  if (REMINDER_WORDS.test(thoNgay)) {
-    const gioNhac = clockTime(thoNgay);
+  if (rs.reminderWords.test(thoNgay)) {
+    const gioNhac = ops.clockTime(thoNgay);
     if (gioNhac !== null) {
       return {
-        y: { kind: 'reminder', at: gioNhac, days: weekdayInSentence(thoNgay), text: reminderText(original) },
+        y: { kind: 'reminder', at: gioNhac, days: weekdayInSentence(rs, thoNgay), text: ops.reminderText(original) },
         hasNumbers,
       };
     }
   }
 
   // Cắt cụm chỉ ngày TRƯỚC khi đọc số, để con số của ngày không bị đọc thành thời lượng.
-  const { date: ngayVt, left: sauVt } = splitDayMonthDate(thoNgay, bc.today);
-  const { lui, left: sauLui } = splitDate(sauVt);
-  const { date: ngayThu, left: clause } = splitWeekday(sauLui, bc.today);
+  const { date: ngayVt, left: sauVt } = ops.splitExplicitDate(thoNgay, bc.today);
+  const { lui, left: sauLui } = ops.splitDate(sauVt);
+  const { date: ngayThu, left: clause } = ops.splitWeekday(sauLui, bc.today);
   // Ngày viết thẳng ("3/11") thắng, vì nó rõ ràng nhất trong ba cách.
   const date = ngayVt ?? ngayThu ?? (lui === null ? bc.today : addDaysTo(bc.today, -lui));
 
@@ -682,11 +686,11 @@ function parseClause(originalRaw: string, bc: ParseContext): ClauseResult {
   // người dùng rằng m = phút. Chỉ những từ khoá KHÔNG BAO GIỜ đo bằng phút — trả nợ, dư
   // nợ, tài sản, lương — mới được hiểu "4m" là bốn triệu. Còn "ăn tối 30m" là ba mươi
   // phút, vì bữa tối đo được cả hai cách.
-  const tienRo = parseMoney(clause);
-  const tienM = parseMoney(clause, true);
+  const tienRo = ops.parseMoney(clause, false);
+  const tienM = ops.parseMoney(clause, true);
   const tien = tienRo ?? tienM;
   if (tien !== null) {
-    const thang = /\bthang truoc\b/.test(clause) ? previousMonth(bc.today.slice(0, 7)) : bc.today.slice(0, 7);
+    const thang = ops.isPreviousMonth(clause) ? previousMonth(bc.today.slice(0, 7)) : bc.today.slice(0, 7);
 
     // DANH MỤC NGƯỜI DÙNG ĐẶT THẮNG TRƯỚC. "Ăn trưa" là chữ chính họ chọn cho khoản ấy,
     // còn từ khoá dựng sẵn chỉ là phỏng đoán của Mira. Và vì danh mục đã khai thuộc ô
@@ -712,17 +716,17 @@ function parseClause(originalRaw: string, bc: ParseContext): ClauseResult {
     }
 
     // Rút tiền khớp trước, vì "rút 2 triệu để tiêu" có cả chữ "tiêu".
-    if (CASH_WITHDRAWAL.test(clause)) {
+    if (rs.cashWithdrawal.test(clause)) {
       // Rút tiền không bao giờ đo bằng phút, nên "rút 4m" là bốn triệu.
       const vnd = tienM ?? tienRo;
       if (vnd !== null) {
         return {
           y: {
             kind: 'money',
-            cell: CASH_WITHDRAWAL_CELL,
+            cell: rs.cashWithdrawalCell,
             vnd,
             month: thang,
-            adds: CASH_WITHDRAWAL_ADDS,
+            adds: rs.cashWithdrawalAdds,
             date,
             categoryId: null,
           },
@@ -730,7 +734,7 @@ function parseClause(originalRaw: string, bc: ParseContext): ClauseResult {
         };
       }
     }
-    for (const [re, o, cong, chiTien] of MONEY_CELLS) {
+    for (const [re, o, cong, chiTien] of rs.moneyCells) {
       if (!re.test(clause)) continue;
       const vnd = chiTien ? (tienM ?? tienRo) : tienRo;
       if (vnd === null) break; // nhóm nước đôi mà không có đơn vị rõ → để nhánh giờ đọc
@@ -742,7 +746,7 @@ function parseClause(originalRaw: string, bc: ParseContext): ClauseResult {
   }
 
   // Giờ: cần thời lượng, cộng với một danh mục khớp tên HOẶC một từ khoá.
-  const phut = parseMinutes(clause);
+  const phut = ops.parseMinutes(clause);
   if (phut !== null && phut > 0 && phut <= 1440) {
     const dm = matchCategory(clause, bc.categories);
     if (dm !== null) {
@@ -760,14 +764,14 @@ function parseClause(originalRaw: string, bc: ParseContext): ClauseResult {
         hasNumbers,
       };
     }
-    for (const [re, bucket, vang] of BUCKET_KEYWORDS) {
+    for (const [re, bucket, vang] of rs.bucketKeywords) {
       if (re.test(clause)) {
         return {
           y: {
             kind: 'time',
             bucket,
             minutes: phut,
-            name: taskName(original),
+            name: nameOrManual(ops.taskName(original), outLang),
             golden: vang,
             date,
             categoryId: null,
@@ -787,13 +791,13 @@ function parseClause(originalRaw: string, bc: ParseContext): ClauseResult {
     //
     // Nên đổi luật: thời lượng cộng tên việc là ĐỦ để ghi. Ô thì đoán, và nói rõ là đoán.
     //
-    // `tenViec` trả "Ghi tay" khi cắt xong không còn chữ nào — tức câu chỉ có mỗi con số
+    // `taskName` trả '' khi cắt xong không còn chữ nào — tức câu chỉ có mỗi con số
     // như "30 phút". Không có tên việc thì không ghi, vì một dòng "Ghi tay · 30m · Cá
     // nhân" trong sổ tuần sau đọc lại cũng không ai biết nó là gì.
-    const ten = taskName(original);
-    if (ten !== 'Ghi tay') {
+    const ten = ops.taskName(original);
+    if (ten !== '') {
       return {
-        y: { kind: 'time', bucket: DEFAULT_BUCKET, minutes: phut, name: ten, golden: false, date, categoryId: null, bucketGuessed: true },
+        y: { kind: 'time', bucket: rs.defaultBucket, minutes: phut, name: ten, golden: false, date, categoryId: null, bucketGuessed: true },
         hasNumbers,
       };
     }
@@ -802,10 +806,8 @@ function parseClause(originalRaw: string, bc: ParseContext): ClauseResult {
   return { y: null, hasNumbers };
 }
 
-/**
- * Đọc một câu. Trả `nguon: 'chiu'` khi luật không chắc — lúc đó tầng trên gọi LLM.
- */
-export function parseByRules(cauGoc: string, bc: ParseContext): ParseResult {
+/** Đọc một câu bằng MỘT bộ luật. `outLang` là tiếng của chữ máy tự đặt (tên việc mặc định). */
+function parseWith(rs: RuleSet, cauGoc: string, bc: ParseContext, outLang: Lang): ParseResult {
   const cauSach = cauGoc.trim();
   if (cauSach === '') return { yChi: [], source: 'unparsed' };
 
@@ -821,23 +823,23 @@ export function parseByRules(cauGoc: string, bc: ParseContext): ParseResult {
   //
   // Chặn này chỉ có việc khi người dùng ĐANG ĐỊNH GHI một khoản. Không có con số thì
   // không có gì để chặn.
-  if (parseMoney(caCau) !== null) {
-    for (const [re, viSao] of NOT_RECORDED) {
+  if (rs.ops.parseMoney(caCau, false) !== null) {
+    for (const [re, viSao] of rs.notRecorded) {
       if (re.test(caCau)) return { yChi: [{ kind: 'notRecorded', why: viSao }], source: 'rules' };
     }
   }
 
   // Chặn việc chưa làm được TRƯỚC khi tách mảnh: để nhánh ghi chạy là ghi sai.
-  for (const [re, viSao] of NOT_SUPPORTED) {
+  for (const [re, viSao] of rs.notSupported) {
     if (re.test(caCau)) return { yChi: [{ kind: 'notRecorded', why: viSao }], source: 'rules' };
   }
 
-  const clause = splitClauses(cauSach);
+  const clause = rs.ops.splitClauses(cauSach);
   const yChi: Intent[] = [];
   const boSot: string[] = [];
 
   for (const m of clause) {
-    const r = parseClause(m, bc);
+    const r = parseClause(m, bc, rs, outLang);
     if (r.y !== null) yChi.push(r.y);
     else if (r.hasNumbers) boSot.push(m);
   }
@@ -848,19 +850,25 @@ export function parseByRules(cauGoc: string, bc: ParseContext): ParseResult {
   if (yChi.length === 0) {
     // Câu hỏi xét TRƯỚC cảm xúc: "hôm nay có vui không" là một câu hỏi, không phải một
     // viên kẹo. Nhưng xét SAU giờ và tiền: "hôm nay họp 2 tiếng" là một mục.
-    const { lui, left } = splitDate(caCau);
+    const { lui, left } = rs.ops.splitDate(caCau);
     const date = lui === null ? bc.today : addDaysTo(bc.today, -lui);
     // Mong ước xét TRƯỚC câu hỏi (29/11/2026): "ước gì…", "một ngày nào đó…" có chữ của câu
     // hỏi mà không phải câu hỏi. Có dấu "?" thì vẫn là câu hỏi.
-    if (MONG.test(left) && !cauSach.includes('?')) {
+    if (rs.wish.test(left) && !cauSach.includes('?')) {
       return { yChi: [{ kind: 'grain', grain: 'seed', text: cauSach, date }], source: 'rules' };
     }
 
-    const question = parseQuestion(caCau, cauSach);
+    const question = parseQuestion(rs, caCau, cauSach);
     if (question !== null) return { yChi: [{ kind: 'question', topic: question }], source: 'rules' };
 
-    if (VUI.test(left)) return { yChi: [{ kind: 'grain', grain: 'candy', text: cauSach, date }], source: 'rules' };
-    if (BUON.test(left)) return { yChi: [{ kind: 'grain', grain: 'salt', text: cauSach, date }], source: 'rules' };
+    // Vui buồn đọc trên câu ĐÃ VIẾT LẠI: tiếng Anh, Indonesia đổi phủ định ("not happy",
+    // "nggak senang") thành chữ buồn, vì luật vui xét trước và sẽ vớ chữ "happy". Bộ tiếng
+    // Việt chỉ viết lại số ("rưỡi", "1tr2"), nên với nó câu không đổi gì ở đây.
+    const moodText = rs.ops.normalize(left);
+    if (rs.happy.test(moodText)) {
+      return { yChi: [{ kind: 'grain', grain: 'candy', text: cauSach, date }], source: 'rules' };
+    }
+    if (rs.sad.test(moodText)) return { yChi: [{ kind: 'grain', grain: 'salt', text: cauSach, date }], source: 'rules' };
 
     // Có số tiền rõ ràng mà không khớp ô nào → nói thẳng năm ô là gì.
     //
@@ -870,8 +878,8 @@ export function parseByRules(cauGoc: string, bc: ParseContext): ParseResult {
     //
     // CỐ TÌNH KHÔNG ĐOÁN Ô. Tài sản ròng chia chi tiêu tháng ra "vốn tự do" — con số đầu
     // màn Tài chính. Nhét bừa 3tr vào đó là báo "0,2 tháng tự do": vừa sai vừa đáng sợ.
-    if (parseMoney(caCau) !== null) {
-      return { yChi: [{ kind: 'notRecorded', why: luat.moneyWithoutCell.why }], source: 'rules' };
+    if (rs.ops.parseMoney(caCau, false) !== null) {
+      return { yChi: [{ kind: 'notRecorded', why: rs.rules.moneyWithoutCell.why }], source: 'rules' };
     }
 
     return { yChi: [], source: 'unparsed' };
@@ -882,4 +890,94 @@ export function parseByRules(cauGoc: string, bc: ParseContext): ParseResult {
   for (const b of boSot) yChi.push({ kind: 'unclear', excerpt: b });
 
   return { yChi, source: 'rules' };
+}
+
+/** Tên việc rỗng (câu chỉ có từ khoá và số) → tên mặc định theo tiếng người dùng. */
+const nameOrManual = (ten: string, lang: Lang): string => (ten === '' ? tr(lang, 'parse.manualName') : ten);
+
+const VI_OPS: LangOps = {
+  normalize: normalizeColloquial,
+  splitClauses,
+  parseMoney: (clause, nhanM) => parseMoney(clause, nhanM),
+  parseMinutes,
+  clockTime,
+  namedWeekdays: namedWeekdaysVi,
+  reminderText,
+  splitDate,
+  splitExplicitDate: splitDayMonthDate,
+  splitWeekday,
+  isPreviousMonth: (clause) => /\bthang truoc\b/.test(clause),
+  taskName,
+  ambiguousDate: () => false,
+};
+
+/**
+ * Ba bộ luật, dựng một lần lúc nạp mô-đun. File JSON nào lệch khuôn `RulesFile` thì tsc báo
+ * ngay ở dòng này — thay cho trình biên dịch không canh được nội dung JSON.
+ */
+const RULE_SETS: Readonly<Record<Lang, RuleSet>> = {
+  vi: compileRules('vi', viRules, VI_OPS),
+  en: compileRules('en', enRules, EN_OPS),
+  id: compileRules('id', idRules, ID_OPS),
+};
+
+/** Chữ có dấu tiếng Việt. Có ít nhất một chữ như vậy thì gần như chắc câu là tiếng Việt. */
+const VIET_MARKS = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+
+/**
+ * Câu trả lời (`why`) của bộ tiếng Việt → câu cùng vị trí trong bộ của `to`.
+ *
+ * Ba file luật giữ CÙNG thứ tự mục `notSupported.items` và `notRecorded` (có bài kiểm canh),
+ * nên vị trí là khoá. Nhờ thế câu tiếng Việt đọc bằng bộ vi vẫn được trả lời bằng tiếng của
+ * người dùng.
+ */
+function translateWhy(why: string, to: RuleSet): string {
+  const vi = RULE_SETS.vi.rules;
+  const i = vi.notSupported.items.findIndex((n) => n.why === why);
+  if (i >= 0) return to.rules.notSupported.items[i]?.why ?? why;
+  const j = vi.notRecorded.findIndex((n) => n.why === why);
+  if (j >= 0) return to.rules.notRecorded[j]?.why ?? why;
+  if (why === vi.moneyWithoutCell.why) return to.rules.moneyWithoutCell.why;
+  return why;
+}
+
+/**
+ * Đọc một câu theo tiếng của người dùng (mặc định tiếng Việt). Trả `source: 'unparsed'` khi
+ * luật không chắc.
+ *
+ * TIẾNG ANH / INDONESIA MÀ KHÔNG ĐỌC ĐƯỢC THÌ THỬ BỘ TIẾNG VIỆT. Người Việt ở nước ngoài để
+ * app tiếng Anh vẫn gõ "họp 2 tiếng", "ăn trưa 45k". Nhưng có hai chốt:
+ *
+ *   1. Tiếng đó CỐ Ý không đoán (`ambiguousDate`, vd "3/11" trong tiếng Anh) thì thôi —
+ *      bộ vi sẽ đọc "3/11" theo kiểu Việt và ghi vào một ngày người dùng không hề nói.
+ *   2. Bộ vi chỉ ra HẠT hoặc CÂU HỎI mà câu không có chữ có dấu nào thì không nhận. Bỏ dấu
+ *      xong, chữ tiếng Anh trùng từ khoá Việt: "am" (ấm) là kẹo, "I am home" thành một viên
+ *      kẹo. Giờ, tiền, nhắc thì phải có số và đơn vị, nên ít trùng hơn nhiều.
+ *
+ * "Không đọc được" gồm cả câu chỉ ra "có tiền mà không rõ ô": "ăn trưa 45k" với bộ tiếng
+ * Anh là 45k không có ô, với bộ tiếng Việt là một khoản Chi tiêu tháng. Bộ vi cũng chỉ ra
+ * đúng câu đó thì giữ câu của tiếng người dùng.
+ *
+ * Câu trả lời (`why`) từ bộ vi được đổi sang câu cùng chỗ trong bộ của người dùng.
+ */
+export function parseByRules(cauGoc: string, bc: ParseContext, lang: Lang = 'vi'): ParseResult {
+  const rs = RULE_SETS[lang];
+  const kq = parseWith(rs, cauGoc, bc, lang);
+  const yeu = (r: ParseResult, bo: RuleSet): boolean =>
+    r.source === 'unparsed' ||
+    (r.yChi.length === 1 && r.yChi[0]?.kind === 'notRecorded' && r.yChi[0].why === bo.rules.moneyWithoutCell.why);
+  if (lang === 'vi' || !yeu(kq, rs)) return kq;
+  if (rs.ops.ambiguousDate(stripDiacritics(cauGoc))) return kq;
+
+  const vi = parseWith(RULE_SETS.vi, cauGoc, bc, lang);
+  // Bộ vi không đọc được, hoặc cũng chỉ nói "không rõ ô" như bộ kia: giữ kết quả của tiếng
+  // người dùng. Bộ kia chịu hẳn mà bộ vi biết đây là tiền thì vẫn nhận câu của bộ vi.
+  if (vi.source === 'unparsed' || (yeu(vi, RULE_SETS.vi) && kq.source !== 'unparsed')) return kq;
+  const chiHatHoacHoi = vi.yChi.every((y) => y.kind === 'grain' || y.kind === 'question');
+  if (chiHatHoacHoi && !VIET_MARKS.test(cauGoc)) return kq;
+
+  return {
+    ...vi,
+    yChi: vi.yChi.map((y) => (y.kind === 'notRecorded' ? { ...y, why: translateWhy(y.why, rs) } : y)),
+  };
 }

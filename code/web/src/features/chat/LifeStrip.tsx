@@ -7,6 +7,7 @@ import { GRAIN_COLOR, GRAIN_EDGE, grainDot } from '../../lib/grain';
 const NGOT_TOT = 65;
 import { freeMonths, UNKNOWN } from '../../lib/format';
 import { Icon, type IconName } from '../../ui/Icon';
+import { t } from '../../i18n';
 
 /**
  * Đầu tab Nhật ký (29/11/2026, theo bản thiết kế "mira-life-overview" Founder gửi).
@@ -40,12 +41,12 @@ export function LifeStrip({
         <div className="song__giua">
           {/* Gọn một dòng (29/11/2026): tên bên trái, phần ngọt và mũi tên bên phải. */}
           <div className="song__dau">
-            <b>Cuộc sống</b>
+            <b>{t('chat.life')}</b>
             <span
               className={`song__so${ngot !== null && ngot >= NGOT_TOT ? ' song__so--tot' : ''}`}
             >
               {hat === null ? '…' : ngot === null ? '—' : `${ngot}%`}
-              <small>ngọt</small>
+              <small>{t('chat.sweet')}</small>
               <em aria-hidden="true">›</em>
             </span>
           </div>
@@ -56,21 +57,22 @@ export function LifeStrip({
               tương quan, đếm từng hạt là việc của màn Hũ. */}
           <div className="song__giai">
             {hat !== null && tong === 0 && giong === 0 ? (
-              <span>Tháng này chưa có hạt nào</span>
+              <span>{t('chat.noGrainsMonth')}</span>
             ) : (
               <>
                 <span>
                   <i style={grainDot('candy')} />
-                  đường
+                  {/* Chú giải gọi 'đường' (28/11/2026, Founder chốt), dù nhãn hạt ở chỗ khác là 'Viên kẹo'. */}
+                  {t('chat.legendSugar')}
                 </span>
                 <span>
                   <i style={grainDot('salt')} />
-                  muối
+                  {t('chat.legendSalt')}
                 </span>
                 {giong > 0 && (
                   <span>
                     <i style={grainDot('seed')} />
-                    giống
+                    {t('chat.legendSeed')}
                   </span>
                 )}
               </>
@@ -160,7 +162,11 @@ export function DiaryTile({
     <Link
       to={to}
       className={`o3 o3--${tone}`}
-      aria-label={`${label}: ${value ?? 'chưa có'}${trend === null ? '' : `, ${trend.text} so kỳ trước`}`}
+      aria-label={
+        trend === null
+          ? t('chat.tileAria', { label, value: value ?? t('chat.notYet') })
+          : t('chat.tileAriaTrend', { label, value: value ?? t('chat.notYet'), trend: trend.text })
+      }
     >
       <Icon name={icon} size={18} />
       <b className="o3__so">
@@ -216,5 +222,5 @@ export function monthTrend(now: number | null, before: number | null): Trend | n
  */
 export function wholeHours(minutes: number): string {
   const h = Math.round(minutes / 60);
-  return h === 0 ? '<1h' : `${h}h`;
+  return h === 0 ? t('chat.underHour') : t('chat.wholeHours', { h });
 }

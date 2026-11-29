@@ -8,6 +8,7 @@ import {
 } from '@mira/contract';
 import { store } from '../../lib/store';
 import { IconColorPicker } from '../../ui/IconColorPicker';
+import { t } from '../../i18n';
 
 /**
  * Chọn danh mục tiền, và tạo mới ngay tại chỗ.
@@ -62,7 +63,7 @@ export function MoneyCategoryPicker({
       setMoTao(false);
       onCreated(moi);
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : 'Không tạo được danh mục.');
+      setError(cause instanceof Error ? cause.message : t('money.createFailed'));
     } finally {
       setBusy(false);
     }
@@ -72,7 +73,7 @@ export function MoneyCategoryPicker({
     <div style={{ marginTop: 12 }}>
       <div className="pills" style={{ flexWrap: 'wrap' }}>
         <button type="button" aria-pressed={pick === null} onClick={() => onPick(null)}>
-          Không chọn
+          {t('money.noCategory')}
         </button>
         {inCell.map((d) => (
           <button
@@ -86,7 +87,7 @@ export function MoneyCategoryPicker({
         ))}
         {!dayO && !moTao && (
           <button type="button" onClick={() => setMoTao(true)}>
-            + Mới
+            {t('money.newCategory')}
           </button>
         )}
       </div>
@@ -99,9 +100,9 @@ export function MoneyCategoryPicker({
             onKeyDown={(e) => {
               if (e.key === 'Enter' && ten.trim() !== '') void tao();
             }}
-            placeholder="Tên danh mục"
+            placeholder={t('money.categoryName')}
             style={{ flex: 1, minWidth: 0 }}
-            aria-label="Tên danh mục tiền"
+            aria-label={t('money.moneyCategoryName')}
           />
           <button
             type="button"
@@ -109,10 +110,10 @@ export function MoneyCategoryPicker({
             disabled={ten.trim() === '' || busy}
             onClick={() => void tao()}
           >
-            Tạo
+            {t('money.create')}
           </button>
           <button type="button" className="edit__cancel" onClick={() => setMoTao(false)}>
-            Thôi
+            {t('money.cancelShort')}
           </button>
         </div>
       )}
@@ -132,7 +133,7 @@ export function MoneyCategoryPicker({
 
       {dayO && (
         <p className="empty" style={{ marginTop: 8 }}>
-          Ô này đã đủ {MONEY_CATEGORY_CAP} danh mục. Cất bớt một cái ở cuối màn Tài chính.
+          {t('money.cellFull', { n: MONEY_CATEGORY_CAP })}
         </p>
       )}
     </div>

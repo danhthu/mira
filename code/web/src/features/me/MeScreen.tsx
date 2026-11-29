@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import type { User } from '@mira/contract';
 import { closeSession } from '../../lib/session';
 import { googleSignOut } from '../../lib/google';
+import { LANGS, LANG_NAME, lang, setLang, t } from '../../i18n';
+import { CURRENCIES, currency, currencySymbol, setCurrency } from '../../lib/currency';
 import { ImportExport } from './ImportExport';
 import { ReminderSettings } from './ReminderSettings';
 import { InstallCard } from './InstallCard';
@@ -18,6 +20,8 @@ export function MeScreen({
   readonly user: User;
   readonly onSignOut: () => void;
 }) {
+  const curLang = lang();
+  const curCurrency = currency();
   return (
     <div className="screen-body">
       <div className="row" style={{ alignItems: 'flex-start' }}>
@@ -36,20 +40,61 @@ export function MeScreen({
             googleSignOut();
             onSignOut();
           }}
-          style={{ fontSize: 14, color: 'var(--fg-dim)' }}
+          style={{ fontSize: 'var(--fs-md)', color: 'var(--fg-dim)' }}
         >
-          Thoát
+          {t('me.signOut')}
         </button>
+      </div>
+
+      <div className="card">
+        <div className="label">{t('me.language')}</div>
+        <div className="pills pills--small" style={{ flexWrap: 'wrap', marginTop: 8 }}>
+          {LANGS.map((l) => (
+            <button
+              key={l}
+              type="button"
+              aria-pressed={l === curLang}
+              onClick={() => {
+                if (l !== curLang) setLang(l);
+              }}
+            >
+              {LANG_NAME[l]}
+            </button>
+          ))}
+        </div>
+
+        <div className="label" style={{ marginTop: 14 }}>
+          {t('me.currency')}
+        </div>
+        <div className="pills pills--small" style={{ flexWrap: 'wrap', marginTop: 8 }}>
+          {CURRENCIES.map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-pressed={c === curCurrency}
+              onClick={() => {
+                if (c === curCurrency) return;
+                setCurrency(c);
+                window.location.reload();
+              }}
+            >
+              {currencySymbol(c)} {c}
+            </button>
+          ))}
+        </div>
+        <p className="sm faint" style={{ marginTop: 8 }}>
+          {t('me.currencyNote')}
+        </p>
       </div>
 
       {/* Hạt muối tới hạn đã dời sang Hũ 26/11/2026: người ta vào đây để chỉnh cài đặt,
           không phải để nhìn lại một ngày tệ. Xem `features/home/DueSalt.tsx`. */}
       <Link to="/hu" className="sm">
-        Hũ kẹo, hũ muối và câu hỏi lại sau 42 ngày nằm ở tab Hành trình ›
+        {t('me.jarLink')}
       </Link>
 
       <Link to="/chi-so" className="sm">
-        Chỉ số quản trị bản thân và mục tiêu của bạn ›
+        {t('me.kpiLink')}
       </Link>
 
       <ReminderSettings />
@@ -59,13 +104,12 @@ export function MeScreen({
       <ImportExport />
 
       <div className="card">
-        <div className="label">Riêng tư</div>
-        <p style={{ marginTop: 8, fontSize: 15, lineHeight: 1.5 }}>
-          Dữ liệu của bạn nằm trên máy chủ Mira, gắn với tài khoản này. Không tài khoản nào khác đọc
-          được.
+        <div className="label">{t('me.privacy')}</div>
+        <p style={{ marginTop: 8, fontSize: 'var(--fs-base)', lineHeight: 1.5 }}>
+          {t('me.privacyBody')}
         </p>
         <p className="empty" style={{ marginTop: 8 }}>
-          Đồng hồ cát đang tắt. Mira không đếm ngược đời bạn trừ khi bạn tự bật.
+          {t('me.hourglassOff')}
         </p>
       </div>
 

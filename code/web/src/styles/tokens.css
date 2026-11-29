@@ -24,6 +24,20 @@
  * nhạt: --screen đổi từ kem ngà sang trắng hơi xanh, và các thẻ số có nền --x-soft.
  */
 :root {
+  /* Thang chữ (28/11/2026, mục U2 của báo cáo audit). Trước đây có 26 cỡ viết số trực
+     tiếp; giờ mọi cỡ đi qua mười bậc này. Cỡ số lớn 30, 34, 40px là cỡ trình bày, để
+     nguyên. Cần cỡ mới thì thêm bậc ở đây, đừng viết số px trong màn. */
+  --fs-2xs: 11px;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-base: 15px;
+  --fs-lg: 16px;
+  --fs-xl: 18px;
+  --fs-2xl: 20px;
+  --fs-3xl: 24px;
+  --fs-4xl: 26px;
+
   --screen: #f3f6fc;
   --surface: #ffffff;
   --navy: #16203a;
@@ -214,7 +228,7 @@ input {
 }
 
 .title {
-  font-size: 25px;
+  font-size: var(--fs-3xl);
   font-weight: 700;
 }
 
@@ -232,7 +246,7 @@ input {
 }
 
 .label {
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   letter-spacing: 1px;
   color: var(--fg-muted);
@@ -240,13 +254,13 @@ input {
 }
 
 .big {
-  font-size: 26px;
+  font-size: var(--fs-4xl);
   font-weight: 700;
   line-height: 1.15;
 }
 
 .sm {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--fg-muted);
 }
 
@@ -269,7 +283,7 @@ input {
   background: var(--surface);
   border-radius: 17px;
   padding: 8px 17px;
-  font-size: 14px;
+  font-size: var(--fs-md);
   color: var(--fg-dim);
 }
 
@@ -319,14 +333,14 @@ input {
 
 .insight p {
   font-style: italic;
-  font-size: 17px;
+  font-size: var(--fs-xl);
   margin-top: 8px;
   line-height: 1.4;
 }
 
 .flag {
   display: inline-block;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   padding: 5px 12px;
   border-radius: 12px;
@@ -354,7 +368,7 @@ input {
 }
 
 .statrow .n {
-  font-size: 20px;
+  font-size: var(--fs-2xl);
   font-weight: 700;
 }
 
@@ -393,13 +407,13 @@ input {
   border-radius: var(--radius-sm);
   display: grid;
   place-items: center;
-  font-size: 18px;
+  font-size: var(--fs-xl);
   flex: none;
 }
 
 .empty {
   color: var(--fg-dim);
-  font-size: 14px;
+  font-size: var(--fs-md);
   line-height: 1.5;
 }
 
@@ -434,7 +448,7 @@ input {
 .card-link .goc {
   float: right;
   color: var(--fg-faint);
-  font-size: 15px;
+  font-size: var(--fs-base);
   line-height: 1;
 }
 
@@ -465,7 +479,7 @@ input {
 }
 
 .bars__i > b {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--fg-dim);
   margin-top: 7px;
@@ -477,7 +491,7 @@ input {
 }
 
 .bars__label {
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   color: var(--fg-faint);
   margin-top: 2px;
   white-space: nowrap;
@@ -496,13 +510,13 @@ input {
 }
 
 .goiy__k {
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.09em;
   color: #8ea0bb;
 }
 
 .goiy__d {
-  font-size: 19px;
+  font-size: var(--fs-xl);
   font-weight: 700;
   margin: 7px 0 13px;
 }
@@ -517,7 +531,7 @@ input {
   border-radius: 12px;
   padding: 11px;
   font-weight: 600;
-  font-size: 15px;
+  font-size: var(--fs-base);
 }
 
 .goiy__n > button:first-child {
@@ -544,13 +558,13 @@ input {
 }
 
 .cu__k {
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.09em;
   color: var(--fg-muted);
 }
 
 .cu__t {
-  font-size: 16px;
+  font-size: var(--fs-lg);
   line-height: 1.5;
   margin: 8px 0 0;
 }
@@ -561,7 +575,7 @@ input {
    dành chỗ vừa trống cho thứ thật sự có tin: những ngày KHÔNG theo nếp. */
 
 .off-pattern {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   line-height: 1.45;
   color: var(--fg-dim);
   background: #f4f1ea;
@@ -571,7 +585,7 @@ input {
 }
 
 .expand-hint {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--fg-dim);
   padding: 6px 0 2px;
 }
@@ -581,7 +595,7 @@ input {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 13.5px;
+  font-size: var(--fs-sm);
   padding: 5px 0;
   border-top: 1px solid var(--line);
   color: var(--fg-dim);
@@ -612,7 +626,7 @@ input {
 
 .group-arrow {
   color: var(--fg-faint);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   margin-left: 6px;
   display: inline-block;
   transition: transform 0.15s ease;
@@ -625,7 +639,7 @@ input {
 /* Câu về nợ: đây là nội dung chính của thẻ, không phải chú thích, nên nó to bằng một câu
    người ta đọc chứ không bằng cỡ chữ phụ. */
 .debt {
-  font-size: 17px;
+  font-size: var(--fs-xl);
   line-height: 1.5;
   margin: 10px 0 0;
 }
@@ -641,14 +655,14 @@ input {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--fg-dim);
   margin-top: 2px;
 }
 
 .lui > button {
   color: var(--fg-dim);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   padding: 6px 2px;
 }
 
@@ -678,7 +692,7 @@ input {
   border: 1.5px solid #d7dfe9;
   border-radius: 10px;
   padding: 9px 11px;
-  font-size: 16px;
+  font-size: var(--fs-lg);
 }
 
 .edit__save {
@@ -688,7 +702,7 @@ input {
   border-radius: 10px;
   padding: 9px 18px;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--fs-md);
 }
 
 .edit__save:disabled {
@@ -700,7 +714,7 @@ input {
    không doạ người dùng vì một mục giờ ghi nhầm. */
 .edit__openDelete,
 .edit__cancel {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--fg-dim);
   padding: 8px 0 2px;
 }
@@ -712,7 +726,7 @@ input {
   border-radius: 10px;
   padding: 8px 16px;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--fs-md);
 }
 
 /* ─────────────────────────────── nếp
@@ -734,7 +748,7 @@ input {
 .nep-ngay__t {
   flex: 1;
   min-width: 0;
-  font-size: 15px;
+  font-size: var(--fs-base);
 }
 
 /* Ngày đã bỏ: gạch ngang chữ, không xoá khỏi danh sách. Còn thấy thì còn nhận lại được. */
@@ -744,7 +758,7 @@ input {
 }
 
 .nep-ngay > button {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--fg-dim);
   border: 1.5px solid var(--line);
   border-radius: 999px;
@@ -764,7 +778,7 @@ input {
 }
 
 .nep-them {
-  font-size: 14px;
+  font-size: var(--fs-md);
   color: var(--fg-dim);
   padding: 11px 0 2px;
 }
@@ -778,7 +792,7 @@ input {
 
 .nep-thu > button {
   flex: 1;
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--fg-dim);
   background: var(--surface);
@@ -796,7 +810,7 @@ input {
 /* ─────────────────────────────── thiết lập nhắc */
 
 .nhac__lien {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--fg-dim);
   text-decoration: underline;
@@ -805,7 +819,7 @@ input {
 }
 
 .nhac__them {
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--brand);
   background: none;
@@ -816,7 +830,7 @@ input {
   border: 1.5px solid var(--line);
   border-radius: 10px;
   padding: 9px 11px;
-  font-size: 16px;
+  font-size: var(--fs-lg);
   font-variant-numeric: tabular-nums;
   flex: none;
 }
@@ -825,7 +839,7 @@ input {
   border: 1.5px solid var(--line);
   border-radius: 10px;
   padding: 9px 11px;
-  font-size: 15px;
+  font-size: var(--fs-base);
   flex: 1;
   min-width: 0;
 }
@@ -843,7 +857,7 @@ input {
   border: 1.5px solid var(--line);
   border-radius: 9px;
   padding: 8px 0;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--fg-dim);
   background: var(--surface);
@@ -887,13 +901,13 @@ input {
 }
 
 .money-row label b {
-  font-size: 15px;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
 /* Gợi ý nhỏ và nhạt, nhưng vẫn đạt ngưỡng tương phản — nó nói ô này nghĩa là gì. */
 .money-row label span {
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   line-height: 1.35;
   color: var(--fg-dim);
 }
@@ -912,7 +926,7 @@ input {
   border: 1.5px solid var(--line);
   border-radius: 10px;
   padding: 9px 9px;
-  font-size: 15px;
+  font-size: var(--fs-base);
   font-variant-numeric: tabular-nums;
   color: var(--fg);
 }
@@ -960,13 +974,13 @@ input {
 }
 
 .cf__amount {
-  font-size: 17px;
+  font-size: var(--fs-xl);
   font-weight: 700;
   fill: var(--fg);
 }
 
 .cf__caption {
-  font-size: 10px;
+  font-size: var(--fs-2xs);
   fill: var(--fg-dim);
 }
 
@@ -982,7 +996,7 @@ input {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13.5px;
+  font-size: var(--fs-sm);
 }
 
 .cf__row i {
@@ -1027,7 +1041,7 @@ input {
 }
 
 .debt__figures b {
-  font-size: 19px;
+  font-size: var(--fs-xl);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -1037,7 +1051,7 @@ input {
 }
 
 .debt__figures span {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--fg-dim);
 }
 
@@ -1128,7 +1142,7 @@ input {
 }
 
 .sheet__title {
-  font-size: 16px;
+  font-size: var(--fs-lg);
   font-weight: 700;
 }
 
@@ -1140,7 +1154,7 @@ input {
   border-radius: 999px;
   background: var(--screen);
   color: var(--fg-dim);
-  font-size: 14px;
+  font-size: var(--fs-md);
   cursor: pointer;
 }
 
@@ -1161,7 +1175,7 @@ input {
   background: var(--brand);
   color: #fff;
   padding: 12px 15px;
-  font-size: 15px;
+  font-size: var(--fs-base);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1218,7 +1232,7 @@ input {
 }
 
 .rowActions > button {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--fg-dim);
   padding: 6px 9px;
   border-radius: 8px;
@@ -1239,7 +1253,7 @@ input {
 }
 
 .rowActions__cancel {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--fg-dim);
   padding: 6px 9px;
   cursor: pointer;
@@ -1254,7 +1268,7 @@ input {
   border-radius: 9px;
   padding: 6px 14px;
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   cursor: pointer;
 }
 
@@ -1264,13 +1278,13 @@ input {
 }
 
 .rowActions__error {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--amber);
 }
 
 /* Viên chọn cỡ nhỏ, dùng trong khung sửa nằm bên trong một dòng. */
 .pills--small button {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   padding: 6px 12px;
 }
 
@@ -1282,7 +1296,7 @@ input {
   border: 1.5px solid var(--line);
   border-radius: 10px;
   padding: 9px 11px;
-  font-size: 15px;
+  font-size: var(--fs-base);
   color: var(--fg);
 }
 
@@ -1301,7 +1315,7 @@ input {
   border-radius: 999px;
   background: transparent;
   color: var(--fg-muted);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   cursor: pointer;
 }
 
@@ -1333,7 +1347,7 @@ input {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14.5px;
+  font-size: var(--fs-md);
   color: var(--fg-dim);
 }
 
@@ -1357,7 +1371,7 @@ input {
 }
 
 .mucdu > b {
-  font-size: 20px;
+  font-size: var(--fs-2xl);
   font-weight: 700;
   color: var(--family-ink);
   font-variant-numeric: tabular-nums;
@@ -1365,7 +1379,7 @@ input {
 
 .mucdu__chu {
   flex-basis: 100%;
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   line-height: 1.5;
   color: var(--fg-dim);
 }
@@ -1393,7 +1407,7 @@ input {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 17px;
+  font-size: var(--fs-xl);
 }
 
 .cat-row__giua {
@@ -1402,7 +1416,7 @@ input {
 }
 
 .cat-row__name {
-  font-size: 15px;
+  font-size: var(--fs-base);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1611,7 +1625,7 @@ a.cf__row {
 }
 
 .day-head__so {
-  font-size: 23px;
+  font-size: var(--fs-3xl);
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -1627,7 +1641,7 @@ a.cf__row {
 }
 
 .day-head__thu {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
@@ -1672,26 +1686,26 @@ a.cf__row {
   align-items: center;
   gap: 8px;
   color: var(--waste-ink);
-  font-size: 14.5px;
+  font-size: var(--fs-md);
   font-weight: 600;
 }
 
 .phi-band__dau > b {
   margin-left: auto;
-  font-size: 20px;
+  font-size: var(--fs-2xl);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .phi-band__toi {
   font-style: normal;
-  font-size: 22px;
+  font-size: var(--fs-3xl);
   line-height: 1;
 }
 
 .phi-band__top {
   margin-top: 8px;
-  font-size: 14px;
+  font-size: var(--fs-md);
   line-height: 1.5;
   color: var(--fg);
 }
@@ -1719,7 +1733,7 @@ a.cf__row {
 
 .phi-band__chu {
   margin-top: 4px;
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   line-height: 1.5;
   color: var(--fg-dim);
 }
@@ -1727,7 +1741,7 @@ a.cf__row {
 /* Dòng so với kỳ trước: xanh khi bớt được, hổ phách đậm khi tăng. Vẫn không đỏ. */
 .phi-band__xu {
   margin-top: 6px;
-  font-size: 13.5px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--fg-dim);
 }
@@ -1762,12 +1776,12 @@ a.cf__row {
 }
 
 .tuan__so b {
-  font-size: 22px;
+  font-size: var(--fs-3xl);
   font-variant-numeric: tabular-nums;
 }
 
 .tuan__so span {
-  font-size: 13.5px;
+  font-size: var(--fs-sm);
   color: var(--fg-dim);
 }
 
@@ -1865,7 +1879,7 @@ a.cf__row {
   flex: 1;
   padding: 9px 0;
   border-radius: 10px;
-  font-size: 15px;
+  font-size: var(--fs-base);
   color: var(--fg-dim);
 }
 
@@ -1888,7 +1902,7 @@ a.cf__row {
   border: 1.5px solid var(--line);
   border-radius: 10px;
   padding: 8px 10px;
-  font-size: 14px;
+  font-size: var(--fs-md);
   color: var(--fg);
 }
 
@@ -1971,7 +1985,7 @@ a.cf__row {
   border-radius: 10px;
   padding: 9px 16px;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--fs-md);
 }
 
 .xoa-tk__nut:disabled {
@@ -1993,7 +2007,7 @@ a.cf__row {
 }
 
 .ns__ten {
-  font-size: 15px;
+  font-size: var(--fs-base);
   min-width: 0;
 }
 
@@ -2053,7 +2067,7 @@ a.cf__row {
   border: 1.5px solid var(--line);
   border-radius: 10px;
   padding: 8px 10px;
-  font-size: 15px;
+  font-size: var(--fs-base);
   background: var(--surface);
   color: var(--fg);
   text-align: right;
@@ -2065,99 +2079,46 @@ a.cf__row {
 
 /* ─────────────────────────────── màn Chỉ số */
 
-.kpi-tong {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  background: var(--navy);
-  color: #fff;
-  border-radius: var(--radius-lg);
-  padding: 14px 12px;
-  margin-top: 12px;
-}
 
-.kpi-tong__o {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  min-width: 0;
-}
 
-.kpi-tong__o b {
-  display: block;
-  font-size: 24px;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
 
-.kpi-tong__o span {
-  font-size: 12px;
-  opacity: 0.85;
-}
 
-.kpi-cham {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  margin-top: 5px;
-  flex: none;
-  border: 2px solid #fff;
-}
 
-.kpi-cham--dat {
-  background: var(--family);
-}
 
-.kpi-cham--theo-doi {
-  background: var(--waste);
-}
 
-.kpi-cham--chu-y {
-  background: var(--personal);
-}
 
-.kpi-cham--chua-co {
-  background: var(--fg-faint);
-}
 
+/* Viền đủ bốn cạnh thay cho viền trái (28/11/2026, theo ý Founder). */
 .kpi-nhom {
-  border-left: 5px solid var(--brand);
+  border: 1.5px solid color-mix(in srgb, var(--brand) 30%, white);
   padding-bottom: 6px;
 }
 
 .kpi-nhom--lang-phi {
-  border-left-color: var(--waste);
+  border-color: color-mix(in srgb, var(--waste) 40%, white);
 }
 
 .kpi-nhom--tai-chinh {
-  border-left-color: var(--work);
+  border-color: color-mix(in srgb, var(--work) 35%, white);
 }
 
 .kpi-nhom--nguoi-va-nhip {
-  border-left-color: var(--family);
+  border-color: color-mix(in srgb, var(--family) 40%, white);
 }
 
 .kpi-nhom__dau {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
+  flex-direction: column;
+  gap: 2px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--line);
 }
 
 .kpi-nhom__dau h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--fs-xl);
 }
 
-.kpi-nhom__cot {
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--fg-dim);
-  font-weight: 600;
-}
 
 .kpi {
   display: grid;
@@ -2185,16 +2146,16 @@ a.cf__row {
 }
 
 .kpi__ten {
-  font-size: 15px;
+  font-size: var(--fs-base);
 }
 
 .kpi__so {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--fg-dim);
 }
 
 .kpi__nguon {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--fg-faint);
 }
 
@@ -2205,36 +2166,22 @@ a.cf__row {
 
 .kpi__thanh {
   position: relative;
-  height: 10px;
-  margin: 4px 0;
+  height: 8px;
+  margin: 6px 0 2px;
+  border-radius: 999px;
+  background: var(--line);
 }
 
-.kpi__vung {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-}
 
-.kpi__vung--chu-y {
-  background: var(--personal-soft);
-  border-radius: 6px 0 0 6px;
-}
 
-.kpi__vung--theo-doi {
-  background: var(--waste-soft);
-}
 
-.kpi__vung--dat {
-  background: var(--family-soft);
-  border-radius: 0 6px 6px 0;
-}
 
 .kpi__dat {
   position: absolute;
   left: 0;
-  top: 2px;
-  bottom: 2px;
-  border-radius: 4px;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
 }
 
 .kpi__dat--dat {
@@ -2252,18 +2199,18 @@ a.cf__row {
 /* Vạch mục tiêu. */
 .kpi__moc {
   position: absolute;
-  top: -4px;
-  bottom: -4px;
-  width: 3px;
-  margin-left: -1.5px;
-  background: var(--fg);
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--fg-dim);
   border-radius: 2px;
 }
 
 .kpi__nguong {
   display: block;
   margin-top: 6px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--fg-dim);
 }
 
@@ -2276,7 +2223,7 @@ a.cf__row {
 }
 
 .kpi__pct {
-  font-size: 20px;
+  font-size: var(--fs-2xl);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2297,7 +2244,7 @@ a.cf__row {
 }
 
 .kpi__nhan {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   border-radius: 99px;
   padding: 2px 10px;
@@ -2340,7 +2287,7 @@ a.cf__row {
 }
 
 .kpi-dat label {
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 600;
   margin-top: 8px;
 }
@@ -2356,7 +2303,7 @@ a.cf__row {
   border: 1.5px solid var(--line);
   border-radius: 10px;
   padding: 8px 10px;
-  font-size: 15px;
+  font-size: var(--fs-base);
   background: var(--surface);
   color: var(--fg);
 }
@@ -2370,11 +2317,6 @@ a.cf__row {
   }
 }
 
-@media (max-width: 380px) {
-  .kpi-tong {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
 
 /* ─────────────────────────────── cảnh báo vượt (ui/AlertHost)
    Hổ phách cho ngân sách, tím cho mục tiêu: cùng màu với thẻ Ngân sách và "Cần chú ý"
@@ -2399,7 +2341,7 @@ a.cf__row {
   color: var(--waste-ink);
   border: 1.5px solid var(--waste);
   box-shadow: 0 6px 20px rgba(22, 32, 58, 0.14);
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 600;
 }
 
@@ -2432,7 +2374,7 @@ a.cf__row {
   border: none;
   background: none;
   color: inherit;
-  font-size: 15px;
+  font-size: var(--fs-base);
   padding: 2px 6px;
   cursor: pointer;
 }
@@ -2468,12 +2410,12 @@ a.cf__row {
 
 .phi-row__ten {
   flex: 1;
-  font-size: 15px;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
 .phi-row__xu {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: #c9d1e3;
   white-space: nowrap;
@@ -2488,13 +2430,13 @@ a.cf__row {
 }
 
 .phi-row b {
-  font-size: 20px;
+  font-size: var(--fs-2xl);
   font-weight: 700;
 }
 
 .phi-row i {
   font-style: normal;
-  font-size: 18px;
+  font-size: var(--fs-xl);
   opacity: 0.7;
 }
 
@@ -2530,13 +2472,13 @@ a.cf__row {
 
 .cm__ten {
   white-space: nowrap;
-  font-size: 15px;
+  font-size: var(--fs-base);
   font-weight: 700;
   color: var(--fg);
 }
 
 .cm__chu {
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   color: var(--fg-dim);
   white-space: nowrap;
   overflow: hidden;
@@ -2549,7 +2491,7 @@ a.cf__row {
 }
 
 .cm__so {
-  font-size: 20px;
+  font-size: var(--fs-2xl);
   font-weight: 700;
   color: var(--family-ink);
   font-variant-numeric: tabular-nums;
@@ -2607,7 +2549,7 @@ a.cf__row {
 
 /* ─────────────────────────────── Tổng quan tuần này (màn Thời gian) */
 .xem-het {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--brand-ink);
   text-decoration: none;
@@ -2627,7 +2569,7 @@ a.cf__row {
 .phi-row__ten small {
   display: block;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 400;
   color: #c9d1e3;
   white-space: nowrap;
@@ -2641,14 +2583,14 @@ a.cf__row {
 
 /* Tâm vòng Tổng quan tuần này: tổng giờ của tuần, tính đủ 24 giờ mỗi ngày. */
 .tq__tong {
-  font-size: 22px;
+  font-size: var(--fs-3xl);
   font-weight: 700;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 
 .tq__phu {
-  font-size: 10.5px;
+  font-size: var(--fs-2xs);
   color: var(--fg-dim);
 }
 
@@ -2693,20 +2635,20 @@ a.cf__row {
 
 .cm__so small {
   display: block;
-  font-size: 10.5px;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   color: var(--fg-dim);
   text-align: center;
 }
 
 .dt__ky {
-  font-size: 15px;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
 .dt__so {
   margin-top: 4px;
-  font-size: 26px;
+  font-size: var(--fs-4xl);
   font-weight: 700;
   color: var(--family-ink);
   font-variant-numeric: tabular-nums;
@@ -2719,7 +2661,7 @@ a.cf__row {
 .dt__nhan {
   margin-top: 16px;
   margin-bottom: 8px;
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.6px;
   text-transform: uppercase;
@@ -2745,7 +2687,7 @@ a.cf__row {
   border-radius: 8px;
   background: var(--tile-income);
   color: #fff;
-  font-size: 13.5px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
@@ -2772,7 +2714,7 @@ a.cf__row {
   justify-content: flex-end;
   gap: 12px;
   margin-top: 6px;
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: var(--waste-ink);
 }
@@ -2803,13 +2745,13 @@ a.cf__row {
 }
 
 .dt__o b {
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 700;
   line-height: 1.2;
 }
 
 .dt__o span {
-  font-size: 13.5px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -2819,11 +2761,11 @@ a.cf__row {
 }
 
 .dt__o--be b {
-  font-size: 11.5px;
+  font-size: var(--fs-2xs);
 }
 
 .dt__o--be span {
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   line-height: 1.25;
 }
 
@@ -2857,7 +2799,7 @@ a.cf__row {
 }
 
 .tq-diem__so span {
-  font-size: 14px;
+  font-size: var(--fs-md);
   color: var(--fg-dim);
 }
 
@@ -2876,7 +2818,7 @@ a.cf__row {
 .tq-diem__dong {
   display: flex;
   justify-content: space-between;
-  font-size: 14px;
+  font-size: var(--fs-md);
 }
 
 .tq-rong {
@@ -2891,7 +2833,7 @@ a.cf__row {
 
 .tq-rong__nhan,
 .tq-o__nhan {
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.6px;
   text-transform: uppercase;
@@ -2905,7 +2847,7 @@ a.cf__row {
 }
 
 .tq-rong span {
-  font-size: 14px;
+  font-size: var(--fs-md);
   color: var(--family-ink);
 }
 
@@ -2916,12 +2858,12 @@ a.cf__row {
 }
 
 .tq-o b {
-  font-size: 24px;
+  font-size: var(--fs-3xl);
   font-weight: 800;
 }
 
 .tq-o span {
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   color: var(--fg-dim);
 }
 
@@ -2942,7 +2884,7 @@ a.cf__row {
   align-items: center;
   gap: 10px;
   padding: 8px 0;
-  font-size: 14.5px;
+  font-size: var(--fs-md);
 }
 
 .tq-cc__dong i {
@@ -2969,7 +2911,7 @@ a.cf__row {
 }
 
 .dt .dt__thu {
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   border-radius: 7px;
 }
 
@@ -2989,11 +2931,11 @@ a.cf__row {
 }
 
 .dt .dt__o b {
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 
 .dt .dt__o span {
-  font-size: 15px;
+  font-size: var(--fs-base);
   font-weight: 800;
 }
 
@@ -3003,7 +2945,7 @@ a.cf__row {
   justify-content: center;
   gap: 6px 14px;
   margin-top: 12px;
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   color: var(--fg-dim);
 }
 
@@ -3067,7 +3009,7 @@ a.cf__row {
 }
 
 .ns__trong b {
-  font-size: 16px;
+  font-size: var(--fs-lg);
 }
 
 .ns__nut {
@@ -3076,7 +3018,7 @@ a.cf__row {
   border-radius: 999px;
   background: var(--brand-soft);
   color: var(--brand-ink);
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 600;
 }
 
@@ -3096,7 +3038,7 @@ a.cf__row {
 /* Dòng Thu nhập / hụt, chữ nhỏ (29/11/2026). */
 .dt .dt__so--nho {
   margin-top: 0;
-  font-size: 17px;
+  font-size: var(--fs-xl);
   font-weight: 500;
   color: var(--fg);
 }
@@ -3156,13 +3098,13 @@ a.cf__row {
 }
 
 .ht-o__ten {
-  font-size: 16px;
+  font-size: var(--fs-lg);
   font-weight: 700;
   line-height: 1.25;
 }
 
 .ht-o__phu {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--fg-dim);
   line-height: 1.35;
   flex: 1;
@@ -3174,7 +3116,7 @@ a.cf__row {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.7);
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -3269,34 +3211,34 @@ button.ht-o {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 15px;
+  font-size: var(--fs-base);
 }
 
 .ht-chang__chip {
   flex: none;
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
 .ht-chang__ten {
   margin-top: 8px;
-  font-size: 21px;
+  font-size: var(--fs-2xl);
   font-weight: 700;
   line-height: 1.25;
 }
 
 .ht-chang__mo {
   margin-top: 6px;
-  font-size: 13.5px;
+  font-size: var(--fs-sm);
   color: var(--fg-dim);
 }
 
 
 /* ─────────────────────────────── Dòng thời gian của hũ (29/11/2026) */
 .dtg__ten {
-  font-size: 17px;
+  font-size: var(--fs-xl);
   font-weight: 700;
   color: var(--fg);
 }
@@ -3309,9 +3251,38 @@ button.ht-o {
 }
 
 .dtg__hat {
+  position: relative;
   width: 18px;
   height: 18px;
   flex: none;
+  padding: 0;
+  cursor: pointer;
+  appearance: none;
+}
+
+/* Vùng chạm rộng hơn hạt: hạt 18px, ngón tay cần khoảng 30px. */
+.dtg__hat::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+.dtg__hat[aria-pressed='true'] {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+
+.dtg__chon {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 12px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--fg-muted);
+}
+
+.dtg__chon b {
+  color: var(--fg);
 }
 
 .dtg__vien {
@@ -3328,7 +3299,7 @@ button.ht-o {
 }
 
 .dtg__vien span {
-  font-size: 11.5px;
+  font-size: var(--fs-2xs);
   color: var(--fg-dim);
   font-variant-numeric: tabular-nums;
 }
@@ -3337,7 +3308,7 @@ button.ht-o {
   margin-top: 16px;
   padding-top: 14px;
   border-top: 1px solid var(--line);
-  font-size: 15px;
+  font-size: var(--fs-base);
   font-weight: 700;
 }
 
@@ -3365,11 +3336,11 @@ button.ht-o {
 
 .dtg__chuyen b {
   display: block;
-  font-size: 14.5px;
+  font-size: var(--fs-md);
 }
 
 .dtg__chuyen span {
-  font-size: 14px;
+  font-size: var(--fs-md);
   line-height: 1.45;
   color: var(--fg);
 }
@@ -3381,7 +3352,7 @@ button.ht-o {
   border-radius: var(--radius-md);
   background: var(--waste-soft);
   color: var(--waste-ink);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   line-height: 1.45;
 }
 
@@ -3405,7 +3376,317 @@ button.ht-o {
   border-radius: 50%;
   background: var(--surface);
   color: var(--fg);
-  font-size: 22px;
+  font-size: var(--fs-3xl);
   line-height: 1;
   text-decoration: none;
+}
+
+/* Trợ năng (28/11/2026, mục 3.8 của báo cáo audit). Viền chỉ hiện khi đi bằng bàn phím,
+   chạm tay không thấy. Ai đã tắt chuyển động trong máy thì app cũng không chạy hiệu ứng. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Dải báo không tải được (28/11/2026, U4). Màu tím nhạt của app, không đỏ, không cam:
+   đây là báo tình trạng, không phải cảnh báo về tiền hay về người dùng. */
+.net-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 16px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+
+.net-notice span {
+  flex: 1;
+}
+
+.net-notice button {
+  flex: none;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #ffffff;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Thẻ tổng màn Chỉ số (28/11/2026): thanh ngang chia màu, số ở dưới. */
+.kpi-sum {
+  margin-top: 12px;
+  border: 1.5px solid var(--line);
+}
+
+.kpi-sum__ten {
+  font-size: var(--fs-lg);
+}
+
+.kpi-sum__thanh {
+  display: flex;
+  gap: 3px;
+  height: 14px;
+  margin-top: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.kpi-sum__doan {
+  flex-basis: 0;
+}
+
+.kpi-sum__doan--dat {
+  background: var(--family-ink);
+}
+
+.kpi-sum__doan--theo-doi {
+  background: var(--waste-ink);
+}
+
+.kpi-sum__doan--chu-y {
+  background: var(--personal-ink);
+}
+
+.kpi-sum__doan--chua-co {
+  background: var(--line);
+}
+
+.kpi-sum__so {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.kpi-sum__so > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kpi-sum__so > div.is-0 {
+  opacity: 0.5;
+}
+
+.kpi-sum__so b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-2xl);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-sum__so span {
+  font-size: var(--fs-xs);
+  color: var(--fg-dim);
+}
+
+.kpi-sum__cham {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.kpi-nhom__hoi {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--fg-dim);
+}
+
+/* Bốn mục trong thanh Hành trình: chữ nhỏ lại một bậc để "Thói quen" không xuống dòng. */
+.ht-nav .seg button {
+  font-size: var(--fs-sm);
+  padding-left: 4px;
+  padding-right: 4px;
+  white-space: nowrap;
+}
+
+/* Chỉ số không còn số phần trăm: chi tiết là số thật, cho đậm hơn một chút. */
+.kpi__so {
+  color: var(--fg);
+}
+
+/* ─────────────────────────────── Nhìn lại (28/11/2026) */
+.nl {
+  margin-top: 12px;
+  border: 1.5px solid var(--line);
+}
+
+.nl__ten {
+  margin: 0;
+  font-size: var(--fs-xl);
+}
+
+.nl__hoi {
+  margin: 2px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--fg-dim);
+}
+
+.nl__chu {
+  margin: 10px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--fg-dim);
+  line-height: 1.5;
+}
+
+.nl__bang {
+  margin-top: 12px;
+}
+
+.nl__dong {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  align-items: baseline;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-sm);
+}
+
+.nl__dong > b,
+.nl__dong > span:not(.nl__nhan) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.nl__dong--dau {
+  border-top: 0;
+  padding-top: 0;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--fg-dim);
+}
+
+.nl__nhan {
+  color: var(--fg-dim);
+}
+
+.nl__tot {
+  color: var(--song-ink);
+}
+
+.nl__hat {
+  display: inline-flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 3px;
+  font-weight: 700;
+}
+
+.nl__hat i {
+  width: 9px;
+  height: 9px;
+  margin-left: 3px;
+}
+
+.nl__ds {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: var(--fs-md);
+  line-height: 1.5;
+}
+
+.nl__ngot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+  font-size: var(--fs-sm);
+}
+
+.nl__thanh {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.nl__thanh i {
+  flex-basis: 0;
+}
+
+.nl__thanh-keo {
+  background: var(--joy);
+}
+
+.nl__thanh-muoi {
+  background: var(--salt-edge);
+}
+
+.nl__nhom {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+
+.nl__nhom + .nl__dong {
+  border-top: 0;
+}
+
+.nl__cham {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+
+/* Nhãn nhỏ trong khay sửa một mục giờ (29/11/2026): "Nhóm", "Danh mục". */
+.edit__k {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--fg-muted);
+  margin: 10px 0 6px;
+}
+.edit__k:first-child {
+  margin-top: 0;
+}
+
+/* Nút Google trong app Android (29/11/2026): nút của Google không chạy trong WebView, nên
+   tự vẽ theo hướng dẫn thương hiệu của Google: nền trắng, viền xám, logo bốn màu. */
+.google-native {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px solid #dadce0;
+  background: #ffffff;
+  color: #3c4043;
+  font-weight: 500;
+  font-size: var(--fs-md);
 }

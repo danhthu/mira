@@ -112,6 +112,18 @@ export class UserRepository {
   }
 
   /**
+   * Đổi tiếng của người dùng (migration 021). Điều kiện `lang <> $2` nằm ngay trong câu
+   * UPDATE: tiếng không đổi thì không có hàng nào bị ghi. Trả true nếu đã đổi.
+   */
+  async setLang(id: string, lang: string): Promise<boolean> {
+    const r = await this.db.execute(
+      'UPDATE app_user SET lang = $2 WHERE id = $1 AND lang <> $2 AND deleted_at IS NULL',
+      [id, lang],
+    );
+    return r.rowCount > 0;
+  }
+
+  /**
    * Tạo tài khoản. Chỉ mục duy nhất trên `lower(username)` là thứ thật sự chặn trùng tên —
    * kiểm trước khi ghi vẫn có thể lọt khi hai yêu cầu tới cùng lúc, nên bắt cả lỗi của DB.
    */

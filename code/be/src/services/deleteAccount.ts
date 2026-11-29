@@ -49,7 +49,7 @@ export async function deleteAccount(
   confirm: unknown,
 ): Promise<void> {
   if (typeof confirm !== 'string' || confirm.trim().toLowerCase() !== username.toLowerCase()) {
-    throw badRequest('Gõ đúng tên đăng nhập để xác nhận xoá.');
+    throw badRequest('err.confirmUsername');
   }
   await db.transaction(async (tx) => {
     for (const sql of DELETE_ORDER) await tx.execute(sql, [userId]);

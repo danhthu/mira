@@ -24,6 +24,7 @@
  */
 import type { Moment, MoneyEntry, TimeBucket, TimeEntry } from '@mira/contract';
 import { addDays } from './date';
+import { t as tr } from '../i18n';
 
 export type WeekView = 'waste' | 'family' | 'own' | 'work' | 'wastedMoney';
 
@@ -172,10 +173,10 @@ export function trendSentence(
   lowerIsBetter: boolean | null,
 ): { readonly text: string; readonly good: boolean | null } {
   const diff = fmt(Math.round(Math.abs(t.now - t.before)));
-  const kk = t.k === 4 ? 'Bốn' : t.k === 3 ? 'Ba' : 'Hai';
+  const kk = t.k === 4 ? 4 : t.k === 3 ? 3 : 2;
   if (t.dir === 0) {
     return {
-      text: `${kk} tuần gần đây gần như bằng ${kk.toLowerCase()} tuần trước đó.`,
+      text: tr(`lib.trendFlat${kk}`),
       good: null,
     };
   }
@@ -183,12 +184,12 @@ export function trendSentence(
   const good = lowerIsBetter === null ? null : up !== lowerIsBetter;
   if (good === false && t.hard) {
     return {
-      text: 'Mấy tuần gần đây nặng, nhiều hạt muối. Số đi lên lúc này là chuyện thường, không phải lỗi của bạn.',
+      text: tr('lib.trendHard'),
       good: null,
     };
   }
   return {
-    text: `${kk} tuần gần đây ${up ? 'nhiều hơn' : 'ít hơn'} ${diff} so với ${kk.toLowerCase()} tuần trước đó.`,
+    text: tr(up ? `lib.trendUp${kk}` : `lib.trendDown${kk}`, { diff }),
     good,
   };
 }

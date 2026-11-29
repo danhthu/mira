@@ -1,4 +1,6 @@
 import type { MoneyMonth } from '@mira/contract';
+import { decimalSep, t } from '../i18n';
+import { vnd } from './format';
 
 /**
  * Điểm sức khoẻ tài chính, 0–100 (29/11/2026, theo ý Founder).
@@ -56,16 +58,17 @@ export function totalDebt(m: MoneyMonth | null): number | null {
 
 /** Câu của phần Mức dư, kèm cân đối sau đầu tư khi có đầu tư. */
 function chuMucDu(s: number, sauDauTu: number, dauTu: number): string {
-  const dau = `${s >= 0 ? 'Dư' : 'Thiếu'} ${pct(Math.abs(s))} thu nhập sau chi, trả nợ, trả vay.`;
+  const dau = t(s >= 0 ? 'lib.fsSurplusPos' : 'lib.fsSurplusNeg', { pct: pct(Math.abs(s)) });
   if (dauTu <= 0) return dau;
-  return `${dau} Tính cả ${trieu(dauTu)} đầu tư thì ${sauDauTu >= 0 ? 'dư' : 'hụt'} ${trieu(Math.abs(sauDauTu))}.`;
+  return `${dau} ${t(sauDauTu >= 0 ? 'lib.fsAfterInvestPos' : 'lib.fsAfterInvestNeg', {
+    invest: trieu(dauTu),
+    amount: trieu(Math.abs(sauDauTu)),
+  })}`;
 }
 
 /** "2,2tr", "900k": cùng cách ghi với thẻ Dòng tiền. */
 function trieu(v: number): string {
-  return v >= 1e6
-    ? `${(Math.round(v / 1e5) / 10).toString().replace('.', ',')}tr`
-    : `${Math.round(v / 1e3)}k`;
+  return vnd(v);
 }
 
 /** Tiền ra trừ đầu tư: thứ thu nhập phải gánh. Đầu tư chuyển sang tài sản, không mất. */
@@ -83,16 +86,16 @@ export function finScore(m: MoneyMonth | null): FinScore {
     if (m === null || !coThu || m.monthlyExpense === null) {
       return {
         key: 'surplus',
-        ten: 'Mức dư',
+        ten: t('lib.fsSurplus'),
         max: 30,
         diem: null,
-        chu: 'Chưa có thu nhập và chi tiêu tháng này.',
+        chu: t('lib.fsSurplusNone'),
       };
     }
     const s = (thu - spentOut(m)) / thu;
     return {
       key: 'surplus',
-      ten: 'Mức dư',
+      ten: t('lib.fsSurplus'),
       max: 30,
       diem: 30 * clamp01((s + 0.2) / 0.4),
       // Nói cả con số của thẻ Dòng tiền (28/11/2026, audit): Mức dư không trừ đầu tư — đầu
@@ -106,15 +109,21 @@ export function finScore(m: MoneyMonth | null): FinScore {
     const ts = totalAssets(m);
     const no = totalDebt(m);
     if (ts === null || ts <= 0 || no === null) {
-      return { key: 'debt', ten: 'Nợ', max: 25, diem: null, chu: 'Chưa khai tài sản và nợ.' };
+      return {
+        key: 'debt',
+        ten: t('lib.fsDebt'),
+        max: 25,
+        diem: null,
+        chu: t('lib.fsDebtNone'),
+      };
     }
     const d = no / ts;
     return {
       key: 'debt',
-      ten: 'Nợ',
+      ten: t('lib.fsDebt'),
       max: 25,
       diem: 25 * clamp01(1 - d / 0.5),
-      chu: `Nợ bằng ${pct(d)} tổng tài sản.`,
+      chu: t('lib.fsDebtDetail', { pct: pct(d) }),
     };
   })();
 
@@ -123,19 +132,21 @@ export function finScore(m: MoneyMonth | null): FinScore {
     if (m === null || m.cashSavings === null || chi <= 0) {
       return {
         key: 'reserve',
-        ten: 'Dự phòng',
+        ten: t('lib.fsReserve'),
         max: 25,
         diem: null,
-        chu: 'Chưa khai tiền mặt, tiết kiệm.',
+        chu: t('lib.fsReserveNone'),
       };
     }
     const thang = m.cashSavings / chi;
     return {
       key: 'reserve',
-      ten: 'Dự phòng',
+      ten: t('lib.fsReserve'),
       max: 25,
       diem: 25 * clamp01(thang / 6),
-      chu: `Tiền mặt đủ sống ${thang >= 100 ? 'trên 100' : thang.toFixed(1).replace('.', ',')} tháng.`,
+      chu: t('lib.fsReserveDetail', {
+        n: thang >= 100 ? t('lib.fsOver100') : thang.toFixed(1).replace('.', decimalSep()),
+      }),
     };
   })();
 
@@ -143,19 +154,19 @@ export function finScore(m: MoneyMonth | null): FinScore {
     if (m === null || !coThu) {
       return {
         key: 'loan',
-        ten: 'Vay bù',
+        ten: t('lib.fsLoan'),
         max: 20,
         diem: null,
-        chu: 'Chưa có thu nhập tháng này.',
+        chu: t('lib.fsLoanNone'),
       };
     }
     const vay = m.shortTermLoan ?? 0;
     return {
       key: 'loan',
-      ten: 'Vay bù',
+      ten: t('lib.fsLoan'),
       max: 20,
       diem: 20 * clamp01(1 - vay / (0.2 * thu)),
-      chu: vay > 0 ? `Vay ngắn hạn ${pct(vay / thu)} thu nhập để bù.` : 'Không phải vay để bù.',
+      chu: vay > 0 ? t('lib.fsLoanDetail', { pct: pct(vay / thu) }) : t('lib.fsLoanZero'),
     };
   })();
 
@@ -164,7 +175,7 @@ export function finScore(m: MoneyMonth | null): FinScore {
   // Ít nhất BA phần (28/11/2026, audit): chỉ có Mức dư và Vay bù thì điểm từng ra 100
   // "Vững" cho một tháng mới ghi 900k chi tiêu — Vay bù không vay là đủ điểm, nên hai phần
   // ấy chưa nói được gì về sức khoẻ.
-  if (co.length < 3) return { score: null, label: 'Chưa đủ số', parts };
+  if (co.length < 3) return { score: null, label: t('lib.fsNotEnough'), parts };
   const diem = co.reduce((t, p) => t + (p.diem ?? 0), 0);
   const tran = co.reduce((t, p) => t + p.max, 0);
   const score = Math.round((diem * 100) / tran);
@@ -172,8 +183,8 @@ export function finScore(m: MoneyMonth | null): FinScore {
 }
 
 function nhan(score: number): string {
-  if (score >= 80) return 'Vững';
-  if (score >= 60) return 'Ổn';
-  if (score >= 40) return 'Cần để ý';
-  return 'Chông chênh';
+  if (score >= 80) return t('lib.fsSolid');
+  if (score >= 60) return t('lib.fsOk');
+  if (score >= 40) return t('lib.fsWatch');
+  return t('lib.fsShaky');
 }

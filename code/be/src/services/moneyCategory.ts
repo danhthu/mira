@@ -26,7 +26,7 @@ export interface MoneyCategoryDeps {
 export const MONEY_CATEGORY_CAP = 6;
 
 const duplicateNames = () =>
-  new DomainError('name_taken', 409, 'Ô này đã có danh mục tên như vậy rồi.');
+  new DomainError('name_taken', 409, 'err.nameTaken');
 
 /**
  * Kiểm khoá hình và màu.
@@ -38,7 +38,7 @@ const duplicateNames = () =>
 export function checkIcon(raw: unknown): string | null {
   if (raw === null || raw === undefined || raw === '') return null;
   if (typeof raw !== 'string' || !(CATEGORY_ICONS as readonly string[]).includes(raw)) {
-    throw badRequest(`icon phải là một trong: ${CATEGORY_ICONS.join(', ')}.`);
+    throw badRequest('err.oneOfPeriod', { field: 'icon', list: CATEGORY_ICONS.join(', ') });
   }
   return raw;
 }
@@ -46,7 +46,7 @@ export function checkIcon(raw: unknown): string | null {
 export function checkColor(raw: unknown): string | null {
   if (raw === null || raw === undefined || raw === '') return null;
   if (typeof raw !== 'string' || !(CATEGORY_COLORS as readonly string[]).includes(raw)) {
-    throw badRequest(`color phải là một trong: ${CATEGORY_COLORS.join(', ')}.`);
+    throw badRequest('err.oneOfPeriod', { field: 'color', list: CATEGORY_COLORS.join(', ') });
   }
   return raw;
 }
@@ -55,8 +55,8 @@ function checkName(raw: unknown): string {
   const ten = String(raw ?? '')
     .trim()
     .replace(/\s+/g, ' ');
-  if (ten === '') throw badRequest('Danh mục phải có tên.');
-  if (ten.length > 60) throw badRequest('Tên danh mục dài quá 60 ký tự.');
+  if (ten === '') throw badRequest('err.categoryNeedsName');
+  if (ten.length > 60) throw badRequest('err.categoryNameLong');
   return ten;
 }
 
@@ -69,10 +69,7 @@ function checkName(raw: unknown): string {
  */
 export function checkFlowCell(raw: unknown): MoneyFlowCell {
   if (typeof raw !== 'string' || !MONEY_FLOW_CELLS.includes(raw as MoneyFlowCell)) {
-    throw badRequest(
-      `cell phải là một trong: ${MONEY_FLOW_CELLS.join(', ')}. ` +
-        'Dư nợ và tài sản ròng là ô mức, khai thẳng một con số chứ không có khoản lẻ.',
-    );
+    throw badRequest('err.flowCellOnly', { list: MONEY_FLOW_CELLS.join(', ') });
   }
   return raw as MoneyFlowCell;
 }
@@ -89,9 +86,7 @@ export async function createMoneyCategory(
 
   const present = await deps.moneyCategories.countInCell(userId, cell);
   if (present >= MONEY_CATEGORY_CAP) {
-    throw tierFull(
-      `Ô này đã có ${present} danh mục, tối đa ${MONEY_CATEGORY_CAP}. Cất bớt một cái trước.`,
-    );
+    throw tierFull('err.categoryCap', { n: present, max: MONEY_CATEGORY_CAP });
   }
 
   const ra = await deps.moneyCategories.create(userId, { name, cell, icon, color });
@@ -106,7 +101,7 @@ export async function renameMoneyCategory(
   dto: { name: unknown; icon?: unknown; color?: unknown },
 ): Promise<MoneyCategoryRec> {
   const cu = await deps.moneyCategories.findById(id, userId);
-  if (cu === null) throw notFound('Không có danh mục nào như vậy.');
+  if (cu === null) throw notFound('err.noCategory');
 
   // Trường vắng mặt thì GIỮ giá trị cũ, không xoá về null. Khay sửa tên không gửi icon,
   // và một lần đổi tên không được làm mất cái hình người dùng đã chọn.
@@ -115,7 +110,7 @@ export async function renameMoneyCategory(
 
   const ra = await deps.moneyCategories.rename(id, userId, checkName(dto.name), icon, color);
   if (ra === null) throw duplicateNames();
-  if (ra === undefined) throw notFound('Không có danh mục nào như vậy.');
+  if (ra === undefined) throw notFound('err.noCategory');
   return ra;
 }
 
@@ -131,9 +126,9 @@ export async function setMoneyCategoryBudget(
   raw: unknown,
 ): Promise<MoneyCategoryRec> {
   const cu = await deps.moneyCategories.findById(id, userId);
-  if (cu === null) throw notFound('Không có danh mục nào như vậy.');
+  if (cu === null) throw notFound('err.noCategory');
   if (cu.cell !== 'monthlyExpense' && cu.cell !== 'wastedMoney') {
-    throw badRequest('Chỉ danh mục chi tiêu và lãng phí mới đặt được ngân sách.');
+    throw badRequest('err.budgetCellOnly');
   }
   const budget =
     raw === null || raw === 0
@@ -142,9 +137,9 @@ export async function setMoneyCategoryBudget(
         ? raw
         : undefined;
   if (budget === undefined)
-    throw badRequest('Ngân sách phải là số VND nguyên dương, hoặc null để bỏ.');
+    throw badRequest('err.budgetValue');
   const ra = await deps.moneyCategories.setBudget(id, userId, budget);
-  if (ra === null) throw notFound('Không có danh mục nào như vậy.');
+  if (ra === null) throw notFound('err.noCategory');
   return ra;
 }
 
@@ -154,7 +149,7 @@ export async function archiveMoneyCategory(
   id: string,
 ): Promise<MoneyCategoryRec> {
   const ra = await deps.moneyCategories.archive(id, userId);
-  if (ra === null) throw notFound('Không có danh mục nào như vậy, hoặc nó đã cất rồi.');
+  if (ra === null) throw notFound('err.noCategoryOrArchived');
   return ra;
 }
 
@@ -171,8 +166,8 @@ export async function readMoneyCategory(
   id: unknown,
 ): Promise<MoneyCategoryRec | null> {
   if (id === null || id === undefined || id === '') return null;
-  if (typeof id !== 'string') throw badRequest('categoryId phải là chuỗi.');
+  if (typeof id !== 'string') throw badRequest('err.mustBeStringPeriod', { field: 'categoryId' });
   const ra = await deps.moneyCategories.findById(id, userId);
-  if (ra === null) throw notFound('Không có danh mục nào như vậy.');
+  if (ra === null) throw notFound('err.noCategory');
   return ra;
 }

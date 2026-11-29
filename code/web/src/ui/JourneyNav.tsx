@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { t } from '../i18n';
 
 /**
  * Thanh điều hướng trong tab Hành trình (28/11/2026, theo ý Founder).
@@ -9,16 +10,21 @@ import { Link, useNavigate } from 'react-router-dom';
  *
  * Nút ⋯ bên phải vào Thiết lập, như cũ.
  */
+// Thói quen thêm vào giữa (28/11/2026, theo ý Founder: "Hành trình có Hũ, Thói quen, Chỉ số").
 const MUC = [
-  { to: '/hu', ten: 'Hũ' },
-  { to: '/chi-so', ten: 'Chỉ số' },
+  // Hũ ra tab riêng, Mục tiêu vào đây (29/11/2026, theo ý Founder).
+  { to: '/muc-tieu', ten: t('ui.navGoal') },
+  // Nhìn lại (28/11/2026): năm câu persona hỏi mà số đã có sẵn. Xem features/review.
+  { to: '/nhin-lai', ten: t('ui.navReview') },
+  { to: '/thoi-quen', ten: t('ui.navHabit') },
+  { to: '/chi-so', ten: t('ui.navMetrics') },
 ] as const;
 
 export function JourneyNav({ here }: { readonly here: (typeof MUC)[number]['to'] }) {
   const navigate = useNavigate();
   return (
     <div className="ht-nav">
-      <div className="seg" role="tablist" aria-label="Hành trình">
+      <div className="seg" role="tablist" aria-label={t('common.tabMe')}>
         {MUC.map((m) => (
           <button
             key={m.to}
@@ -33,7 +39,7 @@ export function JourneyNav({ here }: { readonly here: (typeof MUC)[number]['to']
           </button>
         ))}
       </div>
-      <Link to="/toi" className="nut-them" aria-label="Thiết lập">
+      <Link to="/toi" className="nut-them" aria-label={t('ui.settings')}>
         <span aria-hidden="true">⋯</span>
       </Link>
     </div>

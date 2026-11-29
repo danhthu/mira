@@ -1,10 +1,7 @@
 import { useState } from 'react';
-import {
-  MONEY_CELL_LABEL_VI,
-  type CategoryColor,
-  type CategoryIcon,
-  type MoneyCategory,
-} from '@mira/contract';
+import type { CategoryColor, CategoryIcon, MoneyCategory } from '@mira/contract';
+import { t } from '../../i18n';
+import { cellLabel } from './labels';
 import { store } from '../../lib/store';
 import { RowActions } from '../../ui/RowActions';
 import { Icon } from '../../ui/Icon';
@@ -39,9 +36,9 @@ export function MoneyCategoryManager({
         onClick={() => setOpen(!open)}
       >
         <div className="row" style={{ alignItems: 'baseline' }}>
-          <div className="label">Danh mục tiền</div>
+          <div className="label">{t('money.moneyCategories')}</div>
           <div className="sm" style={{ marginLeft: 'auto' }}>
-            {categories.length} cái
+            {t('money.categoryCount', { n: categories.length })}
             <span className={open ? 'group-arrow is-mo' : 'group-arrow'} aria-hidden>
               ›
             </span>
@@ -76,7 +73,7 @@ function ManagerRow({
       setEditing(false);
       onChanged();
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : 'Không đổi tên được.');
+      setError(cause instanceof Error ? cause.message : t('money.renameFailed'));
     } finally {
       setBusy(false);
     }
@@ -93,19 +90,19 @@ function ManagerRow({
             <Icon name={kieu.icon} size={18} />
           </span>
           <span>
-            <b style={{ fontSize: 15, color: 'var(--fg)' }}>{d.name}</b> ·{' '}
-            {MONEY_CELL_LABEL_VI[d.cell]}
+            <b style={{ fontSize: 'var(--fs-base)', color: 'var(--fg)' }}>{d.name}</b> ·{' '}
+            {cellLabel(d.cell)}
           </span>
         </div>
         <RowActions
           onEdit={() => setEditing(!editing)}
           editing={editing}
-          editLabel="Đổi tên"
+          editLabel={t('money.rename')}
           onDelete={async () => {
             await store.archiveMoneyCategory(d.id);
             onChanged();
           }}
-          question="Cất danh mục này? Số cũ vẫn giữ nguyên."
+          question={t('money.archiveQuestion')}
         />
       </div>
 
@@ -119,7 +116,7 @@ function ManagerRow({
                 if (e.key === 'Enter' && name.trim() !== '') void save();
               }}
               style={{ flex: 1, minWidth: 0 }}
-              aria-label="Tên danh mục"
+              aria-label={t('money.categoryName')}
             />
             <button
               type="button"
@@ -131,7 +128,7 @@ function ManagerRow({
               }
               onClick={() => void save()}
             >
-              Lưu
+              {t('common.save')}
             </button>
           </div>
 

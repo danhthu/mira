@@ -1,0 +1,48 @@
+# API Mira trên Fly.io (29/11/2026). Theo khuôn Vessel360 (code/deploy/fly của PUKATO).
+#
+# CSDL: schema riêng `mira` trong Supabase project JoyBit (nbgokiqzvunobyheznqs,
+# ap-southeast-1 Singapore), dùng chung project với Vessel360 nhưng role `mira_app` chỉ có
+# quyền trên schema `mira`. Fly `sin` cùng vùng, mỗi truy vấn vài mili giây.
+#
+# Tên `mira-api` đã có người khác giữ trên Fly, nên app tên `joybit-mira-api`.
+# Tạo app:   fly apps create joybit-mira-api
+# Secret:    DATABASE_URL, JWT_SECRET, GOOGLE_CLIENT_ID, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY
+#            nạp bằng `fly secrets import -a joybit-mira-api` (không ghi giá trị vào repo)
+# Deploy:    cd code && fly deploy --config deploy/fly/fly.toml --dockerfile deploy/fly/Dockerfile .
+app = "joybit-mira-api"
+primary_region = "sin"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[deploy]
+  # Chạy migration trước khi máy mới nhận request, vào schema DB_SCHEMA.
+  release_command = "npx ts-node src/database/migrations/runner.ts"
+
+[env]
+  NODE_ENV = "production"
+  HOST = "0.0.0.0"
+  PORT = "8787"
+  DB_SCHEMA = "mira"
+  CORS_ORIGINS = "https://mira.joybit.one,https://localhost,capacitor://localhost,http://localhost"
+  WAKING_HOURS_PER_DAY = "16"
+  VAPID_SUBJECT = "https://mira.joybit.one"
+
+[http_service]
+  internal_port = 8787
+  force_https = true
+  # Không tắt máy: bộ hẹn giờ thông báo nhắc ghi chạy trong tiến trình (services/push.ts).
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "15s"
+    interval = "30s"
+    method = "GET"
+    path = "/health"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

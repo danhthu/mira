@@ -12,6 +12,7 @@
  */
 import type { Moment } from '@mira/contract';
 import { addDays, labelDay } from './date';
+import { t } from '../i18n';
 
 /** Nhìn lại quãng ba tháng trước. */
 export const OLD_GRAIN_DAYS = 90;
@@ -37,5 +38,5 @@ export function oldGrainCaption(ngayCu: string, homNay: string): string {
     (Date.parse(`${homNay}T00:00:00Z`) - Date.parse(`${ngayCu}T00:00:00Z`)) / 86_400_000,
   );
   const thang = Math.round(cach / 30);
-  return `${labelDay(ngayCu)}, ${thang} tháng trước, bạn viết`;
+  return t('lib.oldGrainCaption', { day: labelDay(ngayCu), n: thang });
 }

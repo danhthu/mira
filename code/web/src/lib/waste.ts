@@ -4,6 +4,8 @@
  * Dùng cho dải Lãng phí ở cả Thời gian lẫn Tài chính (27/11/2026). Một con số "17h lãng
  * phí" chưa giúp ai bớt được giờ nào; câu giúp được là "phần lớn là lướt điện thoại".
  */
+import { t } from '../i18n';
+
 export interface WasteItem {
   readonly name: string;
   readonly amount: number;
@@ -25,8 +27,8 @@ export function topWaste(items: readonly WasteItem[], limit = 2): readonly Waste
  */
 export function wasteName(categoryName: string | null | undefined, note: string | null): string {
   if (categoryName != null && categoryName.trim() !== '') return categoryName;
-  if (note !== null && note.trim() !== '') return `Chưa xếp: ${note.trim()}`;
-  return 'Chưa xếp danh mục';
+  if (note !== null && note.trim() !== '') return t('lib.unfiledNote', { note: note.trim() });
+  return t('lib.unfiled');
 }
 
 /**
@@ -50,8 +52,8 @@ export function wasteTrend(
 ): WasteTrend | null {
   if (before === null || (now === 0 && before === 0)) return null;
   const d = now - before;
-  if (Math.abs(d) <= nguong) return { text: `Gần như bằng ${ky}`, good: null };
+  if (Math.abs(d) <= nguong) return { text: t('lib.trendSame', { period: ky }), good: null };
   return d < 0
-    ? { text: `↓ Ít hơn ${fmt(-d)} so với ${ky}`, good: true }
-    : { text: `↑ Nhiều hơn ${fmt(d)} so với ${ky}`, good: false };
+    ? { text: t('lib.trendLess', { amount: fmt(-d), period: ky }), good: true }
+    : { text: t('lib.trendMore', { amount: fmt(d), period: ky }), good: false };
 }

@@ -10,6 +10,8 @@
  *      khung chat vẫn còn đó cho lần mở app sau.
  */
 
+import { tr } from '../shared/i18n';
+
 export const LATE_WINDOW_MIN = 60;
 
 export interface DueReminder {
@@ -82,5 +84,8 @@ export function dueForPush(
   });
 }
 
-/** Câu mặc định, khớp với khung chat (`ChatScreen.tsx`). */
-export const DEFAULT_REMINDER_TEXT = 'Hôm nay chưa ghi gì. Một câu thôi cũng được.';
+/**
+ * Câu mặc định tiếng Việt, khớp với khung chat (`ChatScreen.tsx`). Bản ba tiếng nằm ở khoá
+ * `push.defaultReminder` trong `shared/i18n.ts` — thông báo đẩy dùng khoá đó.
+ */
+export const DEFAULT_REMINDER_TEXT = tr('vi', 'push.defaultReminder');

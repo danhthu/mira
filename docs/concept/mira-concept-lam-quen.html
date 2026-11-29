@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mira — Concept làm quen</title>
+<style>
+/* Màu lấy từ code/web/src/styles/tokens.css để concept trông đúng như app thật. */
+:root {
+  --screen: #f3f6fc; --surface: #fff; --navy: #16203a; --line: #e6ebf5;
+  --dim: #5d6880; --muted: #7b869c;
+  --brand: #4f46e5; --brand-ink: #4338ca; --brand-soft: #ecebfe;
+  --work-ink: #2a52b5; --work-soft: #e9f0ff;
+  --family-ink: #047a5a; --family-soft: #e3f8f1;
+  --personal-ink: #6632d4; --personal-soft: #f1ecfe;
+  --waste-ink: #8f5406; --waste-soft: #fff3df;
+  --joy: #f2b632; --joy-edge: #a87400;
+  --salt: #e1e8f0; --salt-edge: #7a8ca3;
+  --seed: #3d8b3d; --left: #2f7d32; --invest: #0b6fa4;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font: 15px/1.55 -apple-system, "Segoe UI", Roboto, system-ui, sans-serif; background: #eef1f8; color: var(--navy); padding: 28px 16px 60px; }
+.wrap { max-width: 1120px; margin: 0 auto; }
+h1 { font-size: 26px; line-height: 1.25; }
+.lead { color: var(--dim); max-width: 680px; margin-top: 8px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 36px 28px; margin-top: 32px; }
+.item h2 { font-size: 17px; }
+.item .viec { display: inline-block; font-size: 12px; font-weight: 700; color: var(--brand-ink); background: var(--brand-soft); border-radius: 999px; padding: 2px 10px; margin-bottom: 6px; }
+.item p.mo { color: var(--dim); font-size: 14px; margin: 4px 0 14px; }
+.item ul { color: var(--dim); font-size: 13.5px; margin: 12px 0 0 18px; }
+.item li { margin-top: 4px; }
+
+/* Khung điện thoại */
+.phone { width: 320px; max-width: 100%; min-height: 640px; background: var(--screen); border-radius: 34px; border: 8px solid var(--navy); overflow: hidden; display: flex; flex-direction: column; position: relative; font-size: 13.5px; line-height: 1.45; }
+.body { flex: 1; padding: 16px 14px 0; overflow: hidden; display: flex; flex-direction: column; gap: 10px; }
+.card { background: var(--surface); border-radius: 16px; padding: 14px; }
+.lbl { font-size: 10.5px; font-weight: 700; letter-spacing: .8px; color: var(--muted); text-transform: uppercase; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sm { font-size: 12px; color: var(--dim); }
+.big { font-size: 24px; font-weight: 800; line-height: 1.15; }
+.bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; margin-top: 8px; }
+.bar i { display: block; height: 100%; border-radius: 999px; background: var(--left); }
+.chip { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 2px 9px; }
+.c-fin { background: var(--family-soft); color: var(--family-ink); }
+.c-health { background: #fff0f6; color: #a61e4d; }
+.c-brand { background: var(--brand-soft); color: var(--brand-ink); }
+.c-warn { background: var(--waste-soft); color: var(--waste-ink); }
+.btn { display: block; text-align: center; font-weight: 700; font-size: 13px; border-radius: 12px; padding: 10px; background: var(--brand); color: #fff; }
+.btn.ghost { background: var(--brand-soft); color: var(--brand-ink); }
+.tabs { display: flex; border-top: 1px solid var(--line); background: #fff; padding: 8px 0 10px; font-size: 10.5px; color: var(--muted); }
+.tabs span { flex: 1; text-align: center; }
+.tabs b { color: var(--brand); }
+.g { display: inline-block; width: 11px; height: 11px; flex: none; vertical-align: -1px; }
+.g.k { background: var(--joy); box-shadow: inset 0 0 0 1.5px var(--joy-edge); border-radius: 50%; }
+.g.m { background: var(--salt); box-shadow: inset 0 0 0 1.5px var(--salt-edge); border-radius: 22%; }
+.g.s { background: var(--seed); border-radius: 50% 0 50% 50%; transform: rotate(-45deg); }
+.moi { outline: 2px dashed var(--brand); outline-offset: 2px; }
+.ghi { font-size: 11px; color: var(--brand-ink); font-weight: 700; }
+.li { display: flex; gap: 9px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); }
+.li:first-of-type { border-top: 0; }
+.o { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); flex: none; display: grid; place-items: center; font-size: 12px; color: #fff; }
+.o.x { background: var(--left); border-color: var(--left); }
+.bong { max-width: 86%; border-radius: 16px; padding: 9px 12px; }
+.bong.toi { align-self: flex-end; background: var(--brand-soft); color: var(--brand-ink); }
+.bong.mira { background: #fff; }
+.go { margin: 0 14px 10px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 10px 14px; color: var(--muted); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 22px 22px 0 0; padding: 16px 14px 18px; box-shadow: 0 -10px 30px rgba(22,32,58,.18); display: flex; flex-direction: column; gap: 10px; }
+.o3 { display: flex; text-align: center; border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
+.o3 div { flex: 1; }
+.o3 b { display: block; font-size: 16px; }
+.o3 span { font-size: 11px; color: var(--dim); }
+.khoi { margin-top: 40px; background: #fff; border-radius: 16px; padding: 18px 20px; overflow-x: auto; }
+.khoi h2 { font-size: 17px; margin-bottom: 4px; }
+.khoi p { color: var(--dim); font-size: 14px; margin-bottom: 10px; max-width: 760px; }
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 13.5px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-top: 1px solid var(--line); }
+th { font-size: 11px; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); border-top: 0; }
+td b { white-space: nowrap; }
+.co { color: var(--family-ink); font-weight: 700; white-space: nowrap; }
+.moi-chu { color: var(--brand-ink); font-weight: 700; white-space: nowrap; }
+.nguyen-tac { margin-top: 20px; border-left: 4px solid var(--brand); background: var(--brand-soft); border-radius: 0 12px 12px 0; padding: 12px 16px; max-width: 760px; }
+.nguyen-tac b { color: var(--brand-ink); }
+.chu-thich { margin-top: 40px; background: #fff; border-radius: 16px; padding: 18px 20px; }
+.chu-thich h2 { font-size: 16px; margin-bottom: 6px; }
+.chu-thich li { margin: 4px 0 0 18px; color: var(--dim); font-size: 14px; }
+</style>
+<style>
+/* Thêm cho concept làm quen */
+.pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.pick span { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 4px 10px; background: #fff; border: 1.5px solid var(--line); color: var(--dim); }
+.pick span.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+.step { display: flex; align-items: center; justify-content: space-between; background: #fff; border-radius: 12px; padding: 8px 12px; }
+.step b { font-size: 18px; }
+.step i { font-style: normal; width: 28px; height: 28px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-ink); display: grid; place-items: center; font-weight: 800; }
+.tien { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.tien:first-of-type { border-top: 0; }
+.tien .x { color: var(--left); font-weight: 800; margin-right: 6px; }
+.tien .k { color: var(--muted); margin-right: 6px; }
+.tien.off { color: var(--muted); }
+.prog { display: flex; gap: 4px; }
+.prog i { flex: 1; height: 4px; border-radius: 999px; background: var(--line); }
+.prog i.on { background: var(--brand); }
+.vi { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Mira: concept làm quen (onboarding)</h1>
+  <p class="lead">Yêu cầu của Founder (28/11/2026): nghiên cứu trải nghiệm làm quen, <b>nhập những ưu tiên trước</b>: giờ đi làm, thu nhập… Bản này gồm phần nghiên cứu tám app, sáu nguyên tắc, bảy màn, và bảng dữ liệu đi đâu. Chưa có dòng mã nào viết theo bản này. Khối viền đứt màu chàm là phần MỚI.</p>
+  <div class="nguyen-tac"><b>Ý chính:</b> tám câu làm quen hiện tại hỏi về <b>hôm nay</b> ("hôm nay đi làm mấy tiếng", "hôm nay tiêu gì"). Câu trả lời chỉ đúng một ngày, mai lại trống. Bản mới hỏi về <b>khung thường ngày</b> (đi làm mấy ngày, mấy giờ; lương bao nhiêu; khoản cố định nào) và về <b>điều bạn ưu tiên</b>. Khung vào một lần, Mira tự ghi mỗi ngày sau đó. Kế thừa: giữ cách hỏi trong khung chat, giữ luật "xong khi dữ liệu đã có", giữ câu hạt cuối cùng.</div>
+
+  <!-- ───────────── Nghiên cứu -->
+  <div class="khoi">
+    <h2>Nghiên cứu: tám app làm quen thế nào</h2>
+    <p>Từ hiểu biết công khai tới giữa 2026, tôi chưa mở dùng thử từng app. Cột cuối là thứ Mira nên lấy hoặc tránh.</p>
+    <table>
+      <tr><th>App</th><th>Hỏi gì trước</th><th>Được</th><th>Mất</th><th>Mira lấy gì</th></tr>
+      <tr><td><b>Rise</b> (giấc ngủ)</td><td>Giờ ngủ, giờ dậy thường ngày</td><td>Có khung là có ngay biểu đồ năng lượng hôm nay</td><td>Sai khung thì sai cả ngày</td><td class="co">Hỏi khung thường ngày, không hỏi hôm nay</td></tr>
+      <tr><td><b>Noom</b></td><td>Bộ câu hỏi rất dài: mục tiêu, thói quen, lý do</td><td>Cuối bộ có "kế hoạch của riêng bạn", người ta thấy đáng</td><td>Dài, nhiều người bỏ giữa chừng</td><td class="co">Cuối buổi phải có một bức tranh của riêng họ</td></tr>
+      <tr><td><b>Fabulous</b></td><td>Bạn muốn đổi điều gì; cam kết một việc nhỏ</td><td>Một cam kết nhỏ dễ giữ</td><td>Nhiều màn bán gói trả phí</td><td class="co">Chọn MỘT điều muốn đổi, gắn MỘT thói quen</td></tr>
+      <tr><td><b>Finch</b></td><td>Bạn đang muốn chăm điều gì; đặt tên thú nuôi</td><td>Gắn bó cảm xúc từ phút đầu</td><td>—</td><td class="co">Giọng ấm, không chấm điểm</td></tr>
+      <tr><td><b>YNAB</b></td><td>Thêm tài khoản, rồi chia từng đồng</td><td>Dạy phương pháp ngay từ đầu</td><td>Nặng: phải có đủ số dư mọi tài khoản</td><td class="moi-chu">Tránh: không bắt khai đủ, ước lượng cũng được</td></tr>
+      <tr><td><b>Money Lover</b></td><td>Tạo ví, số dư ban đầu</td><td>Nhanh</td><td>Xong rồi không biết làm gì tiếp</td><td class="moi-chu">Tránh: phải có bước tiếp theo rõ</td></tr>
+      <tr><td><b>Daylio</b></td><td>Gần như không hỏi gì, ghi ngay</td><td>Không ma sát</td><td>Màn đầu trống, chưa thấy giá trị</td><td class="co">Câu nào cũng bỏ qua được</td></tr>
+      <tr><td><b>Sunsama</b></td><td>Làm cùng bạn buổi lên kế hoạch đầu tiên</td><td>Học bằng cách làm thật</td><td>Mất 15–20 phút</td><td class="co">Làm quen chính là lần ghi đầu tiên, không phải bài giới thiệu</td></tr>
+    </table>
+  </div>
+
+  <div class="khoi">
+    <h2>Sáu nguyên tắc</h2>
+    <table>
+      <tr><th>#</th><th>Nguyên tắc</th><th>Vì sao</th></tr>
+      <tr><td>1</td><td><b>Khung trước, chi tiết sau</b></td><td>Một câu "đi làm T2–T6, 8 tiếng" thay cho 20 lần gõ "làm 8 tiếng" mỗi tháng.</td></tr>
+      <tr><td>2</td><td><b>Chạm để chọn, gõ khi muốn</b></td><td>Mỗi câu có sẵn chip và nút tăng giảm. Ai thích gõ vẫn gõ được, bộ đọc câu vẫn chạy.</td></tr>
+      <tr><td>3</td><td><b>Bảy câu, khoảng hai phút</b></td><td>Đủ để có bức tranh đầu; ngắn hơn Noom rất nhiều.</td></tr>
+      <tr><td>4</td><td><b>Câu nào cũng bỏ qua được</b></td><td>Ước lượng cũng được. Không có thì nói "không có", Mira nhớ để khỏi hỏi lại.</td></tr>
+      <tr><td>5</td><td><b>Nói vì sao hỏi</b></td><td>Giữ dòng "why" của bản hiện tại: người ta khai dễ hơn khi biết số đó dùng làm gì.</td></tr>
+      <tr><td>6</td><td><b>Kết thúc bằng bức tranh của chính họ</b></td><td>Không kết bằng "Xong!". Kết bằng tuần của họ đã có hình, tháng đã có dòng tiền, và một mục tiêu đầu tiên.</td></tr>
+    </table>
+  </div>
+
+  <div class="grid">
+
+    <!-- 0 -->
+    <section class="item">
+      <span class="viec">Màn 0 · ngay sau đăng nhập</span>
+      <h2>Lời mời, không phải bắt buộc</h2>
+      <p class="mo">Ba phần, nói trước để người ta biết còn bao lâu.</p>
+      <div class="phone">
+        <div class="body" style="justify-content:flex-end;padding-bottom:10px">
+          <div class="bong mira"><b>Chào bạn, mình là Mira.</b><br>Cho mình hỏi bảy câu, khoảng hai phút, để dựng khung tuần và tháng của bạn. Sau đó bạn chỉ cần gõ những gì khác thường.</div>
+          <div class="card moi">
+            <div class="li"><span class="chip c-brand">1</span><div><b>Tuần của bạn</b><div class="sm">Giờ làm, giờ ngủ, điều ưu tiên</div></div></div>
+            <div class="li"><span class="chip c-fin">2</span><div><b>Tháng của bạn</b><div class="sm">Thu nhập, khoản cố định</div></div></div>
+            <div class="li"><span class="chip c-health">3</span><div><b>Điều bạn muốn đổi</b><div class="sm">Một mục tiêu, một thói quen</div></div></div>
+          </div>
+          <span class="btn">Bắt đầu</span>
+          <span class="btn ghost">Để sau, cho tôi gõ luôn</span>
+        </div>
+        <div class="tabs"><span><b>Hôm nay</b></span><span>Thời gian</span><span>Tài chính</span><span>Mục tiêu</span><span>Hành trình</span></div>
+      </div>
+      <ul>
+        <li>"Để sau" không mất gì: lời mời nằm lại đầu khung chat như tám câu làm quen hiện nay.</li>
+      </ul>
+    </section>
+
+    <!-- 1 -->
+    <section class="item">
+      <span class="viec">Câu 1 · Tuần</span>
+      <h2>Đi làm: ngày nào, mấy tiếng, đi lại bao lâu</h2>
+      <p class="mo">Câu quan trọng nhất: giờ làm là miếng lớn nhất của tuần.</p>
+      <div class="phone">
+        <div class="body" style="justify-content:flex-end;padding-bottom:10px">
+          <div class="prog"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="bong mira">Bạn thường đi làm những ngày nào?<div class="vi">Có cái này thì tuần của bạn tự có hình, khỏi gõ giờ làm mỗi ngày.</div></div>
+          <div class="card moi">
+            <div class="pick"><span class="on">T2</span><span class="on">T3</span><span class="on">T4</span><span class="on">T5</span><span class="on">T6</span><span>T7</span><span>CN</span></div>
+            <div class="lbl" style="margin-top:12px">Mỗi ngày làm</div>
+            <div class="step"><i>−</i><b>8 tiếng</b><i>+</i></div>
+            <div class="lbl" style="margin-top:10px">Đi lại cả đi cả về</div>
+            <div class="step"><i>−</i><b>1 tiếng</b><i>+</i></div>
+            <div class="pick" style="margin-top:10px"><span>Làm ca, không cố định</span><span>Không đi làm</span></div>
+          </div>
+          <div class="go">hoặc gõ: "làm T2–T6, 9 tiếng"</div>
+        </div>
+      </div>
+      <ul>
+        <li>Lưu thành hai <b>nếp</b> (có sẵn): "Việc" 8h và "Đi lại" 1h, các ngày T2–T6. Từ mai Mira tự ghi.</li>
+        <li>"Làm ca" và "Không đi làm" rẽ sang nhánh khác: bỏ qua nếp, hỏi "một tuần bạn làm khoảng bao nhiêu giờ".</li>
+      </ul>
+    </section>
+
+    <!-- 2 -->
+    <section class="item">
+      <span class="viec">Câu 2, 3 · Tuần</span>
+      <h2>Giờ ngủ và điều bạn ưu tiên</h2>
+      <p class="mo">Ngủ cho ra giờ thức thật. Ưu tiên cho Mira biết nên để ý gì trước.</p>
+      <div class="phone">
+        <div class="body" style="justify-content:flex-end;padding-bottom:10px">
+          <div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+          <div class="bong mira">Bạn thường ngủ mấy tiếng một đêm?</div>
+          <div class="card moi"><div class="step"><i>−</i><b>7 tiếng</b><i>+</i></div><div class="sm" style="margin-top:6px">Còn 119 giờ thức mỗi tuần. Đã có 45 giờ làm và đi lại.</div></div>
+          <div class="bong mira">Ngoài giờ làm, bạn muốn dành cho điều gì trước? Chọn tối đa hai.</div>
+          <div class="card moi">
+            <div class="pick"><span class="on">Gia đình</span><span class="on">Sức khoẻ</span><span>Tài chính</span><span>Phát triển bản thân</span><span>Trải nghiệm</span><span>Sự nghiệp</span></div>
+          </div>
+        </div>
+      </div>
+      <ul>
+        <li>Sáu lựa chọn là đúng <b>sáu mảng đời</b> của Mục tiêu (có sẵn), không thêm khái niệm mới.</li>
+        <li>Giờ ngủ hiện là một số chung cho mọi người, đặt trên máy chủ. Cần một cột mới cho từng người, trống được.</li>
+      </ul>
+    </section>
+
+    <!-- 3 -->
+    <section class="item">
+      <span class="viec">Câu 4 · Tháng</span>
+      <h2>Thu nhập thường xuyên</h2>
+      <p class="mo">Hỏi số thường có mỗi tháng, không hỏi "tháng này".</p>
+      <div class="phone">
+        <div class="body" style="justify-content:flex-end;padding-bottom:10px">
+          <div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+          <div class="bong mira">Mỗi tháng bạn thường mang về khoảng bao nhiêu?<div class="vi">Có số này Mira mới tính được tháng nào dư, tháng nào thiếu.</div></div>
+          <div class="card moi">
+            <div class="pick"><span>8tr</span><span>12tr</span><span class="on">18tr</span><span>25tr</span><span>40tr</span><span>Khác…</span></div>
+            <div class="lbl" style="margin-top:12px">Nhận vào ngày</div>
+            <div class="step"><i>−</i><b>Mùng 5</b><i>+</i></div>
+            <div class="pick" style="margin-top:10px"><span>Có thêm thu nhập khác</span><span>Thu nhập không đều</span></div>
+          </div>
+          <div class="go">hoặc gõ: "lương 15tr, thưởng quý 5tr"</div>
+        </div>
+      </div>
+      <ul>
+        <li>Ghi một khoản thu cho tháng này (có sẵn), và nhớ là <b>thu nhập thường xuyên</b> (cột mới) để thẻ Dòng tiền tách "Thường xuyên" đúng ngay từ tháng đầu, khỏi chờ ba tháng đoán.</li>
+      </ul>
+    </section>
+
+    <!-- 4 -->
+    <section class="item">
+      <span class="viec">Câu 5 · Tháng</span>
+      <h2>Khoản cố định mỗi tháng</h2>
+      <p class="mo">Tích những khoản bạn có, sửa số nếu cần. Ước lượng cũng được.</p>
+      <div class="phone">
+        <div class="body" style="justify-content:flex-end;padding-bottom:10px">
+          <div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+          <div class="bong mira">Mỗi tháng có những khoản nào gần như cố định?</div>
+          <div class="card moi">
+            <div class="tien"><span><span class="x">✓</span>Nhà: thuê hoặc trả góp</span><b>6tr</b></div>
+            <div class="tien"><span><span class="x">✓</span>Chợ búa, ăn uống</span><b>5tr</b></div>
+            <div class="tien"><span><span class="x">✓</span>Điện, nước, mạng</span><b>1,5tr</b></div>
+            <div class="tien"><span><span class="x">✓</span>Học phí con</span><b>3tr</b></div>
+            <div class="tien off"><span><span class="k">○</span>Xăng, đi lại</span><span>—</span></div>
+            <div class="tien off"><span><span class="k">○</span>Gửi bố mẹ</span><span>—</span></div>
+            <div class="sm" style="margin-top:8px">Còn khoảng <b>2,5tr</b> mỗi tháng sau khoản cố định.</div>
+          </div>
+          <div class="pick"><span>Đang còn nợ: khai số dư</span></div>
+        </div>
+      </div>
+      <ul>
+        <li>Tích xong là có ngay "còn lại bao nhiêu". Đây là con số đầu tiên làm người ta thấy Mira có ích.</li>
+        <li>Mỗi khoản thành một danh mục tiền (có sẵn) và một khoản của tháng này.</li>
+        <li>"Gửi bố mẹ" đặt sẵn để chuẩn bị cho cột <b>cho ai</b> (gia đình / bản thân) đã đề xuất ở lượt trước.</li>
+      </ul>
+    </section>
+
+    <!-- 5 -->
+    <section class="item">
+      <span class="viec">Câu 6 · Điều muốn đổi</span>
+      <h2>Một điều trong ba tháng tới</h2>
+      <p class="mo">Chỉ một. Gợi ý dựa trên ưu tiên ở câu 3.</p>
+      <div class="phone">
+        <div class="body" style="justify-content:flex-end;padding-bottom:10px">
+          <div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+          <div class="bong mira">Ba tháng tới, bạn muốn điều gì khác đi nhất?</div>
+          <div class="card moi">
+            <div class="li"><span class="o x">✓</span><div><b>Nhiều giờ cho vợ con hơn</b><div class="sm">Gia đình · bạn vừa chọn ưu tiên này</div></div></div>
+            <div class="li"><span class="o"></span><div><b>Khoẻ hơn, tập đều</b><div class="sm">Sức khoẻ</div></div></div>
+            <div class="li"><span class="o"></span><div><b>Bớt lướt điện thoại</b><div class="sm">Giờ lấy ra từ Lãng phí</div></div></div>
+            <div class="li"><span class="o"></span><div><b>Cuối tháng có dư</b><div class="sm">Tài chính</div></div></div>
+          </div>
+          <div class="bong mira">Một việc nhỏ mỗi tuần cho điều đó? <b>Tắt điện thoại khi ăn tối, 5 lần mỗi tuần.</b></div>
+          <div class="pick"><span class="on">Được</span><span>Đổi việc khác</span><span>Để sau</span></div>
+        </div>
+      </div>
+      <ul>
+        <li>Tạo một <b>mục tiêu</b> và một <b>thói quen</b> gắn với nó (cả hai có sẵn).</li>
+        <li>Thói quen đếm theo tuần, không chuỗi ngày, như luật hiện tại.</li>
+      </ul>
+    </section>
+
+    <!-- 6 -->
+    <section class="item">
+      <span class="viec">Câu 7 · kết</span>
+      <h2>Bức tranh đầu tiên, rồi một hạt</h2>
+      <p class="mo">Kết bằng số của chính họ, rồi giữ câu hạt cuối của bản hiện tại.</p>
+      <div class="phone">
+        <div class="body" style="justify-content:flex-end;padding-bottom:10px">
+          <div class="card moi">
+            <div class="lbl">Khung của bạn đã xong</div>
+            <div class="li"><div style="flex:1"><b>Tuần</b><div class="sm">45h làm và đi lại, tự ghi T2–T6 · còn 74h thức</div></div></div>
+            <div class="li"><div style="flex:1"><b>Tháng</b><div class="sm">Thu 18tr · cố định 15,5tr · còn khoảng 2,5tr</div></div></div>
+            <div class="li"><div style="flex:1"><b>Hướng tới</b><div class="sm">Nhiều giờ cho vợ con hơn · tắt điện thoại khi ăn tối 5 lần/tuần</div></div></div>
+          </div>
+          <div class="bong mira">Câu cuối. Một dòng về hôm nay, vui hay nặng đều được.</div>
+          <div class="pick"><span>hôm nay vui vì…</span><span>hơi mệt vì…</span></div>
+          <div class="go">Hôm nay có gì?</div>
+        </div>
+        <div class="tabs"><span><b>Hôm nay</b></span><span>Thời gian</span><span>Tài chính</span><span>Mục tiêu</span><span>Hành trình</span></div>
+      </div>
+      <ul>
+        <li>Từ đây người dùng ở màn Hôm nay như mọi ngày. Thẻ Cuộc sống đã có số.</li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="khoi">
+    <h2>Dữ liệu đi đâu</h2>
+    <p>Đa số câu ghi vào chỗ đã có. Phần mới đều là cột trống được, không sửa cột đang dùng.</p>
+    <table>
+      <tr><th>Câu</th><th>Ghi vào</th><th>Trạng thái</th></tr>
+      <tr><td>1. Đi làm</td><td>Hai nếp: Việc, Đi lại (bảng <code>routine</code>)</td><td class="co">Đã có</td></tr>
+      <tr><td>2. Giờ ngủ</td><td>Giờ thức của riêng từng người</td><td class="moi-chu">Cột mới, trống được</td></tr>
+      <tr><td>3. Ưu tiên</td><td>Tối đa hai trong sáu mảng đời</td><td class="moi-chu">Cột mới, trống được</td></tr>
+      <tr><td>4. Thu nhập</td><td>Một khoản thu tháng này; đánh dấu thường xuyên, ngày nhận</td><td class="co">Khoản: đã có</td></tr>
+      <tr><td></td><td>Mức thường xuyên, ngày nhận</td><td class="moi-chu">Cột mới, trống được</td></tr>
+      <tr><td>5. Khoản cố định</td><td>Danh mục tiền và khoản tháng này; nợ vào cơ cấu nợ</td><td class="co">Đã có</td></tr>
+      <tr><td>6. Điều muốn đổi</td><td>Một mục tiêu và một thói quen gắn với nó</td><td class="co">Đã có</td></tr>
+      <tr><td>7. Một hạt</td><td>Hạt đầu tiên trong hũ</td><td class="co">Đã có</td></tr>
+    </table>
+  </div>
+
+  <div class="khoi">
+    <h2>Kế thừa: tám câu làm quen hiện tại</h2>
+    <table>
+      <tr><th>Câu hiện tại</th><th>Bản mới</th></tr>
+      <tr><td>Thu nhập tháng này</td><td>Đổi thành thu nhập <b>thường xuyên</b> và ngày nhận (câu 4)</td></tr>
+      <tr><td>Nợ</td><td>Gộp vào câu 5, dạng một chip "đang còn nợ"</td></tr>
+      <tr><td>Tài sản ròng</td><td>Dời ra sau làm quen: hỏi ở lần mở Tài chính đầu tiên. Câu này khó trả lời nhất, đặt đầu làm người ta bỏ</td></tr>
+      <tr><td>Hôm nay tiêu gì</td><td>Thay bằng khoản cố định (câu 5). Chi tiêu lặt vặt gõ ở Hôm nay như cũ</td></tr>
+      <tr><td>Hôm nay đi làm mấy tiếng</td><td>Thay bằng khung đi làm thành nếp (câu 1)</td></tr>
+      <tr><td>Giờ điện thoại hôm nay</td><td>Bỏ khỏi làm quen. Mira hỏi sau ngày thứ ba, khi đã có giờ làm để so</td></tr>
+      <tr><td>Giờ gia đình hôm nay</td><td>Thay bằng ưu tiên (câu 3)</td></tr>
+      <tr><td>Một dòng về hôm nay</td><td>Giữ nguyên, làm câu kết (câu 7)</td></tr>
+    </table>
+    <p style="margin-top:10px">Giữ nguyên cách chạy của <code>lib/onboarding.ts</code>: một câu "xong" khi dữ liệu của nó đã có, không phải khi bấm Tiếp; chỉ những câu người ta <b>chọn bỏ qua</b> mới cần nhớ riêng.</p>
+  </div>
+
+  <div class="chu-thich">
+    <h2>Còn mở, cần Founder chọn</h2>
+    <ul>
+      <li><b>Hỏi trong khung chat hay một chuỗi màn riêng?</b> Tôi đề xuất trong chat, như hiện nay, nhưng có chip và nút tăng giảm để chạm. Lý do: người mới học luôn cách dùng màn Hôm nay.</li>
+      <li><b>Khoản cố định có tự lặp mỗi tháng không?</b> Nếu có, cần một bảng mới ("nếp tiền", giống nếp giờ). Đề xuất: đợt đầu chỉ ghi cho tháng này, đầu tháng sau Mira hỏi "giữ như tháng trước?". Bảng mới để đợt sau.</li>
+      <li><b>Người không đi làm giờ cố định</b> (làm ca, tự do, nội trợ, sinh viên): đề xuất một nhánh hỏi "một tuần làm khoảng bao nhiêu giờ", không tạo nếp.</li>
+      <li><b>Đo:</b> bao nhiêu người làm xong phần Tuần; mất bao lâu tới bức tranh đầu; bao nhiêu người có nếp sau ngày đầu. Số giữ chân ngày 2 ghi lại để học, không dùng để đặt mục tiêu.</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

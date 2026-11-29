@@ -53,7 +53,7 @@ const stringOrNull = (x: unknown): string | null => (typeof x === 'string' ? x :
 
 export async function importSnapshot(db: IDatabase, userId: string, raw: unknown): Promise<ImportResult> {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
-    throw badRequest('Bộ dữ liệu phải là một object JSON.');
+    throw badRequest('err.importNotObject');
   }
   const bo = raw as Record<string, unknown>;
   const mang = (k: string): unknown[] => (Array.isArray(bo[k]) ? (bo[k] as unknown[]) : []);

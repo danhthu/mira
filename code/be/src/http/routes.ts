@@ -25,6 +25,7 @@ import { asObject, requireQuery } from './engine';
 // một package ESM, trong khi `be` biên dịch sang CommonJS.
 import { GOAL_AREAS, TIME_BUCKETS } from '../shared/constants';
 import { badRequest, notFound } from '../shared/errors';
+import { langFromHeader, tr } from '../shared/i18n';
 import { assertDate, weekSummary } from '../services/time';
 import { answerRevisit, createMoment, dueForRevisit } from '../services/moment';
 import { assertMonth, buildMonthWithDerived } from '../services/money';
@@ -60,14 +61,14 @@ import type { Money } from '../entities/Money';
 
 function readBucket(value: unknown, field: string): TimeBucket {
   if (typeof value !== 'string' || !TIME_BUCKETS.includes(value as TimeBucket)) {
-    throw badRequest(`${field} phải là một trong: ${TIME_BUCKETS.join(', ')}`);
+    throw badRequest('err.oneOf', { field, list: TIME_BUCKETS.join(', ') });
   }
   return value as TimeBucket;
 }
 
 function readMinutes(value: unknown, field: string): number {
   if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
-    throw badRequest(`${field} phải là số phút nguyên dương`);
+    throw badRequest('err.positiveMinutes', { field });
   }
   return value;
 }
@@ -77,14 +78,14 @@ function readVnd(value: unknown, field: string): number | null | undefined {
   if (value === undefined) return undefined;
   if (value === null) return null;
   if (typeof value !== 'number' || !Number.isInteger(value)) {
-    throw badRequest(`${field} phải là số VND nguyên hoặc null`);
+    throw badRequest('err.vndOrNull', { field });
   }
   return value;
 }
 
 function readText(value: unknown, field: string): string | null {
   if (value === undefined || value === null) return null;
-  if (typeof value !== 'string') throw badRequest(`${field} phải là chuỗi`);
+  if (typeof value !== 'string') throw badRequest('err.mustBeString', { field });
   return value;
 }
 
@@ -195,7 +196,7 @@ const postLogin: PublicHandler = async (req, deps) => {
 /** Ai đang đăng nhập. Dùng để web biết token còn sống hay đã hết hạn. */
 const getMe: Handler = async (_req, deps, userId) => {
   const user = await deps.users.findById(userId);
-  if (user === null) throw notFound('Tài khoản không còn tồn tại');
+  if (user === null) throw notFound('err.accountGone');
   return {
     status: 200,
     body: { id: user.id, username: user.username, displayName: user.displayName },
@@ -211,8 +212,8 @@ const getMe: Handler = async (_req, deps, userId) => {
 const postDoc: Handler = async (req, deps, userId) => {
   const b = asObject(req.body);
   const cau = String(b.cau ?? '').trim();
-  if (cau === '') throw badRequest('Chưa có câu nào để đọc.');
-  if (cau.length > 500) throw badRequest('Câu dài quá 500 ký tự.');
+  if (cau === '') throw badRequest('err.noSentence');
+  if (cau.length > 500) throw badRequest('err.sentenceTooLong');
 
   // Ngày "hôm nay" do client gửi: máy chủ ở múi giờ nào là chuyện của máy chủ, còn "hôm
   // qua" là hôm qua của người đang gõ. Thiếu thì mới lấy đồng hồ máy chủ.
@@ -241,7 +242,7 @@ const postDoc: Handler = async (req, deps, userId) => {
   // Founder chốt bỏ hẳn đường đó. Nghĩa là luật phải gánh hết, nên luật đã đổi: thời
   // lượng cộng tên việc là đủ ghi, ô thì đoán và nói rõ là đoán. Còn lại mới trả 'chiu',
   // và lúc đó client nói một câu tiếng người chứ không đọc tên biến môi trường.
-  const kq = parseByRules(cau, bc);
+  const kq = parseByRules(cau, bc, langFromHeader(req.headers['accept-language']));
 
   // Ghi lại ĐÚNG câu mà luật không đọc nổi.
   //
@@ -485,13 +486,13 @@ const patchTimeEntry: Handler = async (req, deps, userId) => {
     note: body.note === undefined ? undefined : readText(body.note, 'note'),
     categoryId: doiO ? null : body.categoryId === undefined ? undefined : (dm?.id ?? null),
   });
-  if (updated === null) throw notFound('Không có mục giờ với id này');
+  if (updated === null) throw notFound('err.noTimeEntry');
   return { status: 200, body: toContractEntry(updated) };
 };
 
 const deleteTimeEntry: Handler = async (req, deps, userId) => {
   const removed = await deps.timeEntries.softDelete(userId, req.params.id ?? '');
-  if (removed === null) throw notFound('Không có mục giờ với id này');
+  if (removed === null) throw notFound('err.noTimeEntry');
   return { status: 204 };
 };
 
@@ -516,7 +517,7 @@ function readTag(v: unknown): MomentTag | null | undefined {
   if (v === undefined) return undefined;
   if (v === null) return null;
   if (v === 'joy' || v === 'moment' || v === 'challenge' || v === 'sadness') return v;
-  throw badRequest('tag phải là joy, moment, challenge hoặc sadness');
+  throw badRequest('err.badTag');
 }
 
 const postMoment: Handler = async (req, deps, userId) => {
@@ -552,7 +553,7 @@ const patchMoment: Handler = async (req, deps, userId) => {
     body.kind !== 'salt' &&
     body.kind !== 'seed'
   ) {
-    throw badRequest('kind phải là candy, salt hoặc seed');
+    throw badRequest('err.badKind');
   }
   const ra = await deps.moments.update(userId, req.params.id ?? '', {
     text: body.text === undefined ? undefined : readText(body.text, 'text'),
@@ -562,14 +563,14 @@ const patchMoment: Handler = async (req, deps, userId) => {
   // Hạt muối đã trả lời câu hỏi lại thì câu UPDATE không khớp — nói đúng lý do, đừng
   // trả về "không tìm thấy" cho một hạt đang nằm sờ sờ trên màn hình.
   if (ra === null) {
-    throw notFound('Không sửa được hạt này. Hạt muối đã trả lời câu hỏi lại thì khoá.');
+    throw notFound('err.grainLocked');
   }
   return { status: 200, body: toContractMoment(ra) };
 };
 
 const deleteMoment: Handler = async (req, deps, userId) => {
   const ra = await deps.moments.softDelete(userId, req.params.id ?? '');
-  if (ra === null) throw notFound('Không có hạt nào như vậy.');
+  if (ra === null) throw notFound('err.noGrain');
   return { status: 204, body: undefined };
 };
 
@@ -608,9 +609,7 @@ const putMoney: Handler = async (req, deps, userId) => {
   ];
   const lam = dongChay.filter((k) => body[k] !== undefined);
   if (lam.length > 0) {
-    throw badRequest(
-      `${lam.join(', ')} là ô tổng từ các khoản, không ghi thẳng được. Dùng POST /money-entries.`,
-    );
+    throw badRequest('err.flowCellsDirect', { cells: lam.join(', ') });
   }
 
   await deps.money.upsert(userId, month, {
@@ -731,7 +730,7 @@ function readArea(v: unknown): GoalArea | null | undefined {
   if (v === undefined) return undefined;
   if (v === null) return null;
   if (typeof v === 'string' && (GOAL_AREAS as readonly string[]).includes(v)) return v as GoalArea;
-  throw badRequest(`area phải là một trong: ${GOAL_AREAS.join(', ')}`);
+  throw badRequest('err.oneOf', { field: 'area', list: GOAL_AREAS.join(', ') });
 }
 
 const listGoals: Handler = async (req, deps, userId) => {
@@ -747,7 +746,7 @@ const postGoal: Handler = async (req, deps, userId) => {
   const body = asObject(req.body);
   const tier = body.tier;
   if (tier !== 'long' && tier !== 'quarter' && tier !== 'rhythm') {
-    throw badRequest('tier phải là long, quarter hoặc rhythm');
+    throw badRequest('err.badTier');
   }
   const goal = await createGoal(deps, userId, {
     tier,
@@ -818,7 +817,7 @@ function habitDto(h: {
 /** goalId trong body: thiếu hoặc null = không gắn; có thì phải là chuỗi. */
 function readGoalId(v: unknown): string | null {
   if (v === undefined || v === null || v === '') return null;
-  if (typeof v !== 'string') throw badRequest('goalId phải là chuỗi hoặc null');
+  if (typeof v !== 'string') throw badRequest('err.goalIdType');
   return v;
 }
 
@@ -854,7 +853,7 @@ const postHabitCheck: Handler = async (req, deps, userId) => {
 
 const postHabitEnd: Handler = async (req, deps, userId) => {
   const ended = await deps.habits.end(userId, req.params.id ?? '');
-  if (ended === null) throw notFound('Không có thói quen đang chạy với id này');
+  if (ended === null) throw notFound('err.noActiveHabit');
   return { status: 200, body: habitDto(ended) };
 };
 
@@ -867,27 +866,27 @@ const getPushKey: Handler = async (_req, deps) => ({
 });
 
 const postPushSubscribe: Handler = async (req, deps, userId) => {
-  if (!pushEnabled(deps.pushConfig)) throw badRequest('Máy chủ chưa bật thông báo đẩy');
+  if (!pushEnabled(deps.pushConfig)) throw badRequest('err.pushOff');
   await deps.push.upsert(userId, readSubscription(asObject(req.body)));
   return { status: 204 };
 };
 
 const postPushUnsubscribe: Handler = async (req, deps, userId) => {
   const endpoint = asObject(req.body).endpoint;
-  if (typeof endpoint !== 'string') throw badRequest('Thiếu endpoint');
+  if (typeof endpoint !== 'string') throw badRequest('err.missingEndpoint');
   await deps.push.remove(userId, endpoint);
   return { status: 204 };
 };
 
 /** Gửi một thông báo thử tới mọi thiết bị của người này. Trả số thiết bị nhận. */
-const postPushTest: Handler = async (_req, deps, userId) => {
-  if (!pushEnabled(deps.pushConfig)) throw badRequest('Máy chủ chưa bật thông báo đẩy');
+const postPushTest: Handler = async (req, deps, userId) => {
+  if (!pushEnabled(deps.pushConfig)) throw badRequest('err.pushOff');
   const subs = await deps.push.listByUser(userId);
   let sent = 0;
   for (const s of subs) {
     const ok = await sendTo(deps.push, deps.pushConfig, s, {
       title: 'Mira',
-      body: 'Thông báo thử. Tới giờ nhắc, Mira sẽ gửi như thế này.',
+      body: tr(langFromHeader(req.headers['accept-language']), 'push.test'),
       url: '/toi',
       tag: 'thu',
     });
@@ -899,7 +898,7 @@ const postPushTest: Handler = async (_req, deps, userId) => {
 // ── xoá tài khoản: xoá hẳn, phải gõ đúng tên đăng nhập. Xem services/deleteAccount.ts.
 const deleteMe: Handler = async (req, deps, userId) => {
   const user = await deps.users.findById(userId);
-  if (user === null) throw notFound('Tài khoản không còn tồn tại');
+  if (user === null) throw notFound('err.accountGone');
   await deleteAccount(deps.db, userId, user.username, asObject(req.body).confirm);
   return { status: 204 };
 };

@@ -1,6 +1,10 @@
 import { minutes as fmtMinutes, vnd } from '../../lib/format';
 import type { Reclaim } from '../../lib/reclaim';
 import { MIN_AFTER } from '../../lib/reclaim';
+import { t } from '../../i18n';
+
+const perDay = (x: string): string => t('goal.perDayX', { x });
+const perWeek = (x: string): string => t('goal.perWeekX', { x });
 
 /**
  * "Lãng phí → Mục tiêu": phần lãng phí giành lại được, và nó đã đi vào mục tiêu chưa.
@@ -32,39 +36,42 @@ export function ReclaimCard({
 
   return (
     <div className="card giu">
-      <div className="label">Lãng phí → Mục tiêu</div>
+      <div className="label">{t('goal.wasteToGoal')}</div>
 
       <Hang
-        ten="Giờ"
+        ten={t('goal.rowTime')}
         r={time}
-        fmtMuc={(v) => `${fmtMinutes(Math.round(v))}/ngày`}
-        giu={`${fmtMinutes(time.perWeek)}/tuần`}
+        fmtMuc={(v) => perDay(fmtMinutes(Math.round(v)))}
+        giu={perWeek(fmtMinutes(time.perWeek))}
         phan={phanGio}
         dich={
           neededMinutes === 0
-            ? 'Chưa mục tiêu nào cần giờ từ lãng phí.'
+            ? t('goal.noGoalNeedsTime')
             : time.perWeek >= neededMinutes
-              ? `Đủ ${fmtMinutes(neededMinutes)}/tuần các mục tiêu cần.`
-              : `Mục tiêu cần ${fmtMinutes(neededMinutes)}/tuần · còn ${fmtMinutes(neededMinutes - time.perWeek)}.`
+              ? t('goal.enoughTime', { x: fmtMinutes(neededMinutes) })
+              : t('goal.needTime', {
+                  x: fmtMinutes(neededMinutes),
+                  y: fmtMinutes(neededMinutes - time.perWeek),
+                })
         }
       />
 
       <Hang
-        ten="Tiền"
+        ten={t('goal.rowMoney')}
         r={money}
-        fmtMuc={(v) => `${vnd(Math.round(v))}/tuần`}
-        giu={`${vnd(money.perWeek)}/tuần`}
+        fmtMuc={(v) => perWeek(vnd(Math.round(v)))}
+        giu={perWeek(vnd(money.perWeek))}
         phan={phanTien}
         dich={
           money.perWeek === 0
             ? investedWeekly !== null && investedWeekly > 0
-              ? `Đầu tư ${vnd(investedWeekly)}/tuần.`
+              ? t('goal.investedOnly', { x: vnd(investedWeekly) })
               : ''
             : investedWeekly === null || investedWeekly === 0
-              ? 'Chưa chuyển đồng nào sang Đầu tư. Bớt được mà không chuyển thì tiền dễ trôi sang chi khác.'
+              ? t('goal.notInvested')
               : investedWeekly >= money.perWeek
-                ? `Đã đầu tư ${vnd(investedWeekly)}/tuần — nhiều hơn phần giành lại.`
-                : `Đã đầu tư ${vnd(investedWeekly)}/tuần trong ${vnd(money.perWeek)} giành lại.`
+                ? t('goal.investedMore', { x: vnd(investedWeekly) })
+                : t('goal.investedPart', { x: vnd(investedWeekly), y: vnd(money.perWeek) })
         }
       />
     </div>
@@ -87,23 +94,32 @@ function Hang({
   readonly dich: string;
 }) {
   // Bốn trạng thái, mỗi trạng thái một câu. Không trạng thái nào là lời trách.
+  const dauGhi = ` (${t('goal.fromStart')})`;
   const chu =
     r.baseline === null
-      ? 'Chưa có mức đầu: ghi đủ hai tuần là có.'
+      ? t('goal.noBaseline')
       : r.current === null
-        ? `Mức đầu ${fmtMuc(r.baseline)}${r.fromStart ? ' (hai tuần đầu bạn ghi)' : ''}. Ghi đủ thêm ${MIN_AFTER - r.weeksAfter} tuần nữa là thấy giành lại được bao nhiêu.`
+        ? t('goal.baselineWait', {
+            base: fmtMuc(r.baseline),
+            note: r.fromStart ? dauGhi : '',
+            n: MIN_AFTER - r.weeksAfter,
+          })
         : r.above
           ? r.hard
-            ? `Đang ${fmtMuc(r.current)}, cao hơn mức đầu ${fmtMuc(r.baseline)}. Mấy tuần nay nặng — giữ được nhịp ghi đã là việc khó.`
-            : `Đang ${fmtMuc(r.current)}, cao hơn mức đầu ${fmtMuc(r.baseline)}. Chưa giành lại được.`
-          : `Từ ${fmtMuc(r.baseline)}${r.fromStart ? ' (hai tuần đầu bạn ghi)' : ' (trước mục tiêu)'} xuống ${fmtMuc(r.current)} (4 tuần gần đây).`;
+            ? t('goal.aboveHard', { cur: fmtMuc(r.current), base: fmtMuc(r.baseline) })
+            : t('goal.above', { cur: fmtMuc(r.current), base: fmtMuc(r.baseline) })
+          : t('goal.down', {
+              base: fmtMuc(r.baseline),
+              note: r.fromStart ? dauGhi : ` (${t('goal.beforeGoal')})`,
+              cur: fmtMuc(r.current),
+            });
 
   return (
     <div className="giu__hang">
       <div className="row">
         <b>{ten}</b>
         <b className={r.perWeek > 0 ? 'giu__so giu__so--tot' : 'giu__so'}>
-          {r.current === null ? '—' : `Giành lại ${giu}`}
+          {r.current === null ? '—' : t('goal.reclaimed', { x: giu })}
         </b>
       </div>
       <div className="giu__thanh" aria-hidden="true">

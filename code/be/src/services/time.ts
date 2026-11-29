@@ -8,7 +8,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function assertDate(value: string, field: string): string {
   if (!DATE_RE.test(value)) {
-    throw badRequest(`${field} phải có dạng YYYY-MM-DD`);
+    throw badRequest('err.badDate', { field });
   }
   return value;
 }

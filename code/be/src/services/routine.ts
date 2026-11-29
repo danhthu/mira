@@ -81,28 +81,28 @@ export async function createRoutine(
   categories: CategoryForRoutine | null = null,
 ): Promise<RoutineRec> {
   const title = categories?.name ?? String(dto.title ?? '').trim();
-  if (title === '') throw badRequest('Nếp phải có tên.');
-  if (title.length > 120) throw badRequest('Tên nếp dài quá 120 ký tự.');
+  if (title === '') throw badRequest('err.routineNeedsName');
+  if (title.length > 120) throw badRequest('err.routineNameLong');
 
   const bucket = categories?.bucket ?? dto.bucket;
   if (typeof bucket !== 'string' || !TIME_BUCKETS.includes(bucket as TimeBucket)) {
-    throw badRequest(`bucket phải là một trong: ${TIME_BUCKETS.join(', ')}`);
+    throw badRequest('err.oneOf', { field: 'bucket', list: TIME_BUCKETS.join(', ') });
   }
   if (typeof dto.minutes !== 'number' || !Number.isInteger(dto.minutes) || dto.minutes <= 0) {
-    throw badRequest('Số phút phải là số nguyên dương.');
+    throw badRequest('err.routineMinutes');
   }
-  if (dto.minutes > 1440) throw badRequest('Một nếp không dài hơn một ngày.');
+  if (dto.minutes > 1440) throw badRequest('err.routineTooLong');
 
   const days = String(dto.days ?? '');
   if (!DAYS_RE.test(days)) {
-    throw badRequest('days phải là chuỗi các số 1–7, ví dụ "1234567" cho mỗi ngày.');
+    throw badRequest('err.routineDays');
   }
   // Trùng thứ thì dọn, để "1123" không thành hai lần thứ hai.
   const sach = [...new Set(days.split(''))].sort().join('');
 
   const busy = await deps.routines.countActive(userId);
   if (busy >= ROUTINE_CAP) {
-    throw tierFull(`Đang có ${busy} nếp, tối đa ${ROUTINE_CAP}. Dừng bớt một cái trước.`);
+    throw tierFull('err.routineCap', { n: busy, max: ROUTINE_CAP });
   }
 
   return deps.routines.create(userId, {
@@ -121,7 +121,7 @@ export async function endRoutine(
   id: string,
 ): Promise<RoutineRec> {
   const ra = await deps.routines.end(id, userId);
-  if (ra === null) throw notFound('Không có nếp nào như vậy, hoặc nó đã dừng rồi.');
+  if (ra === null) throw notFound('err.noRoutineOrEnded');
   return ra;
 }
 
@@ -225,7 +225,7 @@ export async function skipDay(
 ): Promise<void> {
   assertDate(date, 'date');
   const n = await deps.routines.findById(routineId, userId);
-  if (n === null) throw notFound('Không có nếp nào như vậy.');
+  if (n === null) throw notFound('err.noRoutine');
 
   await deps.routines.addSkip(routineId, userId, date);
 
@@ -244,7 +244,7 @@ export async function unskipDay(
 ): Promise<void> {
   assertDate(date, 'date');
   const n = await deps.routines.findById(routineId, userId);
-  if (n === null) throw notFound('Không có nếp nào như vậy.');
+  if (n === null) throw notFound('err.noRoutine');
   await deps.routines.removeSkip(routineId, userId, date);
 }
 

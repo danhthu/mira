@@ -1,0 +1,121 @@
+MIRA — MÔ TẢ NGẮN
+Cập nhật 29/11/2026 · bản live: https://mira.joybit.one
+
+1. MIRA LÀ GÌ
+
+Mira là app ghi chép đời sống cá nhân: thời gian, tiền, và những ngày đáng nhớ, ở cùng
+một chỗ. Người dùng gõ như đang nhắn tin ("chiều chơi với con 2 tiếng", "ăn trưa 45k",
+"hôm nay vui, con tự xúc hết bát cơm"), Mira tự đọc câu và xếp vào đúng chỗ. Đọc câu bằng
+luật, không gửi chữ của người dùng đi đâu cả.
+
+Mira không chấm điểm người dùng. Nó đưa ra số để người dùng tự trả lời những câu như:
+tháng này khác tháng trước ở đâu, bớt lãng phí rồi có vui hơn không, cuối tháng dư hay hụt.
+
+Năm phần chính:
+- Thời gian: chia bốn nhóm Công việc, Gia đình, Cá nhân, Lãng phí. Có "nếp" (việc lặp lại
+  như giờ đi làm) tự ghi mỗi ngày, không ghi trùng.
+- Tài chính: thu nhập, chi tiêu, lãng phí, đầu tư, trả nợ. Cân đối tháng = thu trừ mọi
+  khoản ra.
+- Hũ cuộc sống: mỗi ngày đáng nhớ là một hạt. Hạt đường cho ngày vui, hạt muối cho ngày
+  nặng, hạt giống cho điều muốn bắt đầu. Hạt muối được hỏi lại sau 42 ngày: vẫn vậy, nhẹ
+  hơn rồi, hay qua rồi.
+- Mục tiêu và thói quen: mục tiêu chia theo sáu mảng (sự nghiệp, tự do tài chính, sức
+  khoẻ, gia đình, học hỏi, bản thân), thói quen nhỏ đánh dấu theo tuần.
+- Nhìn lại và chỉ số: so ba tháng gần nhất, và một bảng chỉ số do người dùng tự đặt mục
+  tiêu.
+
+Nền tảng: web app cài được lên điện thoại (PWA), có thông báo nhắc ghi. Dữ liệu lưu trên
+máy chủ Mira, không bán, không chia sẻ, không quảng cáo.
+
+
+2. CẤU TRÚC ĐIỀU HƯỚNG
+
+Chưa đăng nhập
+├── Màn chào (5 trang vuốt ngang; nút Bỏ qua, Tiếp, Bắt đầu)
+│   ├── Chào bạn: thời gian, tiền và những ngày đáng nhớ ở một chỗ
+│   ├── Ghi nhanh: gõ như đang nhắn tin
+│   ├── Hũ cuộc sống: giữ lại những điều đáng nhớ
+│   ├── Nhìn lại: biết rõ tháng này khác tháng trước ở đâu
+│   └── Mục tiêu: đặt mục tiêu, giữ vài thói quen nhỏ
+└── Đăng nhập (Google, hoặc tên đăng nhập và mật khẩu)
+    Đăng xuất thì về thẳng màn Đăng nhập, không xem lại màn chào.
+
+Đã đăng nhập: thanh tab dưới cùng có 5 tab
+│
+├── [1] Hôm nay  (/)
+│   ├── Thẻ Cuộc sống: dải hạt gần đây, nhắc hạt muối đến hạn hỏi lại
+│   ├── Khung chat: gõ một câu, Mira ghi giờ, tiền hoặc hạt
+│   └── Sửa lại những gì Mira vừa ghi, ngay trong chat
+│
+├── [2] Thời gian  (/thoi-gian)
+│   ├── Dải "Cho mình và gia đình" tuần này
+│   ├── Gợi ý ghi theo nếp
+│   ├── Tổng quan tuần: vòng 4 nhóm, giờ từng ngày
+│   │   └── Xem tất cả → Từng tuần  (/thoi-gian/tung-tuan, 12 tuần)
+│   ├── Dải Lãng phí tuần này
+│   ├── Nút + ghi giờ hôm nay
+│   └── Chi tiết một nhóm  (/thoi-gian/work | family | personal | waste)
+│       ├── Bốn tuần dạng cột
+│       ├── Danh mục của nhóm (thêm, sửa, cất)
+│       ├── Danh mục trong bốn tuần: tổng, số lần, trung bình
+│       ├── Nếp lặp: mở ra sửa từng ngày
+│       ├── Từng mục theo ngày, có tổng ngày
+│       │   └── Chạm một mục → gán lại Nhóm, Danh mục, ghi chú, số giờ; hoặc xoá
+│       └── Nút + ghi giờ vào đúng nhóm này
+│
+├── [3] Tài chính  (/tai-chinh)
+│   ├── Thẻ Dòng tiền tháng (dư hoặc hụt), lùi xem tháng trước
+│   ├── Danh mục chi theo ô
+│   ├── Ghi gần đây
+│   ├── Nút + ghi một khoản
+│   ├── Từng tháng  (/tai-chinh/tung-thang, sáu tháng gần đây)
+│   ├── Tổng quan tài chính  (/tai-chinh/tong-quan)
+│   │   ├── Sức khoẻ tài chính
+│   │   └── Tài sản và nợ cuối tháng
+│   └── Chi tiết một ô tiền  (/tai-chinh/netIncome | monthlyExpense | ...)
+│       ├── Bốn tháng dạng cột, lùi tháng được
+│       ├── Danh mục của ô, danh mục trong tháng
+│       ├── Từng khoản theo ngày
+│       │   └── Chạm Sửa → đổi ô, danh mục, ghi chú, số tiền; hoặc xoá
+│       └── Nút + ghi khoản vào đúng ô này
+│
+├── [4] Hũ  (/hu)
+│   ├── Dòng thời gian tháng này và vài câu chuyện
+│   ├── Hạt muối đến hạn hỏi lại
+│   ├── Một hạt cũ nổi lên
+│   ├── Một năm qua: cái hũ (đường, muối, giống)
+│   ├── Từng hạt theo tháng: sửa chữ, đổi loại, xoá
+│   └── Nút + bỏ một hạt vào hũ (loại, loại con, một dòng chữ, ngày)
+│
+└── [5] Tôi  (thanh trên: Mục tiêu · Nhìn lại · Thói quen · Chỉ số · nút ⋯)
+    ├── Mục tiêu  (/muc-tieu)
+    │   ├── Thẻ Con đường mục tiêu → /muc-tieu/hanh-trinh
+    │   │   (Tầm nhìn → Mục tiêu theo tầng → Lộ trình các mốc → Tiến độ)
+    │   ├── Lưới sáu mảng, chạm để lọc
+    │   └── Danh sách mục tiêu: thêm, sửa, kết thúc, chuyển tiếp
+    ├── Nhìn lại  (/nhin-lai)
+    │   ├── Ba tháng qua: giờ mỗi tuần, tiền mỗi tháng, hạt trong hũ
+    │   ├── Bớt lãng phí, có vui hơn?
+    │   ├── Ngày vui trông thế nào
+    │   ├── Thói quen có đều?
+    │   └── Tuần tới
+    ├── Thói quen  (/thoi-quen)
+    │   ├── Mười hai tuần gần đây
+    │   └── Thói quen tuần này: đánh dấu, thêm, sửa
+    ├── Chỉ số  (/chi-so)
+    │   ├── Bức tranh của tôi: thanh ngang chia màu theo trạng thái
+    │   └── Từng nhóm chỉ số: Đã tới, Gần tới, Cần để ý, Chưa có số
+    └── ⋯ Thiết lập  (/toi)
+        ├── Cài Mira lên điện thoại
+        ├── Nhắc ghi, thông báo đẩy
+        ├── Riêng tư, xuất và nhập dữ liệu
+        ├── Đăng xuất
+        └── Xoá tài khoản
+
+
+3. TÀI KHOẢN XEM THỬ
+
+Tài khoản demo là Danny Nguyễn: đi làm, có vợ và con gái 6 tuổi, ba tháng ghi chép từ
+tháng 9 đến tháng 11/2026. Lãng phí giảm từ 21 giờ xuống 10 giờ mỗi tuần, giờ cho gia
+đình tăng từ 13 lên 20 giờ, cuối tháng từ hụt 2,9 triệu thành dư 2,2 triệu, hạt đường từ
+2 lên 8. Câu chuyện đầy đủ ở docs/demo/danny.md.

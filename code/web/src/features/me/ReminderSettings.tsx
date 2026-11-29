@@ -10,19 +10,15 @@ import { useState } from 'react';
 import { REMINDER_CAP, type Reminder } from '@mira/contract';
 import { store } from '../../lib/store';
 import { useAsync } from '../../lib/useAsync';
-import { today } from '../../lib/date';
+import { today, weekdayShort } from '../../lib/date';
+import { t } from '../../i18n';
 import { shiftWeekday } from '../../lib/reminder';
 import { PushCard } from './PushCard';
 
-const THU = [
-  { so: '1', ten: 'T2' },
-  { so: '2', ten: 'T3' },
-  { so: '3', ten: 'T4' },
-  { so: '4', ten: 'T5' },
-  { so: '5', ten: 'T6' },
-  { so: '6', ten: 'T7' },
-  { so: '7', ten: 'CN' },
-];
+const THU = ['1', '2', '3', '4', '5', '6', '7'].map((so, i) => ({
+  so,
+  ten: () => weekdayShort(i),
+}));
 
 export function ReminderSettings() {
   const day = today();
@@ -49,7 +45,7 @@ export function ReminderSettings() {
       setLoi('');
       state.reload();
     } catch (e: unknown) {
-      setLoiNen(e instanceof Error ? e.message : 'Không lưu được lời nhắc.');
+      setLoiNen(e instanceof Error ? e.message : t('me.reminderSaveFailed'));
     } finally {
       setDangLuu(false);
     }
@@ -67,30 +63,32 @@ export function ReminderSettings() {
 
   return (
     <section className="card" style={{ marginTop: 14 }}>
-      <div className="label">NHẮC GHI</div>
+      <div className="label">{t('me.remindersTitle')}</div>
 
       <p className="sm" style={{ marginTop: 8, lineHeight: 1.5 }}>
-        Lời nhắc hiện <b>trong tab Hôm nay</b> khi bạn mở Mira, và thành thông báo trên điện thoại
-        nếu bạn bật bên dưới. Ghi được một mục trong ngày thì hôm đó Mira thôi nhắc.
+        {t('me.remindersIntroBefore')} <b>{t('me.remindersIntroBold')}</b>{' '}
+        {t('me.remindersIntroAfter')}
       </p>
 
       <PushCard />
 
       {ds.length === 0 && !moGo && (
         <p className="sm faint" style={{ marginTop: 12 }}>
-          Chưa có lời nhắc nào.
+          {t('me.noReminders')}
         </p>
       )}
 
       {ds.map((n: Reminder) => (
         <div key={n.id} className="row" style={{ marginTop: 14 }}>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 700, fontSize: 17, opacity: n.enabled ? 1 : 0.45 }}>
+            <div
+              style={{ fontWeight: 700, fontSize: 'var(--fs-xl)', opacity: n.enabled ? 1 : 0.45 }}
+            >
               {n.at}
             </div>
             <div className="sm" style={{ marginTop: 2 }}>
               {shiftWeekday(n.days)}
-              {n.enabled ? '' : ' · đang tắt'}
+              {n.enabled ? '' : t('me.reminderOffTag')}
             </div>
             {n.text !== null && (
               <div className="sm" style={{ marginTop: 3, fontStyle: 'italic' }}>
@@ -100,10 +98,10 @@ export function ReminderSettings() {
           </div>
           <div style={{ display: 'flex', gap: 14, flex: 'none' }}>
             <button type="button" className="nhac__lien" onClick={() => void bat(n)}>
-              {n.enabled ? 'Tắt' : 'Bật'}
+              {n.enabled ? t('me.turnOff') : t('me.turnOn')}
             </button>
             <button type="button" className="nhac__lien" onClick={() => void xoa(n)}>
-              Xoá
+              {t('me.remove')}
             </button>
           </div>
         </div>
@@ -116,35 +114,35 @@ export function ReminderSettings() {
               type="time"
               value={gio}
               onChange={(e) => setGio(e.target.value)}
-              aria-label="Giờ nhắc"
+              aria-label={t('me.reminderTime')}
               className="nhac__gio"
             />
             <input
               value={loi}
               onChange={(e) => setLoi(e.target.value)}
-              placeholder="Lời nhắc (không bắt buộc)"
-              aria-label="Lời nhắc"
+              placeholder={t('me.reminderTextPlaceholder')}
+              aria-label={t('me.reminderText')}
               className="nhac__loi"
             />
           </div>
 
           <div className="nhac-thu">
-            {THU.map((t) => (
+            {THU.map((w) => (
               <button
-                key={t.so}
+                key={w.so}
                 type="button"
-                className={days.includes(t.so) ? 'is-on' : ''}
-                aria-pressed={days.includes(t.so)}
-                onClick={() => doiNgay(t.so)}
+                className={days.includes(w.so) ? 'is-on' : ''}
+                aria-pressed={days.includes(w.so)}
+                onClick={() => doiNgay(w.so)}
               >
-                {t.ten}
+                {w.ten()}
               </button>
             ))}
           </div>
 
           {days === '' && (
             <p className="sm" style={{ marginTop: 8 }}>
-              Chọn ít nhất một thứ.
+              {t('me.pickADay')}
             </p>
           )}
           {loi_ !== null && (
@@ -155,7 +153,7 @@ export function ReminderSettings() {
 
           <div className="row" style={{ marginTop: 14 }}>
             <button type="button" className="nhac__lien" onClick={() => setMoGo(false)}>
-              Thôi
+              {t('me.never')}
             </button>
             <button
               type="button"
@@ -163,7 +161,7 @@ export function ReminderSettings() {
               disabled={days === '' || saving2}
               onClick={() => void them()}
             >
-              {saving2 ? 'Đang lưu…' : 'Lưu'}
+              {saving2 ? t('common.saving') : t('common.save')}
             </button>
           </div>
         </div>
@@ -175,14 +173,14 @@ export function ReminderSettings() {
             onClick={() => setMoGo(true)}
             style={{ marginTop: 14 }}
           >
-            + Thêm lời nhắc
+            {t('me.addReminder')}
           </button>
         )
       )}
 
       {ds.length >= REMINDER_CAP && !moGo && (
         <p className="sm faint" style={{ marginTop: 12 }}>
-          Tối đa {REMINDER_CAP} lời nhắc. Nhiều hơn thì nó thành tiếng ồn.
+          {t('me.reminderCap', { n: REMINDER_CAP })}
         </p>
       )}
     </section>

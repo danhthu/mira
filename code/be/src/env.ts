@@ -63,5 +63,8 @@ export const env = {
     subject: process.env['VAPID_SUBJECT'] ?? 'https://mira.joybit.one',
   },
   /** Có cấu hình CSDL chưa — thiếu thì máy chủ không khởi động được. */
-  hasDatabase: (process.env['DB_NAME'] ?? '') !== '' || (process.env['DB_HOST'] ?? '') !== '',
+  hasDatabase:
+    (process.env['DATABASE_URL'] ?? '') !== '' ||
+    (process.env['DB_NAME'] ?? '') !== '' ||
+    (process.env['DB_HOST'] ?? '') !== '',
 };

@@ -8,6 +8,8 @@ import type { AppDeps, PublicHandler } from './engine';
 import { run } from './engine';
 import { readToken } from '../services/auth';
 import { routes } from './routes';
+import { rememberLang } from './userLang';
+import { langFromHeader, tr } from '../shared/i18n';
 
 export interface AppOptions {
   readonly deps: AppDeps;
@@ -42,6 +44,9 @@ export function buildApp(options: AppOptions): FastifyInstance {
             ? (route.handler as PublicHandler)
             : async (r, deps) => {
                 const userId = await readToken(deps.auth, r.headers.authorization);
+                // Nhớ tiếng của người này cho thông báo đẩy chạy nền (không có request nào để
+                // đọc header). Không chờ: lưu hỏng thì thông báo nói tiếng cũ, request vẫn chạy.
+                void rememberLang(deps.users, userId, r.headers['accept-language']);
                 return (route.handler as (req: typeof r, d: typeof deps, u: string) => Promise<typeof res>)(
                   r,
                   deps,
@@ -70,11 +75,12 @@ export function buildApp(options: AppOptions): FastifyInstance {
     request.log.error({ err: error }, 'unhandled error');
     const e = error as { statusCode?: number; message?: string };
     const status = e.statusCode ?? 500;
+    const lang = langFromHeader(request.headers['accept-language'] as string | undefined);
     if (status >= 400 && status < 500) {
-      reply.status(status).send({ code: 'bad_request', message: e.message ?? 'Yêu cầu không hợp lệ' });
+      reply.status(status).send({ code: 'bad_request', message: e.message ?? tr(lang, 'err.badRequest') });
       return;
     }
-    reply.status(500).send({ code: 'internal', message: 'Lỗi máy chủ' });
+    reply.status(500).send({ code: 'internal', message: tr(lang, 'err.internal') });
   });
 
   return app;

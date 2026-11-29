@@ -1,11 +1,7 @@
 import { useState } from 'react';
-import {
-  BUCKET_LABEL_VI,
-  TIME_BUCKETS,
-  type Category,
-  type TimeBucket,
-  type TimeEntry,
-} from '@mira/contract';
+import { TIME_BUCKETS, type Category, type TimeBucket, type TimeEntry } from '@mira/contract';
+import { t } from '../../i18n';
+import { bucketLabel } from './bucketLabel';
 import { labelDay } from '../../lib/date';
 import { minutes as fmtMinutes } from '../../lib/format';
 import { cadenceOf, type EntryGroup } from '../../lib/group';
@@ -14,6 +10,7 @@ import { RowActions } from '../../ui/RowActions';
 import { Icon } from '../../ui/Icon';
 import { BUCKET_ICON } from '../../lib/bucketColors';
 import { timeStyle } from '../../lib/categoryStyle';
+import { CategoryPicker } from './CategoryPicker';
 
 /**
  * Một mục lẻ, không thuộc nếp nào.
@@ -29,8 +26,11 @@ export function Dong({
   dungNhat,
   onChanged,
   categoryOf,
+  categories,
   hideDate = false,
 }: {
+  /** Mọi danh mục, để khay sửa gán lại được danh mục (29/11/2026). */
+  readonly categories: readonly Category[];
   readonly e: TimeEntry;
   readonly color: string;
   readonly dungNhat: number;
@@ -56,10 +56,10 @@ export function Dong({
   const ten =
     dm?.name ??
     (e.note === null || e.note.trim() === ''
-      ? 'Ghi tay'
+      ? t('time.handLogged')
       : e.routineId !== null
         ? e.note
-        : `Chưa xếp: ${e.note}`);
+        : t('time.unsorted', { note: e.note }));
   const sub = dm != null && e.note !== null && e.note.trim() !== '' ? e.note : null;
   const kieu = timeStyle(dm, e.bucket, BUCKET_ICON[e.bucket]);
 
@@ -69,12 +69,20 @@ export function Dong({
         <Icon name={e.golden ? 'flame' : kieu.icon} size={19} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="row" style={{ alignItems: 'baseline' }}>
-          <div style={{ fontSize: 15, fontWeight: 600 }}>{ten}</div>
+        {/* Chạm vào tên cũng mở khay sửa (29/11/2026): nút Sửa nhỏ ở chân dòng, còn tên
+            là chỗ người ta chạm trước tiên khi muốn xem hay gán lại một mục. */}
+        <button
+          type="button"
+          className="row group-button"
+          style={{ display: 'flex', alignItems: 'baseline' }}
+          aria-expanded={open}
+          onClick={() => setMo(!open)}
+        >
+          <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600 }}>{ten}</div>
           <div style={{ fontWeight: 700, color: color, marginLeft: 'auto' }}>
             {fmtMinutes(e.minutes)}
           </div>
-        </div>
+        </button>
 
         {/* Thanh tỉ lệ so với mục dài nhất. Lấy từ Focus Tracker (N-219): đọc một danh
             sách toàn số thì mắt so chiều dài nhanh hơn so chữ số. */}
@@ -94,13 +102,15 @@ export function Dong({
               await store.deleteTimeEntry(e.id);
               onChanged();
             }}
-            question="Xoá hẳn mục giờ này?"
+            question={t('time.deleteEntryQuestion')}
           />
         </div>
 
         {open && (
           <EditEntry
             e={e}
+            categories={categories}
+            onCategoryCreated={onChanged}
             onDone={() => {
               setMo(false);
               onChanged();
@@ -121,9 +131,20 @@ export function Dong({
  *
  * Không có ngày: đổi ngày của một mục đã ghi gần như luôn là muốn ghi một mục khác.
  */
-function EditEntry({ e, onDone }: { readonly e: TimeEntry; readonly onDone: () => void }) {
+function EditEntry({
+  e,
+  categories,
+  onCategoryCreated,
+  onDone,
+}: {
+  readonly e: TimeEntry;
+  readonly categories: readonly Category[];
+  readonly onCategoryCreated: () => void;
+  readonly onDone: () => void;
+}) {
   const [gio, setGio] = useState((e.minutes / 60).toFixed(2).replace(/\.?0+$/, ''));
   const [bucket, setBucket] = useState<TimeBucket>(e.bucket);
+  const [pick, setPick] = useState<string | null>(e.categoryId);
   const [note, setNote] = useState(e.note ?? '');
   const [busy, setDangChay] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
@@ -131,36 +152,65 @@ function EditEntry({ e, onDone }: { readonly e: TimeEntry; readonly onDone: () =
   const newMinutes = Math.round(Number(gio.replace(',', '.')) * 60);
   const hopLe = Number.isInteger(newMinutes) && newMinutes > 0 && newMinutes <= 1440;
   const newNote = note.trim() === '' ? null : note.trim();
-  const changed = newMinutes !== e.minutes || bucket !== e.bucket || newNote !== e.note;
+  const changed =
+    newMinutes !== e.minutes || bucket !== e.bucket || pick !== e.categoryId || newNote !== e.note;
 
   async function save(): Promise<void> {
     setDangChay(true);
     setLoi(null);
     try {
-      await store.updateTimeEntry(e.id, { minutes: newMinutes, bucket, note: newNote });
+      await store.updateTimeEntry(e.id, {
+        minutes: newMinutes,
+        bucket,
+        categoryId: pick,
+        note: newNote,
+      });
       onDone();
     } catch (cause: unknown) {
-      setLoi(cause instanceof Error ? cause.message : 'Không lưu được.');
+      setLoi(cause instanceof Error ? cause.message : t('common.saveFailed'));
       setDangChay(false);
     }
   }
 
   return (
     <div className="edit">
+      {/* Gán lại nhóm rồi danh mục (29/11/2026, theo ý Founder): cùng thứ tự với khay sửa
+          bên tiền. Danh mục thuộc đúng một nhóm, nên đổi nhóm thì bỏ chọn danh mục. */}
+      <div className="edit__k">{t('common.group')}</div>
       <div className="pills pills--small" style={{ flexWrap: 'wrap' }}>
         {TIME_BUCKETS.map((b) => (
-          <button key={b} type="button" aria-pressed={bucket === b} onClick={() => setBucket(b)}>
-            {BUCKET_LABEL_VI[b]}
+          <button
+            key={b}
+            type="button"
+            aria-pressed={bucket === b}
+            onClick={() => {
+              if (b !== bucket) setPick(null);
+              setBucket(b);
+            }}
+          >
+            {bucketLabel(b)}
           </button>
         ))}
       </div>
+
+      <div className="edit__k">{t('common.category')}</div>
+      <CategoryPicker
+        categories={categories}
+        bucket={bucket}
+        pick={pick}
+        onPick={setPick}
+        onCreated={(dm) => {
+          setPick(dm.id);
+          onCategoryCreated();
+        }}
+      />
 
       <input
         className="edit__text"
         value={note}
         onChange={(event) => setNote(event.target.value)}
-        placeholder="Ghi chú (không bắt buộc)"
-        aria-label="Ghi chú"
+        placeholder={t('time.notePlaceholder')}
+        aria-label={t('common.note')}
       />
 
       <div className="edit__row" style={{ marginTop: 10 }}>
@@ -168,22 +218,22 @@ function EditEntry({ e, onDone }: { readonly e: TimeEntry; readonly onDone: () =
           value={gio}
           onChange={(event) => setGio(event.target.value)}
           inputMode="decimal"
-          aria-label="Số giờ"
+          aria-label={t('common.hours')}
         />
-        <span className="sm">giờ</span>
+        <span className="sm">{t('time.hoursUnit')}</span>
         <button
           type="button"
           className="edit__save"
           disabled={!hopLe || busy || !changed}
           onClick={() => void save()}
         >
-          {busy ? 'Đang lưu…' : 'Lưu'}
+          {busy ? t('common.saving') : t('common.save')}
         </button>
       </div>
 
       {!hopLe && (
         <p className="empty" style={{ marginTop: 8 }}>
-          Số giờ phải lớn hơn 0 và không quá 24.
+          {t('time.hoursInvalid')}
         </p>
       )}
 
@@ -212,7 +262,9 @@ export function GroupRow({
   dungNhat,
   onChanged,
   categoryOf,
+  categories,
 }: {
+  readonly categories: readonly Category[];
   readonly group: EntryGroup;
   readonly color: string;
   readonly dungNhat: number;
@@ -221,7 +273,7 @@ export function GroupRow({
 }) {
   const [open, setMo] = useState(false);
   const dm = categoryOf(group.categoryId);
-  const ten = dm?.name ?? (group.note === '' ? 'Ghi tay' : group.note);
+  const ten = dm?.name ?? (group.note === '' ? t('time.handLogged') : group.note);
   const kieu = timeStyle(dm, group.bucket, BUCKET_ICON[group.bucket]);
 
   return (
@@ -246,7 +298,7 @@ export function GroupRow({
           onClick={() => setMo(!open)}
         >
           <div className="row" style={{ alignItems: 'baseline' }}>
-            <div style={{ fontSize: 15, fontWeight: 600 }}>
+            <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600 }}>
               {ten}
               <span className={open ? 'group-arrow is-mo' : 'group-arrow'} aria-hidden>
                 ›
@@ -284,31 +336,51 @@ export function GroupRow({
           </div>
 
           <div className="sm" style={{ marginTop: 5 }}>
-            {cadenceOf(group)} · {group.times} lần
-            {group.deu ? '' : ` · trung bình ${fmtMinutes(group.avgMinutes)}`} · tổng{' '}
-            {fmtMinutes(group.totalMinutes)}
+            {group.deu
+              ? t('time.groupStats', {
+                  cadence: cadenceOf(group),
+                  n: group.times,
+                  total: fmtMinutes(group.totalMinutes),
+                })
+              : t('time.groupStatsAvg', {
+                  cadence: cadenceOf(group),
+                  n: group.times,
+                  avg: fmtMinutes(group.avgMinutes),
+                  total: fmtMinutes(group.totalMinutes),
+                })}
           </div>
 
           {/* Chỉ gọi là "không theo nếp" khi nếp có thật. Nếp mềm thì mọi ngày đều khác
               nhau, và kể tên 17 trên 24 ngày là nói sai. */}
           {group.deu && group.offDays.length > 0 && (
             <div className="off-pattern">
-              {group.offDays.length} ngày không theo nếp:{' '}
-              {group.offDays
-                .slice(0, 3)
-                .map((e) => `${labelDay(e.date)} ${fmtMinutes(e.minutes)}`)
-                .join(' · ')}
-              {group.offDays.length > 3 ? ' …' : ''}
+              {t('time.offDays', {
+                n: group.offDays.length,
+                list:
+                  group.offDays
+                    .slice(0, 3)
+                    .map((e) => `${labelDay(e.date)} ${fmtMinutes(e.minutes)}`)
+                    .join(' · ') + (group.offDays.length > 3 ? ' …' : ''),
+              })}
             </div>
           )}
 
-          {!open && <div className="expand-hint">{group.times} ngày, chạm để sửa từng ngày</div>}
+          {!open && (
+            <div className="expand-hint">{t('time.tapToEditDays', { n: group.times })}</div>
+          )}
         </button>
 
         {open && (
           <div style={{ marginTop: 6 }}>
             {group.muc.map((e) => (
-              <DayInGroup key={e.id} e={e} color={color} group={group} onChanged={onChanged} />
+              <DayInGroup
+                key={e.id}
+                e={e}
+                color={color}
+                group={group}
+                categories={categories}
+                onChanged={onChanged}
+              />
             ))}
           </div>
         )}
@@ -322,11 +394,13 @@ function DayInGroup({
   e,
   color,
   group,
+  categories,
   onChanged,
 }: {
   readonly e: TimeEntry;
   readonly color: string;
   readonly group: EntryGroup;
+  readonly categories: readonly Category[];
   readonly onChanged: () => void;
 }) {
   const [open, setMo] = useState(false);
@@ -345,12 +419,14 @@ function DayInGroup({
             await store.deleteTimeEntry(e.id);
             onChanged();
           }}
-          question={`Xoá mục ${labelDay(e.date)}?`}
+          question={t('time.deleteDayQuestion', { day: labelDay(e.date) })}
         />
       </div>
       {open && (
         <EditEntry
           e={e}
+          categories={categories}
+          onCategoryCreated={onChanged}
           onDone={() => {
             setMo(false);
             onChanged();

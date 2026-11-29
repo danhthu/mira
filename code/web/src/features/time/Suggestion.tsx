@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { BUCKET_LABEL_VI, type TimeEntry, type TimeEntryCreate, type TimeBucket } from '@mira/contract';
+import { type TimeEntry, type TimeEntryCreate, type TimeBucket } from '@mira/contract';
+import { t } from '../../i18n';
+import { bucketLabel } from './bucketLabel';
 import { minutes as fmtMinutes } from '../../lib/format';
 import { GOLDEN_HOURS } from '../../lib/features';
 
@@ -71,10 +73,10 @@ export function Suggestion({
 
   return (
     <div className="goiy">
-      <div className="goiy__k">THỨ NÀY BẠN HAY GHI</div>
+      <div className="goiy__k">{t('time.usualForDay')}</div>
       <div className="goiy__d">
-        {fmtMinutes(nep.minutes)} {BUCKET_LABEL_VI[nep.bucket].toLowerCase()}
-        {GOLDEN_HOURS && nep.golden ? ', giờ vàng' : ''}
+        {fmtMinutes(nep.minutes)} {bucketLabel(nep.bucket).toLowerCase()}
+        {GOLDEN_HOURS && nep.golden ? `, ${t('time.goldenLower')}` : ''}
       </div>
       <div className="goiy__n">
         <button
@@ -90,10 +92,10 @@ export function Suggestion({
             }).finally(() => setDangGhi(false));
           }}
         >
-          {saving ? 'Đang ghi…' : 'Đúng rồi'}
+          {saving ? t('time.savingLog') : t('time.yesRight')}
         </button>
         <button type="button" onClick={onDismiss}>
-          Hôm nay khác
+          {t('time.differentToday')}
         </button>
       </div>
     </div>
