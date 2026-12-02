@@ -1167,3 +1167,89 @@ Theo đúng thứ tự, vì mỗi bước mở khoá bước sau:
 - [ ] Tắt Cloudflare Web Analytics cho mira.joybit.one.
 - [ ] Dọn property GA4 rỗng `mira-37c1c (537773620)`.
 - [ ] Báo sang Vessel360 chuyện `clean()` cho số đi qua.
+
+## Ảnh chụp màn hình: thêm headline, đổi thứ tự — 2/12/2026
+
+Nhận xét từ ngoài: bộ ảnh cũ *"thiên về giới thiệu màn hình chức năng hơn là thuyết phục
+người dùng tải app"* — không có headline, người mới không hiểu ngay vì sao cần Mira, và chưa
+thành một mạch chuyện.
+
+Đúng. Sáu ảnh cũ là ảnh chụp UI thật, đẹp và nhất quán, nhưng **không một chữ nào nói lợi
+ích**. Người lướt store đọc headline trước, xem ảnh sau.
+
+Làm bằng `docs/store/make-screenshots.py`, theo đúng khuôn `make-feature-graphic.py` đã có.
+Ảnh gốc trong `screenshots/<lang>/` **không sửa**; bản có headline ghi ra
+`screenshots-play/<lang>/01..06.png`, đánh số sẵn theo thứ tự cần tải lên.
+
+| # | Màn | Headline (vi) |
+|---|---|---|
+| 01 | Hôm nay | Một câu. Cả ngày của bạn. |
+| 02 | Thời gian | Thời gian của bạn đi đâu? |
+| 03 | Tài chính | Tiền của bạn đi đâu? |
+| 04 | Hũ | Giữ lại từng khoảnh khắc. |
+| 05 | Mục tiêu | Biến ý định thành thói quen. |
+| 06 | Nhìn lại | Xem cuộc sống đổi thay. |
+
+Bố cục: nền `#E4E9F6` đậm hơn nền app, ảnh UI thu còn 880px bo góc 40 và **neo đáy** — thanh
+điều hướng dưới cùng chạm mép dưới, nên sáu ảnh đứng cạnh nhau thành một hàng thẳng. Headline
+64px đậm, phụ đề 34px.
+
+Ba điều cố ý:
+
+- **Không dựng giao diện giả.** Chỗ nào app cắt chữ (`Debt 10...`) hay cắt thẻ ở mép dưới thì
+  ảnh cũng cắt y như vậy. Ảnh store đẹp hơn app thật là một lời hứa sai.
+- **Headline chỉ nói thứ có trên chính màn hình đó.** Ảnh 06 ghi "giờ, tiền và hạt trong hũ"
+  vì bảng đó đúng có ba khối ấy, không phải vì nghe hay.
+- **Không màu cảnh báo trong phần chữ.** Cam và vàng ở Mira có nghĩa là lãng phí hoặc nợ; đem
+  ra làm màu trang trí cho headline là dạy sai bảng màu ngay từ store.
+
+Hàm `xuong_dong()` đo bề ngang thật của chữ chứ không đếm ký tự — tiếng Việt có dấu và tiếng
+Indonesia dài ngắn khác nhau, đếm ký tự là sai. Script **dừng hẳn** nếu chữ dài tới mức chạm
+vào ảnh UI, thay vì ghi ra một tấm ảnh đè chữ lên nhau. Đã kêu đúng một lần, ở `en/3-tai-chinh`
+khi thử thu nhỏ nền: headline "Know where your money goes." thành hai dòng.
+
+**Chưa tải lên Play.** Đổi ảnh store là đổi trang công khai của cả ba thứ tiếng, chờ Thu quyết.
+
+## Trang Hôm nay: làm gọn, và kiểm trên bản chạy thật — 2/12/2026
+
+Thu gửi một bản dựng lại trang home cho gọn kèm *"mày học đi"*. Năm thứ lấy từ đó:
+
+| Đổi | Vì sao |
+|---|---|
+| Bỏ hàng chú giải `đường · muối · giống` | Ba chấm màu nằm ngay dưới cái hũ đã vẽ đúng ba loại hạt ấy và một thanh đã cho thấy tương quan — nói lần thứ ba cùng một điều. Tên từng loại giữ ở màn Hũ |
+| Hũ 60×89 → 48×71 | Nó đang là vật to nhất trên màn, át cả con số bên cạnh. Hũ là dấu hiệu nhận ra Mira, không phải nội dung chính |
+| Kẻ dọc giữa ba ô số | Ba con số cạnh nhau không vách ngăn thì đọc thành một hàng chữ dài |
+| Thẻ nhắc thành biểu tượng · nội dung · nút viên | Trước đây giờ nhắc và chữ "Bỏ qua hôm nay" nằm chung một dòng chân, trông như nhau — một cái là thông tin, một cái là việc để làm |
+| Thẻ Làm quen có hàng đầu kèm biểu tượng | Trước chỉ mỗi dòng chữ hoa nhỏ, trôi lẫn vào các thẻ kết quả |
+
+Cùng lượt: **thẻ Cuộc sống ẩn hẳn khi chưa có gì**, và **Làm quen hoãn tới khi người ta gõ
+câu đầu tiên**. Chỗ thứ hai mới là chỗ hỏng nặng: khối lời mời "gõ một câu như nói với người
+quen" bị ẩn **đúng lúc** thẻ Làm quen hiện (`{buoc === null && ...}`), nên người mới toanh
+không bao giờ thấy thứ khác biệt nhất của Mira — họ thấy một biểu mẫu tám bước hỏi thu nhập.
+
+Tôi cũng rút lại chỗ đã cãi: nền hổ phách của thẻ nhắc **đúng bảng màu**. Thẻ đó chỉ hiện khi
+lời nhắc đã quá giờ, mà hổ phách ở Mira nghĩa là "cần để ý". Nhìn màu mà không nhìn trạng thái.
+
+### Ba lỗi chỉ lòi ra khi mở app thật
+
+Dựng API 8797 + web 5187 theo `launch.json`, tạo **tài khoản rỗng trên CSDL máy** (Mira không
+có API đăng ký — tài khoản thật chỉ sinh qua Google, nên phải `INSERT` thẳng với bcrypt).
+
+1. **Gọn thành trống.** Ẩn thẻ và hoãn Làm quen làm nội dung ngắn hơn khung cuộn, để lại một
+   khoảng trắng to đúng giữa màn. Test xanh, typecheck sạch, và không ai biết cho tới khi
+   nhìn. Sửa: màn trống thì dồn lời mời xuống sát ô gõ (`.chat__cuon--trong`), chỉ đặt khi
+   không có gì để cuộn — `justify-content: flex-end` trên khung cuộn có nội dung dài sẽ cắt
+   mất phần trên.
+2. **Trùng tên class.** Đặt `.nhac__gio` cho giờ nhắc, mà `tokens.css` đã có `.nhac__gio` của
+   màn sửa nhắc — một cái **ô nhập có viền**. Kết quả: dòng "Nhắc lúc 15:00" hiện ra trông
+   như một ô nhập giữa thẻ. CSS gộp chung một tệp nên không có vách ngăn nào. Đổi cả cụm
+   thành `.nhacden__*`.
+3. **Xoá nhầm CSS của màn khác.** Xoá khối `.song__giai` cùng lúc với hàng chú giải, mà màn Hũ
+   vẫn dùng chính khối đó — nó không import `Chat.css`, chỉ ăn ké vì Vite gộp mọi CSS. Soi
+   lại mới thấy; không test nào bắt được vì không có test giao diện. Đã trả lại nguyên khối.
+
+> Luật rút ra: trước khi xoá một khối CSS, `grep` tên class trên **toàn bộ** mã nguồn, không
+> chỉ trong component đang sửa. Và trước khi đặt tên class mới, `grep` xem tên đó đã có chưa.
+
+Còn lại trên CSDL máy: hai tài khoản thử `thunghiem-gon-02` và `thunghiem-nhac-02`. Chỉ có ở
+máy này, không lên Fly, không lên Supabase.
