@@ -63,8 +63,24 @@ danh bạ hay lịch, và không bao giờ thấy mật khẩu Google của bạ
       nào có người dùng, bao nhiêu câu bộ đọc hiểu được. Chỉ đếm trên máy chủ của Mira,
       không gửi đi đâu, và không ai đọc ghi chép của một người cụ thể để làm việc này.</li>
 </ul>
-<p>Mira <b>không bán</b> dữ liệu, <b>không chạy quảng cáo</b>, <b>không chia sẻ</b> dữ liệu của
-bạn cho ai, và không dùng công cụ theo dõi hay phân tích của bên thứ ba.</p>
+<p>Mira <b>không bán</b> dữ liệu, <b>không chạy quảng cáo</b>, và <b>không chia sẻ</b> ghi chép
+của bạn cho ai.</p>
+<p>Từ 2/12/2026, <b>ứng dụng Android</b> gửi số liệu sử dụng dạng tổng hợp cho <b>Google
+Analytics for Firebase</b>. Đây là công cụ phân tích của bên thứ ba, nên Mira nói thẳng ra ở
+đây thay vì giấu trong một dòng chung chung.</p>
+<ul>
+  <li><b>Nó nhận:</b> tên màn bạn mở (theo mẫu, ví dụ <code>/tai-chinh/:cell</code>), việc bạn
+      có gửi một câu không và câu đó <i>dài hay ngắn</i>, bộ đọc câu hiểu được hay không, trụ
+      nào vừa được ghi thêm và <i>mấy mục</i>, bạn vào bằng Google hay bằng tên, ngôn ngữ và
+      đơn vị tiền bạn chọn, và tên của chỗ bị lỗi.</li>
+  <li><b>Nó không bao giờ nhận:</b> câu bạn gõ, tên bạn đặt cho mục hay mục tiêu, ghi chú, bất
+      kỳ số tiền nào (kể cả theo dải), tên bạn, email bạn, hay vị trí bạn.</li>
+  <li><b>Không mã quảng cáo.</b> Ứng dụng gỡ hẳn quyền Advertising ID và tắt cá nhân hoá quảng
+      cáo. Số liệu này không dùng để nhắm quảng cáo, vì Mira không có quảng cáo.</li>
+  <li><b>Bạn tắt được.</b> Vào <b>Tôi → Giúp Mira tốt hơn → Tắt</b>. Tắt rồi thì ứng dụng không
+      gửi gì nữa, kể cả các sự kiện Firebase tự thu.</li>
+</ul>
+<p><b>Trang web mira.joybit.one không gửi gì cho Google Analytics.</b> Chỉ ứng dụng Android gửi.</p>
 
 <h2>Dữ liệu nằm ở đâu, ai xem được</h2>
 <p>Máy chủ của Mira chạy trên <b>Fly.io</b> (Singapore). Dữ liệu nằm trong cơ sở dữ liệu
@@ -77,14 +93,16 @@ sửa lỗi hoặc khi bạn yêu cầu, và không dùng nó vào việc nào k
 <h2>Các dịch vụ bên ngoài</h2>
 <ul>
   <li><b>Google</b>: đăng nhập (trên ứng dụng Android qua Firebase Authentication, chỉ để lấy
-      xác nhận đăng nhập Google).</li>
+      xác nhận đăng nhập Google), và <b>Google Analytics for Firebase</b> nhận số liệu sử dụng
+      của ứng dụng Android như mô tả ở trên. Google là bên duy nhất trong danh sách này dùng dữ
+      liệu cho mục đích phân tích, và chỉ trên những thứ đã liệt kê.</li>
   <li><b>Fly.io</b>: chạy máy chủ của Mira.</li>
   <li><b>Supabase</b>: lưu cơ sở dữ liệu.</li>
   <li><b>Cloudflare</b>: phục vụ trang web.</li>
   <li><b>Anthropic</b>: đọc những câu mà quy tắc của Mira không đọc được (xem ở trên).</li>
 </ul>
-<p>Các dịch vụ này chỉ lưu trữ hoặc chuyển dữ liệu thay cho Mira, không dùng dữ liệu của bạn
-vào việc riêng của họ. Thiết bị của bạn lưu một mã đăng nhập (token) và vài tuỳ chọn nhỏ (ngôn
+<p>Trừ phần phân tích đã nêu ở trên, các dịch vụ này chỉ lưu trữ hoặc chuyển dữ liệu thay cho
+Mira, không dùng dữ liệu của bạn vào việc riêng của họ. Thiết bị của bạn lưu một mã đăng nhập (token) và vài tuỳ chọn nhỏ (ngôn
 ngữ, đơn vị tiền) để bạn không phải đăng nhập lại. Mira không dùng cookie quảng cáo.</p>
 
 <h2>Xoá dữ liệu</h2>
@@ -141,8 +159,26 @@ password.</p>
       parts get used, how many lines the reader understands. Counted on Mira's own server
       only, sent nowhere, and nobody reads one person's entries to do it.</li>
 </ul>
-<p>Mira <b>does not sell</b> your data, <b>shows no ads</b>, <b>does not share</b> your data with
-anyone, and uses no third-party tracking or analytics.</p>
+<p>Mira <b>does not sell</b> your data, <b>shows no ads</b>, and <b>does not share</b> your
+entries with anyone.</p>
+<p>Since 2 December 2026, the <b>Android app</b> sends aggregate usage counts to <b>Google
+Analytics for Firebase</b>. That is third-party analytics, so Mira says so plainly here instead
+of hiding it behind a general sentence.</p>
+<ul>
+  <li><b>What it receives:</b> the name of the screen you opened (as a pattern, e.g.
+      <code>/tai-chinh/:cell</code>), whether you sent a line and whether that line was
+      <i>short or long</i>, whether the reader understood it, which part you just logged into and
+      <i>how many items</i>, whether you signed in with Google or a username, the language and
+      currency you picked, and the name of whatever broke.</li>
+  <li><b>What it never receives:</b> what you typed, the names you gave things, your notes, any
+      amount of money (not even as a band), your name, your email, or your location.</li>
+  <li><b>No advertising ID.</b> The app removes the Advertising ID permission outright and turns
+      off ad personalisation. None of this is used to target ads, because Mira has no ads.</li>
+  <li><b>You can turn it off.</b> Go to <b>Me → Help make Mira better → Turn off</b>. Once off,
+      the app sends nothing, including the events Firebase collects on its own.</li>
+</ul>
+<p><b>The mira.joybit.one website sends nothing to Google Analytics.</b> Only the Android app
+does.</p>
 
 <h2>Where your data lives and who can see it</h2>
 <p>Mira's server runs on <b>Fly.io</b> (Singapore). Your data is stored in a PostgreSQL database
@@ -154,14 +190,16 @@ to fix a problem or when you ask, and use it for nothing beyond what is listed a
 <h2>Outside services</h2>
 <ul>
   <li><b>Google</b>: sign-in (in the Android app through Firebase Authentication, used only to
-      receive the Google sign-in confirmation).</li>
+      receive the Google sign-in confirmation), and <b>Google Analytics for Firebase</b>, which
+      receives the Android app's usage counts described above. Google is the only party on this
+      list that uses data for analytics, and only the items listed.</li>
   <li><b>Fly.io</b>: runs Mira's server.</li>
   <li><b>Supabase</b>: hosts the database.</li>
   <li><b>Cloudflare</b>: serves the website.</li>
   <li><b>Anthropic</b>: reads the lines Mira's rules cannot read (see above).</li>
 </ul>
-<p>These services only store or carry data on Mira's behalf and do not use it for their own
-purposes. Your device keeps a sign-in token and a few small settings (language, currency) so you
+<p>Apart from the analytics described above, these services only store or carry data on Mira's
+behalf and do not use it for their own purposes. Your device keeps a sign-in token and a few small settings (language, currency) so you
 stay signed in. Mira uses no advertising cookies.</p>
 
 <h2>Deleting your data</h2>
@@ -219,8 +257,28 @@ Gmail, Drive, kontak, atau kalender, dan tidak pernah melihat kata sandi Google-
       server Mira sendiri, tidak dikirim ke mana pun, dan tidak ada yang membaca catatan
       seseorang untuk itu.</li>
 </ul>
-<p>Mira <b>tidak menjual</b> data, <b>tidak menampilkan iklan</b>, <b>tidak membagikan</b> datamu
-kepada siapa pun, dan tidak memakai pelacak atau analitik pihak ketiga.</p>
+<p>Mira <b>tidak menjual</b> data, <b>tidak menampilkan iklan</b>, dan <b>tidak membagikan</b>
+catatanmu kepada siapa pun.</p>
+<p>Sejak 2 Desember 2026, <b>aplikasi Android</b> mengirim hitungan pemakaian dalam bentuk agregat
+ke <b>Google Analytics for Firebase</b>. Itu analitik pihak ketiga, jadi Mira menyebutkannya
+terang-terangan di sini, bukan menyembunyikannya di balik satu kalimat umum.</p>
+<ul>
+  <li><b>Yang diterima:</b> nama layar yang kamu buka (dalam bentuk pola, misalnya
+      <code>/tai-chinh/:cell</code>), apakah kamu mengirim satu kalimat dan kalimat itu
+      <i>pendek atau panjang</i>, apakah pembaca kalimat memahaminya, bagian mana yang baru kamu
+      isi dan <i>berapa butir</i>, kamu masuk lewat Google atau nama pengguna, bahasa dan mata
+      uang yang kamu pilih, serta nama bagian yang error.</li>
+  <li><b>Yang tidak pernah diterima:</b> kalimat yang kamu ketik, nama yang kamu beri, catatanmu,
+      nominal uang apa pun (bahkan dalam bentuk rentang), namamu, emailmu, atau lokasimu.</li>
+  <li><b>Tanpa Advertising ID.</b> Aplikasi menghapus izin Advertising ID sepenuhnya dan
+      mematikan personalisasi iklan. Data ini tidak dipakai untuk menargetkan iklan, karena Mira
+      memang tidak punya iklan.</li>
+  <li><b>Kamu bisa mematikannya.</b> Buka <b>Saya → Bantu Mira jadi lebih baik → Matikan</b>.
+      Setelah dimatikan, aplikasi tidak mengirim apa pun, termasuk event yang dikumpulkan
+      Firebase sendiri.</li>
+</ul>
+<p><b>Situs mira.joybit.one tidak mengirim apa pun ke Google Analytics.</b> Hanya aplikasi Android
+yang mengirim.</p>
 
 <h2>Di mana data disimpan dan siapa yang bisa melihatnya</h2>
 <p>Server Mira berjalan di <b>Fly.io</b> (Singapura). Datamu disimpan di basis data PostgreSQL
@@ -233,14 +291,16 @@ disebutkan di atas.</p>
 <h2>Layanan luar</h2>
 <ul>
   <li><b>Google</b>: masuk akun (di aplikasi Android lewat Firebase Authentication, hanya untuk
-      menerima konfirmasi masuk Google).</li>
+      menerima konfirmasi masuk Google), dan <b>Google Analytics for Firebase</b> yang menerima
+      hitungan pemakaian aplikasi Android seperti dijelaskan di atas. Google satu-satunya pihak
+      di daftar ini yang memakai data untuk analitik, dan hanya yang sudah disebutkan.</li>
   <li><b>Fly.io</b>: menjalankan server Mira.</li>
   <li><b>Supabase</b>: menyimpan basis data.</li>
   <li><b>Cloudflare</b>: menyajikan situs web.</li>
   <li><b>Anthropic</b>: membaca kalimat yang tidak terbaca oleh aturan Mira (lihat di atas).</li>
 </ul>
-<p>Layanan ini hanya menyimpan atau meneruskan data atas nama Mira dan tidak memakainya untuk
-keperluan sendiri. Perangkatmu menyimpan token masuk dan beberapa pengaturan kecil (bahasa, mata
+<p>Selain analitik yang dijelaskan di atas, layanan ini hanya menyimpan atau meneruskan data
+atas nama Mira dan tidak memakainya untuk keperluan sendiri. Perangkatmu menyimpan token masuk dan beberapa pengaturan kecil (bahasa, mata
 uang) agar kamu tetap masuk. Mira tidak memakai cookie iklan.</p>
 
 <h2>Menghapus data</h2>
