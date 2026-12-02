@@ -40,14 +40,19 @@ function key(secret: string): Uint8Array {
   return new TextEncoder().encode(secret);
 }
 
-async function issueToken(deps: AuthDeps, user: UserRec): Promise<AuthResponse> {
+async function issueToken(
+  deps: AuthDeps,
+  user: UserRec,
+  isNew = false,
+): Promise<AuthResponse> {
   const token = await new SignJWT({})
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(user.id)
     .setIssuedAt()
     .setExpirationTime(`${deps.ttlSeconds}s`)
     .sign(key(deps.jwtSecret));
-  return { user: toPublic(user), token, expiresIn: deps.ttlSeconds };
+  // `isNew` chỉ đi kèm khi đúng là mới: khoá vắng mặt đọc tự nhiên hơn `false`.
+  return { user: toPublic(user), token, expiresIn: deps.ttlSeconds, ...(isNew && { isNew: true }) };
 }
 
 export async function login(
@@ -84,7 +89,7 @@ export async function loginWithGoogle(deps: AuthDeps, idToken: unknown): Promise
   if (known !== null) return issueToken(deps, known);
 
   const user = await deps.users.createFromGoogle(nameFromEmail(dt.email), dt.ten, dt.email, dt.sub);
-  return issueToken(deps, user);
+  return issueToken(deps, user, true);
 }
 
 /** "Danh.Thu+mira@gmail.com" → "danh.thu". Rỗng hoặc quá ngắn thì lấy tên chung. */

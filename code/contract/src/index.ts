@@ -42,6 +42,14 @@ export interface AuthResponse {
   readonly token: string;
   /** Giây kể từ bây giờ cho tới lúc token hết hạn. */
   readonly expiresIn: number;
+  /**
+   * Lần này có TẠO tài khoản mới không.
+   *
+   * Mira không có màn đăng ký riêng: vào bằng Google lần đầu chính là lúc tài khoản ra đời.
+   * Nên chỉ máy chủ biết được đây là người mới hay người quay lại, và client cần biết để
+   * ghi đúng `sign_up` thay vì `login`. Vắng mặt nghĩa là không mới.
+   */
+  readonly isNew?: boolean;
 }
 
 /** Độ dài tối thiểu của mật khẩu. Chỉ còn ý nghĩa với công cụ dòng lệnh đặt lại mật khẩu. */
