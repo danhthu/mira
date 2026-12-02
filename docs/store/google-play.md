@@ -1039,3 +1039,131 @@ ký Play), `57c8c249…` (khoá upload).
       của nó, hiện chỉ bị CSP chặn. CSP là hàng rào, không phải lời hứa.
 - [ ] Dọn property GA4 rỗng `mira-37c1c (537773620)`.
 - [ ] Bảng khai ở đầu file: mở từng ô trên Console đối chiếu, đánh dấu dòng nào chưa kiểm.
+
+## Rà lại chiều 2/12: ba câu hỏi, ba câu trả lời
+
+Thu hỏi ba câu — đã gửi duyệt chưa, thiết lập đã đủ như Ant Zigzag chưa, và có biết quảng
+cáo nào hiệu quả không. Mở Console đọc lại từng ô thay vì tin bản ghi buổi sáng.
+
+### Không phải "đang duyệt" — đã Live
+
+Production › Releases: **4 (1.0.2) · Available on Google Play · Released on Dec 2 1:27 PM**.
+Track summary: *Active · 177 countries/regions · **0 installs***. Trang Publishing overview
+trống, không còn gì chờ gửi.
+
+Tức là Play duyệt xong trong ngày, không phải nhiều ngày như lượt 1/12. Báo cáo buổi sáng ghi
+"đang duyệt" là đúng **tại lúc viết**, và đã sai vài tiếng sau đó. Trạng thái Play là thứ phải
+đọc lại, không phải thứ được nhớ.
+
+### Đối chiếu từng dòng với checklist của Ant Zigzag
+
+Nguồn: `vuon-ti-hon/docs/firebase-google-ads-lan-dau.md`, mục 2 và 3.
+
+| Việc trong checklist | Mira |
+|---|---|
+| Firebase Analytics + `google-services.json` đúng gói | ✅ plugin đã sync (`capacitor.plugins.json`), `FirebaseAnalytics` có trong dex |
+| `com.android.installreferrer` | ✅ **có sẵn, không phải thêm** — xem dưới |
+| Quyết AD_ID từ trước | ✅ gỡ hẳn, khai Data safety khớp |
+| Tên gói chốt | ✅ `one.joybit.mira` |
+| Sự kiện đi qua một cửa `track()` | ✅ `src/lib/track.ts` |
+| Tham số gửi dạng chuỗi | ✅ có bài kiểm canh |
+| `screen_view` theo mẫu route | ✅ `ScreenTracker` |
+| Không gửi định danh người dùng | ✅ ba luật ở đầu `track.ts` |
+| Nút tắt + chính sách liệt kê | ✅ ngay dưới thẻ Riêng tư |
+| Múi giờ property trùng Google Ads | ❌ → **đã sửa chiều nay** |
+| Lưu dữ liệu 14 tháng | ✅ |
+| Custom dimension mọi tham số | ✅ 11 cái |
+| Key event cho `first_open` | ✅ sẵn, không gỡ được |
+| Key event cho sự kiện của app | ⏸ **bị chặn** — chờ dữ liệu về |
+| Kiểm DebugView trên máy thật | ❌ chưa |
+| Kiểm referrer qua Internal testing | ❌ chưa |
+| Nối Firebase ↔ Ads, Ads ↔ Play, nhập conversion | ❌ chưa |
+
+### Múi giờ: GA4 mặc định Los Angeles
+
+Property details mở ra: **(GMT-08:00) Los Angeles Time**, dù Firebase, Play và người dùng đều
+ở Việt Nam. Không ô nào cảnh báo. Lệch 15 tiếng thì "hôm qua" của GA4 và "hôm qua" của Google
+Ads là hai ngày khác nhau, và mọi phép chia *chi phí ngày / số người ngày* đều sai lệch.
+
+Đã đổi sang **(GMT+07:00) Vietnam Time**, tải lại trang đối chiếu để chắc là đã lưu.
+
+Hai thứ cản đường, ghi lại vì sẽ gặp lại:
+
+- Nút Save **không ăn** cho tới khi điền ba ô **Business details** (required, nhưng không hiện
+  là required cho tới lúc bấm Save). Đã điền: People & Society · Small 1–10 · *Understand app
+  traffic + View user engagement & retention*. Ba ô này chỉ đổi bộ báo cáo mặc định.
+- GA4 hỏi lại: *"Changing the time zone only affects data going forward."* Đổi hôm nay, lúc
+  **0 lượt cài**, là thời điểm rẻ nhất có thể. Để tới khi có người dùng là chấp nhận một vết
+  gấp trong số liệu.
+
+### Install Referrer: tưởng thiếu, hoá ra có
+
+Ant Zigzag mất một bản phát hành vì thiếu `com.android.installreferrer`, nên tôi mở
+`build.gradle` của Mira ra tìm — **không có dòng nào**. Suýt kết luận Mira dính đúng lỗi đó và
+phải ra bản 5.
+
+Nhưng `build.gradle` không phải bằng chứng. Mở thẳng `.aab` đã nộp:
+
+| Dấu vết | Kết quả |
+|---|---|
+| `BIND_GET_INSTALL_REFERRER_SERVICE` trong manifest hợp nhất | **CÓ** |
+| `IGetInstallReferrerService` trong `classes.dex` | **CÓ** |
+
+Firebase Analytics đời nay tự kéo thư viện đó theo. Quyền kia do chính thư viện khai, nên nó
+có mặt nghĩa là thư viện có mặt. Mira không phải ra bản mới.
+
+> Luật rút ra, đã ghi vào skill: với phụ thuộc gián tiếp, đọc `build.gradle` chỉ trả lời được
+> "ai gọi tên nó", không trả lời được "nó có trong app không". Mở bundle ra mới trả lời được.
+
+Điều này cũng trả lời một lo ngại khác: **gỡ `AD_ID` không làm mất khả năng quy kết**. Install
+Referrer mang `utm_source` và tên chiến dịch từ link Play về máy, không cần mã quảng cáo.
+
+### GA4 chưa nhận một sự kiện nào
+
+Trang Home của property: *"No data received from your Android app yet."* Khớp với **0 installs**
+bên Play. Không có gì mâu thuẫn ở đây, chỉ là chưa ai cài bản 4 — kể cả Thu.
+
+Đây là lý do `log_saved` chưa đánh dấu key event được: danh sách Events chỉ liệt kê sự kiện đã
+từng tới. Thứ tự bắt buộc là: cài bản 4 → sự kiện về → đánh dấu key event → nối Ads → chạy
+chiến dịch.
+
+### Biết quảng cáo nào hiệu quả: phần app xong, phần Console chưa
+
+Tách làm hai, vì hai phần này trả giá khác nhau khi thiếu.
+
+**Trong app** — thiếu là phải ra bản mới và chờ Play duyệt. Phần này **đã đủ**: Install
+Referrer có, `track()` có, custom dimension khai rồi, múi giờ đúng rồi. Không còn gì bắt Mira
+phải ra bản 5 vì lý do đo lường.
+
+**Trên Console** — thiếu là mất số của những ngày đã qua, nhưng làm lúc nào cũng được. Phần này
+**chưa làm**, gồm ba cái nối: Firebase › Integrations › Google Ads; Google Ads › Linked accounts
+› Google Play; Google Ads › Goals › Conversions (nhập `first_open` và một sự kiện giữ chân).
+
+Chưa nối thì được gì: GA4 **vẫn** dựng được báo cáo theo *First user source / medium /
+campaign* nhờ Install Referrer. Tức là trả lời được *"chiến dịch nào mang về người còn ghi
+nhật ký sau một tuần"* — câu quan trọng nhất.
+
+Chưa nối thì mất gì: Google Ads **không thấy** sự kiện của Mira, nên không tối ưu theo chúng
+được. Ant Zigzag trả giá đúng chỗ này — chạy một chiến dịch tối ưu `level_complete` khi Ads
+chưa nhận được sự kiện nào, và Google lặng lẽ tối ưu theo lượt cài với giá gấp đôi
+(₫2.675 so với ₫1.179).
+
+Nên nối **trước khi** chi đồng đầu tiên, và không nối sớm hơn thế một cách vô ích: hôm nay
+chưa có tài khoản Ads nào chạy chiến dịch nào, nối chỉ là mở một luồng dữ liệu không ai đọc.
+Việc này cần Thu quyết, vì nó gắn hai tài khoản Google với nhau.
+
+Và theo mục 5 của Ant Zigzag: chấm chiến dịch theo **chi cho mỗi người còn dùng ngày hôm sau**,
+không theo giá mỗi lượt cài. Với Mira thì mốc đó là `log_saved` lần thứ hai, khác ngày lần đầu.
+
+### Còn lại, sau lượt rà chiều 2/12
+
+Theo đúng thứ tự, vì mỗi bước mở khoá bước sau:
+
+- [ ] **Cài bản 4 từ Play lên một máy thật.** Trước đó mọi thứ dưới đây đều bị chặn.
+- [ ] Kiểm DebugView: `adb shell setprop debug.firebase.analytics.app one.joybit.mira`,
+      tắt bằng `... .none.`. Xem đủ tên sự kiện và đủ tham số, không ô nào "(not set)".
+- [ ] Đánh dấu key event cho sự kiện giữ chân (`log_saved`), sau khi nó đã tới GA4.
+- [ ] Chỉ khi sắp chi tiền: nối Firebase ↔ Ads, Ads ↔ Play, nhập conversion. Cần Thu quyết.
+- [ ] Tắt Cloudflare Web Analytics cho mira.joybit.one.
+- [ ] Dọn property GA4 rỗng `mira-37c1c (537773620)`.
+- [ ] Báo sang Vessel360 chuyện `clean()` cho số đi qua.
