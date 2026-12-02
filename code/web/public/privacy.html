@@ -32,7 +32,7 @@
 
 <section id="vi" lang="vi">
 <h1>Chính sách riêng tư</h1>
-<p class="dim">Áp dụng cho Mira trên web (mira.joybit.one) và ứng dụng Android · Cập nhật ngày 29/11/2026</p>
+<p class="dim">Áp dụng cho Mira trên web (mira.joybit.one) và ứng dụng Android · Cập nhật ngày 2/12/2026</p>
 
 <p>Mira là một cuốn nhật ký: bạn gõ vài câu về thời gian, tiền và những chuyện trong ngày, Mira
 xếp chúng vào sổ. Trang này nói rõ Mira giữ gì, để làm gì, lưu ở đâu, và bạn xoá nó bằng cách nào.</p>
@@ -54,8 +54,14 @@ danh bạ hay lịch, và không bao giờ thấy mật khẩu Google của bạ
 <ul>
   <li>Hiện lại cho chính bạn: các bảng, các con số, những dòng cũ nổi lên.</li>
   <li>Gửi lời nhắc ghi mà bạn đã đặt.</li>
-  <li>Sửa bộ đọc câu của Mira cho đúng hơn. Mira đọc câu bằng quy tắc của riêng mình và không
-      gửi câu của bạn cho bất kỳ dịch vụ AI nào.</li>
+  <li>Đọc câu bạn gõ. Mira đọc bằng quy tắc của riêng mình trước. Chỉ câu nào quy tắc không
+      đọc được mới được gửi cho Claude, mô hình AI của <b>Anthropic</b>, để tách ra giờ, tiền
+      hoặc hạt. Chỉ gửi đúng câu đó và ngày hôm nay, không kèm tên, email hay ghi chép khác.
+      Kết quả vẫn hiện để bạn xem lại trước khi ghi.</li>
+  <li>Sửa bộ đọc câu của Mira cho đúng hơn.</li>
+  <li>Đếm xem Mira được dùng thế nào, <b>dạng tổng hợp</b>: bao nhiêu người còn ghi, phần
+      nào có người dùng, bao nhiêu câu bộ đọc hiểu được. Chỉ đếm trên máy chủ của Mira,
+      không gửi đi đâu, và không ai đọc ghi chép của một người cụ thể để làm việc này.</li>
 </ul>
 <p>Mira <b>không bán</b> dữ liệu, <b>không chạy quảng cáo</b>, <b>không chia sẻ</b> dữ liệu của
 bạn cho ai, và không dùng công cụ theo dõi hay phân tích của bên thứ ba.</p>
@@ -75,6 +81,7 @@ sửa lỗi hoặc khi bạn yêu cầu, và không dùng nó vào việc nào k
   <li><b>Fly.io</b>: chạy máy chủ của Mira.</li>
   <li><b>Supabase</b>: lưu cơ sở dữ liệu.</li>
   <li><b>Cloudflare</b>: phục vụ trang web.</li>
+  <li><b>Anthropic</b>: đọc những câu mà quy tắc của Mira không đọc được (xem ở trên).</li>
 </ul>
 <p>Các dịch vụ này chỉ lưu trữ hoặc chuyển dữ liệu thay cho Mira, không dùng dữ liệu của bạn
 vào việc riêng của họ. Thiết bị của bạn lưu một mã đăng nhập (token) và vài tuỳ chọn nhỏ (ngôn
@@ -94,14 +101,14 @@ chỉ bên dưới từ chính email dùng để đăng nhập; Mira xoá trong 
 ứng dụng.</p>
 
 <h2>Liên hệ</h2>
-<p><a href="mailto:danhthu2708@gmail.com">danhthu2708@gmail.com</a></p>
+<p><a href="mailto:danny@joybit.one">danny@joybit.one</a></p>
 </section>
 
 <hr>
 
 <section id="en" lang="en">
 <h1>Privacy Policy</h1>
-<p class="dim">Applies to Mira on the web (mira.joybit.one) and the Android app · Updated November 29, 2026</p>
+<p class="dim">Applies to Mira on the web (mira.joybit.one) and the Android app · Updated December 2, 2026</p>
 
 <p>Mira is a journal: you type a few lines about your time, your money and your day, and Mira
 files them for you. This page explains what Mira keeps, why, where it is stored and how you
@@ -125,8 +132,14 @@ password.</p>
 <ul>
   <li>To show it back to you: charts, figures and old entries resurfacing.</li>
   <li>To send the reminders you set.</li>
-  <li>To make Mira's sentence reader more accurate. Mira reads sentences with its own rules and
-      never sends what you type to any AI service.</li>
+  <li>To read what you type. Mira reads it with its own rules first. Only a line the rules
+      cannot read is sent to Claude, an AI model by <b>Anthropic</b>, to pick out time, money or a
+      grain. Only that line and today's date are sent, never your name, email or other entries.
+      You still see the result before anything is saved.</li>
+  <li>To make Mira's sentence reader more accurate.</li>
+  <li>To count how Mira is used, <b>in aggregate</b>: how many people are still logging, which
+      parts get used, how many lines the reader understands. Counted on Mira's own server
+      only, sent nowhere, and nobody reads one person's entries to do it.</li>
 </ul>
 <p>Mira <b>does not sell</b> your data, <b>shows no ads</b>, <b>does not share</b> your data with
 anyone, and uses no third-party tracking or analytics.</p>
@@ -145,6 +158,7 @@ to fix a problem or when you ask, and use it for nothing beyond what is listed a
   <li><b>Fly.io</b>: runs Mira's server.</li>
   <li><b>Supabase</b>: hosts the database.</li>
   <li><b>Cloudflare</b>: serves the website.</li>
+  <li><b>Anthropic</b>: reads the lines Mira's rules cannot read (see above).</li>
 </ul>
 <p>These services only store or carry data on Mira's behalf and do not use it for their own
 purposes. Your device keeps a sign-in token and a few small settings (language, currency) so you
@@ -165,14 +179,14 @@ within 30 days and confirm.</p>
 the app.</p>
 
 <h2>Contact</h2>
-<p><a href="mailto:danhthu2708@gmail.com">danhthu2708@gmail.com</a></p>
+<p><a href="mailto:danny@joybit.one">danny@joybit.one</a></p>
 </section>
 
 <hr>
 
 <section id="id" lang="id">
 <h1>Kebijakan Privasi</h1>
-<p class="dim">Berlaku untuk Mira di web (mira.joybit.one) dan aplikasi Android · Diperbarui 29 November 2026</p>
+<p class="dim">Berlaku untuk Mira di web (mira.joybit.one) dan aplikasi Android · Diperbarui 2 Desember 2026</p>
 
 <p>Mira adalah jurnal: kamu mengetik beberapa kalimat tentang waktu, uang, dan harimu, lalu Mira
 menyusunnya. Halaman ini menjelaskan apa yang disimpan Mira, untuk apa, di mana, dan bagaimana
@@ -195,8 +209,15 @@ Gmail, Drive, kontak, atau kalender, dan tidak pernah melihat kata sandi Google-
 <ul>
   <li>Menampilkannya kembali untukmu: grafik, angka, dan catatan lama yang muncul lagi.</li>
   <li>Mengirim pengingat yang kamu atur.</li>
-  <li>Memperbaiki pembaca kalimat Mira. Mira membaca kalimat dengan aturannya sendiri dan tidak
-      pernah mengirim ketikanmu ke layanan AI mana pun.</li>
+  <li>Membaca ketikanmu. Mira membacanya dengan aturannya sendiri lebih dulu. Hanya kalimat
+      yang tidak terbaca oleh aturan itu yang dikirim ke Claude, model AI dari <b>Anthropic</b>,
+      untuk memilah waktu, uang, atau butir. Hanya kalimat itu dan tanggal hari ini yang dikirim,
+      tanpa nama, email, atau catatan lain. Hasilnya tetap kamu lihat dulu sebelum disimpan.</li>
+  <li>Memperbaiki pembaca kalimat Mira.</li>
+  <li>Menghitung bagaimana Mira dipakai, <b>dalam bentuk agregat</b>: berapa orang yang masih
+      mencatat, bagian mana yang dipakai, berapa kalimat yang terbaca. Dihitung hanya di
+      server Mira sendiri, tidak dikirim ke mana pun, dan tidak ada yang membaca catatan
+      seseorang untuk itu.</li>
 </ul>
 <p>Mira <b>tidak menjual</b> data, <b>tidak menampilkan iklan</b>, <b>tidak membagikan</b> datamu
 kepada siapa pun, dan tidak memakai pelacak atau analitik pihak ketiga.</p>
@@ -216,6 +237,7 @@ disebutkan di atas.</p>
   <li><b>Fly.io</b>: menjalankan server Mira.</li>
   <li><b>Supabase</b>: menyimpan basis data.</li>
   <li><b>Cloudflare</b>: menyajikan situs web.</li>
+  <li><b>Anthropic</b>: membaca kalimat yang tidak terbaca oleh aturan Mira (lihat di atas).</li>
 </ul>
 <p>Layanan ini hanya menyimpan atau meneruskan data atas nama Mira dan tidak memakainya untuk
 keperluan sendiri. Perangkatmu menyimpan token masuk dan beberapa pengaturan kecil (bahasa, mata
@@ -236,7 +258,7 @@ akun dalam 30 hari dan mengabarimu.</p>
 aplikasi.</p>
 
 <h2>Kontak</h2>
-<p><a href="mailto:danhthu2708@gmail.com">danhthu2708@gmail.com</a></p>
+<p><a href="mailto:danny@joybit.one">danny@joybit.one</a></p>
 </section>
 </main>
 </body>
