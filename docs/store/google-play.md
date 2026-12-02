@@ -1253,3 +1253,74 @@ có API đăng ký — tài khoản thật chỉ sinh qua Google, nên phải `I
 
 Còn lại trên CSDL máy: hai tài khoản thử `thunghiem-gon-02` và `thunghiem-nhac-02`. Chỉ có ở
 máy này, không lên Fly, không lên Supabase.
+
+## Gửi duyệt bản 5 (1.0.3) và thay 18 ảnh — 2/12/2026, chiều
+
+Bundle kiểm bằng cách mở ra, không tin `BUILD SUCCESSFUL`:
+
+| Kiểm | Kết quả |
+|---|---|
+| `AD_ID`, `ACCESS_ADSERVICES_AD_ID` trong manifest hợp nhất | KHÔNG — đúng |
+| `BIND_GET_INSTALL_REFERRER_SERVICE` | CÓ |
+| `IGetInstallReferrerService` trong `classes.dex` | CÓ |
+| `webContentsDebuggingEnabled` | `false` |
+| Chữ ký | `CN=Mira, O=JoyBit` · SHA1 `57:C8:C2:49…` (khoá upload) |
+| Gốc API trong assets | CÓ; `localhost` chỉ còn trong chunk thư viện Firebase (hằng số popup), không có trong mã của mình |
+| versionName trong manifest | `1.0.3` |
+
+Ghi chú phát hành ba thứ tiếng, thẻ `<en-US>` `<id>` `<vi>`, Console xác nhận
+*"Release notes provided for 3 of 3 languages"*. Đã phóng to đọc lại: **dấu tiếng Việt hiện
+đúng** — lần trước từng gõ thiếu dấu rồi mới phát hiện.
+
+Cảnh báo duy nhất: thiếu file giải mã R8. Mira không bật minify nên không có gì để nộp.
+
+### Nhận xét từ ngoài nói đúng, tôi nói sai
+
+Tôi đã phản bác rằng *"ảnh nhập tự nhiên vốn đã là ảnh đầu"*, dựa trên **tên file trong repo**
+(`1-hom-nay.png`). Mở Console ra thì thứ tự thật của bộ cũ là:
+
+```
+2-thoi-gian · 5-muc-tieu · 6-nhin-lai · 4-hu · 3-tai-chinh · 1-hom-nay
+```
+
+Màn nhập tự nhiên đứng **cuối thật**. Tên file trong repo không phải thứ tự trên store, và
+tôi đã lấy cái thứ nhất làm bằng chứng cho cái thứ hai.
+
+### Bẫy mới: Play xáo thứ tự khi tải nhiều ảnh một lúc
+
+Tải cả 6 ảnh trong một lần thì thứ tự nhận được là `05 · 03 · 04 · 01 · 06 · 02` — theo thứ tự
+**xử lý xong**, không theo thứ tự gửi. Không có nút sắp xếp, chỉ kéo thả.
+
+Thử lại: xoá một ảnh rồi tải lại **một mình** nó → nó xuống **cuối**. Vậy là tải từng ảnh một,
+đợi xong mới tải ảnh kế, thì thứ tự đúng y như mình muốn. Làm thế cho cả ba thứ tiếng.
+
+> Luật: ảnh store tải **từng cái một**, theo đúng thứ tự muốn hiện. Tải một lượt nhiều cái là
+> mất quyền quyết định thứ tự.
+
+Cả ba thứ tiếng đều có bộ ảnh riêng (bộ `id` cũ cũng xáo: `4 · 5 · 6 · 1 · 2 · 3`). Xoá bộ cũ
+thì mục đó **rơi về thừa kế từ bản mặc định** (hiện mờ, nút xoá bấm không ăn) cho tới khi tải
+bộ riêng mới lên.
+
+Đối chiếu sau khi lưu: tải lại trang, đổi từng thứ tiếng, và **phóng to đọc headline trong
+ảnh** chứ không chỉ đọc tên file — ba thứ tiếng dùng **trùng tên file** (`01-1-hom-nay.png`),
+nên tên file không chứng minh được gì. vi ra "Một câu. Cả ngày của bạn.", id ra "Satu kalimat.
+Seluruh harimu.", en ra "One sentence. Your whole day.", đều đúng thứ tự 01→06.
+
+### Trạng thái gửi
+
+Publishing overview liệt kê **một** thay đổi: `Production · 5 (1.0.3) · Start full rollout`.
+Ảnh store **không** nằm trong danh sách chờ duyệt — Play xử lý loại thay đổi này thẳng, không
+qua duyệt. Lần này **không** hỏi "Restart review?" vì bản 4 đã Live, không còn lượt duyệt nào
+đang chạy.
+
+Đã bấm gửi. Trạng thái: *"Changes in review · Running quick checks for commonly found issues ·
+up to 14 minutes remaining"*.
+
+**Chưa xong một việc:** mở trang store công khai tiếng Việt ngay sau đó thì **vẫn là bộ ảnh
+cũ**, đúng thứ tự cũ. Console đã lưu đúng (đã đối chiếu ba lần), nên nhiều khả năng là trang
+công khai còn cache. Phải mở lại sau vài giờ để chắc.
+
+**Còn nợ:** ảnh 01 chụp màn Hôm nay **trước** bản 1.0.3 — vẫn còn hàng chú giải
+`đường · muối · giống` và cái hũ cỡ cũ. Ảnh gốc 1080×1920 chụp ở DPR 3, mà khung xem trong
+phiên này chỉ chụp được theo pixel CSS, nên chụp lại cho khớp cần máy thật hoặc DevTools. Bộ
+cũ cũng sai y hệt chỗ đó, nên thay vẫn hơn không thay — nhưng đây là việc phải làm nốt.
