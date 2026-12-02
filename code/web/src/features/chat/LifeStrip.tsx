@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { MomentKind } from '@mira/contract';
-import { GRAIN_COLOR, GRAIN_EDGE, grainDot } from '../../lib/grain';
+import { GRAIN_COLOR, GRAIN_EDGE } from '../../lib/grain';
 
 /** Kẹo chiếm từ ngần này phần trăm trở lên thì % ngọt tô xanh lá: tháng đang tốt. */
 const NGOT_TOT = 65;
@@ -45,39 +45,38 @@ export function LifeStrip({
             <span
               className={`song__so${ngot !== null && ngot >= NGOT_TOT ? ' song__so--tot' : ''}`}
             >
-              {hat === null ? '…' : ngot === null ? '—' : `${ngot}%`}
-              <small>{t('chat.sweet')}</small>
+              {/* Chưa có hạt nào thì KHÔNG viết "— ngọt" (2/12/2026, theo ý Thu): một dấu
+                  gạch kèm một chữ không nói được gì, mà còn trông như con số bị hỏng. Để
+                  trống, chỉ còn mũi tên. */}
+              {hat === null ? (
+                '…'
+              ) : ngot === null ? null : (
+                <>
+                  {`${ngot}%`}
+                  <small>{t('chat.sweet')}</small>
+                </>
+              )}
               <em aria-hidden="true">›</em>
             </span>
           </div>
-          <div className="song__thanh" aria-hidden="true">
-            {ngot !== null && <i style={{ width: `${ngot}%` }} />}
-          </div>
-          {/* Chú giải không kèm số đếm (28/11/2026, theo ý Founder): hũ và thanh đã cho thấy
-              tương quan, đếm từng hạt là việc của màn Hũ. */}
-          <div className="song__giai">
-            {hat !== null && tong === 0 && giong === 0 ? (
-              <span>{t('chat.noGrainsMonth')}</span>
-            ) : (
-              <>
-                <span>
-                  <i style={grainDot('candy')} />
-                  {/* Chú giải gọi 'đường' (28/11/2026, Founder chốt), dù nhãn hạt ở chỗ khác là 'Viên kẹo'. */}
-                  {t('chat.legendSugar')}
-                </span>
-                <span>
-                  <i style={grainDot('salt')} />
-                  {t('chat.legendSalt')}
-                </span>
-                {giong > 0 && (
-                  <span>
-                    <i style={grainDot('seed')} />
-                    {t('chat.legendSeed')}
-                  </span>
-                )}
-              </>
-            )}
-          </div>
+          {/* Thanh rỗng cũng bỏ: một cái máng không có gì trong đó chỉ là trang trí. */}
+          {ngot !== null && (
+            <div className="song__thanh" aria-hidden="true">
+              <i style={{ width: `${ngot}%` }} />
+            </div>
+          )}
+          {/*
+            Bỏ hẳn hàng chú giải "đường · muối · giống" (2/12/2026, theo bản gọn Thu gửi).
+
+            Hàng đó là ba chấm màu kèm ba chữ, nằm ngay dưới một cái hũ đã vẽ đúng ba loại
+            hạt ấy và một thanh đã cho thấy tương quan — nói lần thứ ba cùng một điều. Tên
+            từng loại hạt nằm ở màn Hũ, chỗ người ta thật sự cần biết tên.
+
+            Còn lại đúng một dòng, và chỉ khi tháng này chưa có gì.
+          */}
+          {hat !== null && tong === 0 && giong === 0 && (
+            <p className="song__trong">{t('chat.noGrainsMonth')}</p>
+          )}
         </div>
       </Link>
       {children !== undefined && <div className="song__so3">{children}</div>}

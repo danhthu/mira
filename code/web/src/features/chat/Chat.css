@@ -145,6 +145,12 @@
   display: none;
 }
 
+/* Màn trống (2/12/2026): dồn lời mời xuống sát ô gõ. Chỉ đặt khi không có gì để cuộn —
+   `flex-end` trên một khung cuộn có nội dung dài sẽ cắt mất phần trên. */
+.chat__cuon--trong {
+  justify-content: flex-end;
+}
+
 .chat__moi {
   color: var(--fg-dim);
   font-size: var(--fs-md);
@@ -191,23 +197,59 @@
 /* Lời nhắc: nền hổ phách rất nhạt, viền cùng tông. Khác hẳn bóng chữ của Mira, vì nó
    không phải câu trả lời cho điều gì — nó là thứ tự nhảy ra. Nhưng KHÔNG dùng đỏ và
    không dùng dấu chấm than: Mira nhắc, không mắng. */
-.bong--nhac {
+/*
+ * Một thẻ ba phần (2/12/2026, theo bản gọn Thu gửi): biểu tượng · nội dung · nút.
+ *
+ * Trước đây là một bóng chữ có giờ nhắc và chữ "Bỏ qua hôm nay" gạch chân nằm chung một
+ * dòng chân — hai thứ khác hẳn nhau, một cái là thông tin, một cái là việc để làm, mà
+ * trông như nhau. Giờ giờ nhắc nằm dưới tên, còn việc để làm thành một nút viên bấm được.
+ *
+ * Tông hổ phách giữ nguyên, và ở đây nó ĐÚNG nghĩa bảng màu: thẻ này chỉ hiện khi lời nhắc
+ * đã quá giờ. Hổ phách ở Mira là "cần để ý", không phải "nguy". Vẫn không dùng đỏ, vẫn
+ * không chấm than: Mira nhắc, không mắng.
+ */
+.nhacden {
   align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   background: var(--waste-soft);
-  border: 1px solid rgba(168, 98, 8, 0.18);
   border-radius: var(--radius-md);
-  padding: 13px 16px;
+  padding: 12px 14px;
 }
 
-.bong--nhac .bong__chu {
+.nhacden > svg {
+  flex: none;
+  color: var(--waste-ink);
+}
+
+.nhacden__giua {
+  flex: 1;
+  min-width: 0;
+}
+
+.nhacden__chu {
+  margin: 0;
   font-size: var(--fs-md);
+  font-weight: 700;
   color: var(--fg);
 }
 
-.bong--nhac .bong__chan {
-  border-top: none;
-  padding-top: 7px;
-  margin-top: 4px;
+.nhacden__gio {
+  margin: 2px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--fg-dim);
+}
+
+.nhacden__go {
+  flex: none;
+  background: rgba(143, 84, 6, 0.12);
+  color: var(--waste-ink);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .bong--mira {
@@ -512,6 +554,9 @@
 }
 
 .hoi__buoc {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   margin: 0 0 8px;
   font-size: var(--fs-2xs);
   font-weight: 700;
@@ -644,10 +689,12 @@
   color: inherit;
 }
 
+/* Hũ nhỏ lại (2/12/2026, theo bản gọn Thu gửi): 60×89 là vật to nhất trên màn, át cả con
+   số bên cạnh nó. Nó là dấu hiệu nhận ra Mira, không phải nội dung chính của thẻ. */
 .song__hu {
   flex: none;
-  width: 60px;
-  height: 89px;
+  width: 48px;
+  height: 71px;
 }
 
 .song__giua {
@@ -705,7 +752,8 @@
   border-radius: 999px;
 }
 
-/* Một hàng (28/11/2026, theo ý Founder): nhãn ngắn "đường, muối, giống", không xuống dòng. */
+/* Hàng chú giải: thẻ Cuộc sống ở Nhật ký KHÔNG còn dùng (2/12/2026), nhưng màn Hũ vẫn —
+   ở đó tên từng loại hạt là nội dung chính, không phải nói thừa lần thứ ba. */
 .song__giai {
   display: flex;
   flex-wrap: nowrap;
@@ -732,8 +780,16 @@
   color: var(--fg);
 }
 
+/* Thay cả hàng chú giải bằng đúng một dòng (2/12/2026, theo bản gọn Thu gửi). */
+.song__trong {
+  margin: 8px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--fg-dim);
+}
+
 /* Ba ô số trong thẻ: ba cột, mỗi cột ba hàng — biểu tượng, số, nhãn. Không nền, không viền;
-   một đường kẻ mảnh tách khỏi phần hũ. */
+   một đường kẻ mảnh tách khỏi phần hũ, và kẻ dọc giữa ba cột (2/12/2026, bản gọn Thu gửi):
+   ba con số cạnh nhau không có vách ngăn thì đọc thành một hàng chữ dài. */
 .song__so3 {
   display: flex;
   margin-top: 14px;
@@ -752,6 +808,10 @@
   text-decoration: none;
   color: var(--fg);
   text-align: center;
+}
+
+.o3 + .o3 {
+  border-left: 1px solid var(--song-line);
 }
 
 .o3 svg {

@@ -25,6 +25,7 @@ import { oldGrainCaption, oldGrainRange, pickOldGrain } from '../../lib/oldGrain
 import { lenBand, track } from '../../lib/track';
 import { EditWritten } from './EditWritten';
 import { afterMoney, afterTime } from '../../ui/AlertHost';
+import { Icon } from '../../ui/Icon';
 import './Chat.css';
 import {
   DiaryTile,
@@ -267,7 +268,21 @@ export function ChatScreen() {
           },
           skipped,
         );
-  const buoc = conLai[0] ?? null;
+  /**
+   * Người mới toanh: chưa có một mục ghi nào, chưa một hạt nào.
+   *
+   * Làm quen ẨN cho tới khi họ nói với Mira một câu (2/12/2026, theo ý Thu). Trước đây mở
+   * app lần đầu là thấy ngay một thẻ hỏi tám bước, còn lời mời "gõ một câu như nói với
+   * người quen" và hàng câu mẫu thì bị ẩn đi đúng lúc đó — tức là thứ khác biệt nhất của
+   * Mira nhường chỗ cho một cái biểu mẫu.
+   *
+   * Gõ xong câu đầu thì Mira mới hỏi tiếp, ngay dưới câu trả lời cho câu vừa gõ.
+   */
+  const chuaCoGi =
+    tomTat.data !== null &&
+    tomTat.data.ganDay.length === 0 &&
+    tomTat.data.hat.keo + tomTat.data.hat.muoi === 0;
+  const buoc = chuaCoGi && dong.length === 0 ? null : (conLai[0] ?? null);
 
   function boQuaBuoc(id: string): void {
     const moi = new Set(skipped).add(id);
@@ -591,6 +606,26 @@ export function ChatScreen() {
   };
   const denHan = tomTat.data?.denHan ?? [];
 
+  /**
+   * Ba ô số, tính sẵn để biết thẻ Cuộc sống có gì để nói hay không.
+   *
+   * Thẻ ẨN HẲN khi chưa có gì (2/12/2026, theo ý Thu): hũ rỗng, thanh rỗng, và ba dấu hỏi
+   * là Mira nói "tôi chưa biết gì" ba lần liền trước mặt người vừa cài app. Có một con số
+   * là thẻ hiện lại ngay, không cần thao tác nào.
+   */
+  const hatThang = tomTat.data?.hatThang ?? null;
+  const oTuDo = freeMonthsText(derived?.freeCapitalMonths ?? null);
+  const oBanThan = banThan === null || banThan === 0 ? null : wholeHours(banThan);
+  const oPhi = waste === null || waste.minutes === 0 ? null : wholeHours(waste.minutes);
+  const theTrong =
+    hatThang !== null &&
+    hatThang.length === 0 &&
+    oTuDo === null &&
+    oBanThan === null &&
+    oPhi === null;
+  /** Không thẻ, không dòng chat, không câu làm quen: cả vùng cuộn chỉ còn lời mời. */
+  const manTrong = theTrong && dong.length === 0 && buoc === null;
+
   return (
     <div className="chat">
       {/* Bỏ dòng ngày + "Tôi ›" (29/11/2026, theo ý Founder): màn mở thẳng vào thẻ Cuộc
@@ -602,40 +637,49 @@ export function ChatScreen() {
           hũ, rồi ba ô số — tháng tự do, bản thân tuần, lãng phí tuần — mỗi ô một dòng xu
           hướng so kỳ trước. Dòng xu hướng VẮNG khi chưa so được, không điền bừa số 0. */}
 
-      <div className="chat__cuon">
+      {/*
+        Màn trống thì dồn lời mời xuống sát ô gõ (2/12/2026, sau khi xem bản thật).
+
+        Ẩn thẻ Cuộc sống và hoãn Làm quen làm nội dung ngắn hơn khung, để nguyên là một
+        khoảng trắng to đúng giữa màn — gọn thành trống. Chỉ đặt khi thật sự không có gì
+        để cuộn, nên `justify-content` không cắt mất phần trên của khung.
+      */}
+      <div className={`chat__cuon${manTrong ? ' chat__cuon--trong' : ''}`}>
         {/* Thẻ Cuộc sống nằm TRONG vùng cuộn (28/11/2026, theo ý Founder): cả thẻ và chat
             cuộn chung, chỉ ô gõ đứng yên. Thẻ đứng ngoài thì chat chỉ còn một khe. */}
-        <LifeStrip hat={tomTat.data?.hatThang ?? null}>
-          <DiaryTile
-            to="/tai-chinh"
-            tone="tudo"
-            icon="wallet"
-            label={t('chat.tileFreeMonths')}
-            value={freeMonthsText(derived?.freeCapitalMonths ?? null)}
-            trend={monthTrend(
-              derived?.freeCapitalMonths ?? null,
-              tomTat.data?.moneyTruoc?.derived.freeCapitalMonths ?? null,
-            )}
-          />
-          <DiaryTile
-            to="/thoi-gian/personal"
-            tone="banthan"
-            icon="person"
-            label={t('chat.tilePersonalWeek')}
-            value={banThan === null || banThan === 0 ? null : wholeHours(banThan)}
-            trend={summary?.previous == null ? null : minuteTrend(banThan, banThanTruoc, true)}
-          />
-          <DiaryTile
-            to="/thoi-gian/waste"
-            tone="phi"
-            icon="hourglass"
-            label={t('chat.tileWasteWeek')}
-            value={waste === null || waste.minutes === 0 ? null : wholeHours(waste.minutes)}
-            trend={
-              summary?.previous == null ? null : minuteTrend(waste?.minutes ?? 0, phiTruoc, false)
-            }
-          />
-        </LifeStrip>
+        {!theTrong && (
+          <LifeStrip hat={hatThang}>
+            <DiaryTile
+              to="/tai-chinh"
+              tone="tudo"
+              icon="wallet"
+              label={t('chat.tileFreeMonths')}
+              value={oTuDo}
+              trend={monthTrend(
+                derived?.freeCapitalMonths ?? null,
+                tomTat.data?.moneyTruoc?.derived.freeCapitalMonths ?? null,
+              )}
+            />
+            <DiaryTile
+              to="/thoi-gian/personal"
+              tone="banthan"
+              icon="person"
+              label={t('chat.tilePersonalWeek')}
+              value={oBanThan}
+              trend={summary?.previous == null ? null : minuteTrend(banThan, banThanTruoc, true)}
+            />
+            <DiaryTile
+              to="/thoi-gian/waste"
+              tone="phi"
+              icon="hourglass"
+              label={t('chat.tileWasteWeek')}
+              value={oPhi}
+              trend={
+                summary?.previous == null ? null : minuteTrend(waste?.minutes ?? 0, phiTruoc, false)
+              }
+            />
+          </LifeStrip>
+        )}
         {/*
           Lời nhắc đã quá giờ, nằm NGAY TRONG dòng trò chuyện chứ không phải một hộp
           thoại nhảy ra. Mở Mira lên là thấy, cùng chỗ với mọi thứ khác Mira nói.
@@ -644,14 +688,15 @@ export function ChatScreen() {
           gợi người ta ghi, nhắc tiếp sau khi đã ghi thì nó thành lời trách.
         */}
         {denHan.map((nh) => (
-          <div key={nh.id} className="bong bong--nhac">
-            <p className="bong__chu">{nh.text ?? t('chat.reminderDefault')}</p>
-            <p className="bong__chan">
-              <span className="sm">{t('chat.remindAt', { at: nh.at })}</span>
-              <button type="button" className="bong__go" onClick={() => void boQua(nh)}>
-                {t('chat.skipToday')}
-              </button>
-            </p>
+          <div key={nh.id} className="nhacden">
+            <Icon name="flame" size={20} />
+            <div className="nhacden__giua">
+              <p className="nhacden__chu">{nh.text ?? t('chat.reminderDefault')}</p>
+              <p className="nhacden__gio">{t('chat.remindAt', { at: nh.at })}</p>
+            </div>
+            <button type="button" className="nhacden__go" onClick={() => void boQua(nh)}>
+              {t('chat.skipToday')}
+            </button>
           </div>
         ))}
 
@@ -712,13 +757,16 @@ export function ChatScreen() {
         */}
         {buoc !== null && !reading && !tomTat.loading && !dong.some((d) => d.saving === true) && (
           <div className="bong bong--mira bong--hoi">
+            {/* Hàng đầu thẻ: biểu tượng rồi "Làm quen · 1/8" (2/12/2026, theo bản gọn Thu
+                gửi). Trước đây chỉ có mỗi dòng chữ hoa nhỏ, trôi lẫn vào các thẻ khác. */}
             <p className="hoi__buoc">
+              <Icon name="target" size={18} />
               {t('chat.onboardStep', {
                 i: ONBOARD_STEPS.indexOf(buoc) + 1,
                 total: ONBOARD_STEPS.length,
               })}
             </p>
-            {dong.length === 0 && conLai.length === ONBOARD_STEPS.length && (
+            {conLai.length === ONBOARD_STEPS.length && (
               <p className="bong__chu" style={{ marginBottom: 8 }}>
                 {t('chat.onboardHello')}
               </p>
