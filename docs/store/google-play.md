@@ -219,13 +219,13 @@ Tersedia dalam bahasa Indonesia, Inggris, dan Vietnam.
 | Thẻ (tags) | **Để trống.** Play chỉ cho chọn trong danh sách cố định theo danh mục; tìm journal, diary, habit, budget đều không có thẻ nào. Không bắt buộc |
 | Email liên hệ | danny@joybit.one (Thu chốt 2/12/2026). Đã điền và publish trên Console |
 | Website | https://mira.joybit.one |
-| Chính sách quyền riêng tư | https://mira.joybit.one/privacy — **không** `.html` |
+| Chính sách quyền riêng tư | https://mira.joybit.one/privacy — **không** `.html`. Dòng này từng SAI so với Console: ô thật giữ `privacy.html` tới 2/12/2026 mới sửa, xem mục GA4 |
 | Xoá tài khoản (Play đòi URL riêng) | https://mira.joybit.one/delete-account — **không** `.html` |
 | Quảng cáo | Không có |
 | Đối tượng (Target audience) | **13–15, 16–17, 18+** — xem mục "Tuổi" bên dưới |
 | Xếp loại nội dung (Content rating) | Để bảng hỏi IARC tự trả. Mira sẽ ra 3+ / Everyone — đây là nhãn hiện trên trang store |
 | Tính năng tài chính (Financial features) | "Ứng dụng không có tính năng tài chính". Bắt buộc khai dù trả lời Không |
-| Mã quảng cáo (AD_ID) | Không dùng. Manifest không khai `com.google.android.gms.permission.AD_ID` |
+| Mã quảng cáo (AD_ID) | Không dùng. Từ 2/12/2026 manifest **gỡ hẳn** quyền bằng `tools:node="remove"`, vì Firebase Analytics tự kéo nó vào manifest trộn |
 | App chính phủ / sức khoẻ / tin tức | Không, cả ba |
 | Nước phát hành | Tối thiểu Việt Nam, Indonesia, Mỹ (ba thứ tiếng đã có). Founder chốt |
 | Quyền truy cập cho người duyệt | Tài khoản demo (Founder cấp riêng trong ô "App access", không ghi mật khẩu vào repo) |
@@ -276,7 +276,8 @@ Trong bảng hỏi, hai câu dễ trả lời sai:
 - Mã hoá khi truyền: Có (HTTPS).
 - Người dùng yêu cầu xoá dữ liệu: Có, ngay trong app (Thiết lập → Xoá tài khoản), xoá dây chuyền mọi bảng.
   Ô "URL xoá tài khoản" điền https://mira.joybit.one/delete-account (đã live, ba thứ tiếng).
-- Không có SDK quảng cáo, không có analytics bên thứ ba.
+- Không có SDK quảng cáo. ~~Không có analytics bên thứ ba~~ — **đã đổi 2/12/2026**: app Android
+  gửi số liệu tổng hợp cho Google Analytics for Firebase. Xem mục GA4 ở cuối file.
 - Anthropic (Claude) đọc những câu mà luật không đọc được. Anthropic xử lý thay cho Mira
   (nhà cung cấp dịch vụ), nên theo định nghĩa của Play đây KHÔNG tính là "chia sẻ"; vẫn ghi
   rõ trong chính sách riêng tư. Câu gửi đi thuộc mục "Nội dung người dùng tạo".
@@ -749,3 +750,292 @@ gặp 21/10/2026.
 > Analytics cho ba loại trên, gửi duyệt lần hai. Trước khi làm xong việc đó thì **đừng chạy
 > `do-luong` trên dữ liệu người dùng thật** — hoặc chạy thì cũng đừng dùng kết quả vào việc
 > gì, vì khai báo chưa khớp.
+
+---
+
+## GA4: bật thật, bản 4 (1.0.2) — 2/12/2026
+
+Thu chốt: *"tích hợp ga4 vào để phân tích như ant zigzag vs vessel 360; sửa nội dung khác
+tham chiếu nếu cần; làm hết & up play"*.
+
+Trước đó tôi đã nêu rằng SQL trên CSDL của chính Mira trả lời được phần lớn câu hỏi sản
+phẩm, và GA4 bắt Mira sửa ba thứ cùng lúc. Thu nghe rồi vẫn chốt làm. Ghi lại đây cho rõ:
+đây là **quyết định của Thu**, không phải suy diễn của tôi, và nó mở đường cho đo quảng cáo
+— thứ SQL thật sự không làm được.
+
+Hai dụng cụ giờ **song song, không thay nhau**:
+
+| | `do-luong` (SQL) | GA4 |
+|---|---|---|
+| Nguồn | CSDL Mira | Máy khách gửi lên |
+| Thấy được | ai đã ghi gì, ngày nào | màn nào mở, nút nào bấm, bỏ ở đâu |
+| Số nhỏ | đếm chính xác 1 người | bị chặn ngưỡng, nhóm nhỏ không hiện |
+| Quảng cáo | mù | đây mới là lý do thật để có nó |
+
+### Khuôn lấy từ đâu
+
+| Lấy gì | Từ đâu |
+|---|---|
+| Một cửa duy nhất ra plugin, app gọi `track()` chứ không gọi plugin | cả hai dự án |
+| Chỉ gửi khi `Capacitor.isNativePlatform()`, web không gửi gì | `Vessel360/code/web/src/lib/track.ts` |
+| Bọc plugin trong object (`Box`) | `vuon-ti-hon/src/platform/analytics.ts` |
+| **Mọi tham số là chuỗi** | `vuon-ti-hon/decisions/2026-11-17-app-do-luong-1-2-2.md` |
+| Tên màn theo *mẫu* route, không theo đường dẫn thật | `Vessel360` |
+| Nút tắt cho người dùng (`hub_analytics`) | `vuon-ti-hon/src/shared/track.ts` |
+| Gỡ quyền AD_ID + hai cờ meta-data | `Vessel360/.../AndroidManifest.xml` |
+
+Hai bài học của Ant Zigzag mà Vessel360 **không có**, và tôi lấy của Ant Zigzag:
+
+1. **Plugin Capacitor là proxy trả lời mọi thuộc tính, kể cả `then`.** Resolve một Promise
+   bằng chính nó thì Promise tưởng nó là thenable, gọi `FirebaseAnalytics.then()` và lỗi
+   "not implemented". Phải bọc trong object.
+2. **Plugin đổi số nguyên JS thành `Bundle.putInt`, mà Firebase chỉ nhận chuỗi / long /
+   double — kiểu int bị bỏ IM LẶNG và GA4 hiện "(not set)".** Ant Zigzag mất một bản phát
+   hành mới tìm ra. `trackParams()` đổi hết sang chuỗi tại một chỗ, và
+   `src/lib/__tests__/track.test.ts` canh không cho ai "dọn dẹp" nó về kiểu số.
+
+Vessel360's `clean()` vẫn cho số đi qua, nên **Vessel360 nhiều khả năng đang dính lỗi
+"(not set)" này**. Chưa kiểm, nhưng đáng báo sang bên đó.
+
+### Ba luật của Mira, chặt hơn cả hai dự án kia
+
+1. **Không bao giờ gửi nội dung.** Không câu người ta gõ, không tên mục, không tên mục tiêu,
+   không ghi chú. Chỉ gửi *hình dạng*: loại gì, mấy cái, thành hay không.
+2. **Không bao giờ gửi số tiền, kể cả theo dải.** Vessel360 gửi theo dải vì một tiền tệ
+   (IDR). Mira chạy vi/en/id với ba tiền tệ — "1 triệu" ở hai nước là hai chuyện, dải sẽ là
+   con số vô nghĩa đi kèm rủi ro thật. Chỉ gửi **số lượng**.
+3. **Không bao giờ gửi đường dẫn thật.** Đường dẫn lạ có thể mang theo thứ người dùng gõ,
+   nên `screenName()` trả `/unknown` chứ không trả lại chính nó.
+
+### Sự kiện
+
+`code/web/src/lib/analytics.ts` (cửa ra plugin) và `code/web/src/lib/track.ts` (từ vựng).
+
+| Nhóm | Sự kiện |
+|---|---|
+| Vào cửa | `welcome_viewed`, `welcome_done`, `welcome_skipped`, `sign_up`, `login` |
+| Ghi — phễu chính | `log_sent`, `log_read`, `log_saved`, `log_undone` |
+| Năm trụ | `habit_checked`, `goal_saved`, `revisit_answered` |
+| Cài đặt, dữ liệu | `reminder_added`, `push_toggled`, `setting_change`, `data_moved`, `account_deleted` |
+| Lỗi | `app_error` (chỉ tên chỗ hỏng, không bao giờ message) |
+
+Bỏ `kpi_viewed` và `review_opened`: `screen_view` đã trả lời đúng câu đó rồi, thêm nữa chỉ
+là đếm hai lần.
+
+Ba sự kiện đáng tiền nhất:
+
+- `log_read` kèm `source` — `ai` là một lần gọi Anthropic, `unparsed` là một lần người ta gõ
+  xong rồi thấy Mira không hiểu.
+- `log_undone` — hoàn tác nhiều là tín hiệu bộ đọc câu đọc **sai**, không phải người đổi ý.
+- `account_deleted` — ghi TRƯỚC khi xoá, vì xoá xong app rời màn ngay và sự kiện gửi sau sẽ
+  rơi mất. Con số đau nhất cũng là con số cần nhất.
+
+Cùng lý do đó, `AnalyticsCard` ghi `setting_change` **trước** khi tắt: tắt rồi thì `track`
+không gửi nữa, và lần tắt — số đáng quan tâm nhất ở thẻ đó — sẽ không bao giờ được đếm.
+
+### `isNew` trong AuthResponse: một thay đổi hợp đồng nhỏ mà cần thiết
+
+Mira không có màn đăng ký riêng — vào bằng Google lần đầu *chính là* lúc tài khoản ra đời.
+Nên chỉ máy chủ biết đây là người mới hay người quay lại. Đoán ở client (ví dụ "lần đầu trên
+máy này") là đoán sai khi cài lại hoặc dùng hai máy.
+
+Thêm `isNew?: boolean` vào `AuthResponse`; `loginWithGoogle` trả `true` đúng ở nhánh tạo mới.
+Đường tên/mật khẩu không bao giờ tạo tài khoản nên luôn là `login`.
+
+### Nút tắt, và vì sao nó nằm ngay dưới thẻ Riêng tư
+
+`code/web/src/features/me/AnalyticsCard.tsx`, chỉ hiện trong app (web không gửi gì, bày nút
+không điều khiển gì chỉ làm người ta hoang mang). Mặc định **bật**, và nói thẳng là đang bật.
+
+Đặt ngay dưới thẻ "Riêng tư" có chủ ý: người vừa đọc "không tài khoản nào khác đọc được"
+phải thấy luôn thứ Mira **có** gửi đi, và tắt được tại chỗ. Chôn nó ở đâu khác là cố tình
+làm khó.
+
+### Việc trên Firebase và GA4 (không phải mã)
+
+| Thứ | Giá trị |
+|---|---|
+| Firebase project | `norse-analyst-515914-v3` |
+| GA4 property | `norse-analyst-515914-v3`, **ID 566725512**, tài khoản Analytics `danhthu` |
+| Luồng dữ liệu Android | **16460364892**, Firebase tự tạo lúc bật |
+| Google signals | **Tắt** (mặc định). Giữ nguyên — bật là kéo dữ liệu cá nhân hoá quảng cáo của người đăng nhập Google vào, ngược hẳn bản khai |
+| Lưu dữ liệu sự kiện | **14 tháng** (mặc định là 2) |
+| Lưu dữ liệu người dùng | 14 tháng |
+| Custom dimension | 11 cái, phạm vi Event, trùng tên tham số |
+
+Property cũ `mira-37c1c (537773620)` — cái vỏ rỗng audit 2/12 tìm thấy — **không dùng lại
+được**: Firebase hiện nó mờ với chú thích "This property is already linked to another
+account". Nên property mới được tạo. Cái vỏ cũ còn đó, dọn sau cũng được, nó rỗng.
+
+**11 custom dimension đã khai:** `method`, `source`, `pillar`, `kind`, `n`, `len`,
+`answering`, `what`, `val`, `way`, `ok`.
+
+> **Hai tên đổi trước khi khai, có chủ ý:** `name` → `what`, `value` → `val`. `value` là tham
+> số **chuẩn** của GA4 cho tiền (kiểu số, đi với `currency`); nhét chuỗi vào đó là để sẵn một
+> cái bẫy cho báo cáo Monetisation. Đổi tên sau khi đã có dữ liệu là mất dữ liệu cũ, nên phải
+> đổi trước.
+
+**Lưu dữ liệu sự kiện mặc định chỉ 2 tháng.** Để nguyên thì câu "sau 8 tuần còn ai ghi
+không" không bao giờ trả lời được — tức là mất đúng thứ Mira cần nhất. Đã đổi lên 14 tháng.
+Thu muốn ít hơn thì hạ, đây là chỗ đổi một dòng.
+
+**Không nối Firebase ↔ Google Play.** Mở ra thì ba công tắc đều vô nghĩa với Mira: App
+Distribution không dùng, Crashlytics chưa có, Google Analytics ở đó chỉ chia sẻ doanh thu
+mua trong app mà Mira không có. Nối chỉ để tick ô là ký thêm một thoả thuận luồng dữ liệu
+đổi lấy số không. Để khi nào có Crashlytics hoặc có mua trong app.
+
+**Google Ads giờ đã mở** (trước ghi "Requires Google Analytics", nay là "Link"). Chưa nối —
+nối khi thật sự chạy quảng cáo.
+
+### Data safety: sửa bằng CSV, không bấm qua 5 bước
+
+Trang Data safety có **Export to CSV** và **Import from CSV**. Đây là cách đúng:
+
+1. Export → đọc bản khai **thật** dưới dạng máy đọc được (782 dòng), không phải đoán qua ảnh.
+2. Sửa file bằng script.
+3. Import → Play hỏi xác nhận "Answers already entered will be overwritten" → Import.
+4. Save draft.
+5. **Export lại và đối chiếu.** Đây mới là bước nói bản khai đã đúng chưa.
+
+Bấm tay qua 5 bước là cách tôi click trượt vào ô Analytics ngày 1/12. CSV không trượt được.
+
+Mã nhận dạng cần biết: loại dữ liệu là `PSL_DATA_TYPES_<nhóm>,<loại>`; mục đích là
+`PSL_DATA_USAGE_RESPONSES:<loại>:DATA_USAGE_COLLECTION_PURPOSE,PSL_ANALYTICS`. Loại chưa
+chọn thì **không có** khối "Data usage" trong file — phải tự dựng khối đó, lấy một loại đã
+chọn làm khuôn.
+
+**Bản khai sau khi sửa** (đã export lại để xác nhận, cả trước và sau khi gửi duyệt):
+
+| Loại dữ liệu | Mục đích |
+|---|---|
+| Name | App functionality, Account management |
+| Email address | Account management |
+| User IDs | App functionality, **Analytics**, Account management |
+| Other financial info | App functionality, **Analytics** |
+| **App activity / App interactions** (mới) | **Analytics** |
+| Other user-generated content | App functionality, **Analytics** |
+| Device or other IDs | App functionality, **Analytics** |
+
+Chia sẻ cho bên thứ ba: **0 mục đích**. Google Analytics for Firebase là bên xử lý thay cho
+Mira, Play tính là "collected" chứ không phải "shared" — cùng cách Vessel360 khai 18/11.
+
+Name và Email **không** gắn Analytics: `do-luong` không đụng tới chúng và GA4 không bao giờ
+nhận chúng. Khai thừa cũng là khai sai.
+
+`Device or other IDs` vốn đã khai từ 1/12 (khai thừa cho Web Push). Giờ nó **đúng thật**, vì
+GA4 dùng app instance ID. Câu hỏi "có nên gỡ dòng này không" trong mục Thông báo đẩy ở trên
+đã hết hiệu lực — giữ.
+
+App interactions khai **optional** chứ không required, vì có nút tắt thật ở màn Tôi. Khai
+"required" khi người dùng tắt được là nói sai về chính mình.
+
+### Một dòng trong file này đã SAI, phát hiện lúc gửi duyệt
+
+Bảng ở đầu file ghi URL chính sách riêng tư là `https://mira.joybit.one/privacy` — *"không
+`.html`"*. Mở ô thật trên Console ra thì nó đang là **`https://mira.joybit.one/privacy.html`**.
+
+`/privacy.html` trả **307 chuyển hướng** sang `/privacy`. Không chết hẳn, nhưng Play đòi URL
+"accessible worldwide", và chuyển hướng là thứ máy kiểm của Play từng vặn. Đã sửa ô thật
+thành URL sạch và gửi kèm lượt duyệt này.
+
+> Đây đúng là luật gốc của skill `phat-hanh-android`: **thứ ghi trong tài liệu không nhất
+> thiết là thứ nằm trên Console.** Bảng này được viết như một bản ghi, nhưng thực ra nó là
+> một bản *ý định* — và không ai kiểm lại. Lần sau: mỗi dòng trong bảng phải mở đúng ô đó ra
+> mà đối chiếu, hoặc ghi rõ "chưa kiểm".
+
+### Build bản 4 và kiểm cái AAB thật
+
+versionCode 3 → **4**, versionName 1.0.1 → **1.0.2** (bản này đổi hành vi, để số cũ là giấu).
+
+```
+npm run build -w web
+npx cap sync android          # phải thấy 5 plugin, có @capacitor-firebase/analytics@8.6.0
+cd android && ./gradlew.bat bundleRelease
+```
+
+`BUILD SUCCESSFUL` **không** phải bằng chứng. Mở bundle ra mà xem:
+
+```
+cp app/build/outputs/bundle/release/app-release.aab bundle.zip   # Expand-Archive từ chối .aab
+unzip -q bundle.zip
+```
+
+| Kiểm gì | Kết quả 2/12 |
+|---|---|
+| `AD_ID` trong manifest trộn | **KHÔNG** — `tools:node="remove"` ăn |
+| `ACCESS_ADSERVICES_AD_ID` | **KHÔNG** |
+| `google_analytics_adid_collection_enabled` | CÓ |
+| `..._allow_ad_personalization_signals` | CÓ |
+| versionName | 1.0.2 |
+| Plugin analytics trong assets | CÓ (`web-*.js` tách riêng) |
+
+Dòng đầu bảng là dòng quan trọng nhất: bản khai Play ghi "Advertising ID = không", và Play
+đối chiếu **manifest thật**, không đọc lời hứa. Firebase Analytics tự kéo quyền AD_ID vào,
+nên không gỡ là tự khai man mà không biết.
+
+Trên web, bản dựng tách `FirebaseAnalyticsWeb` (34 kB) thành chunk riêng; web không bao giờ
+tải nó vì `load()` chỉ `import()` khi `isNativePlatform()`. Đã kiểm trong `dist/assets/`.
+
+### Gửi duyệt: đúng bẫy 8, và chấp nhận
+
+Thứ tự đã làm, cố ý:
+
+1. Sửa chính sách riêng tư ba thứ tiếng → deploy → **curl lại bản live**.
+2. Sửa Data safety → save → export lại đối chiếu.
+3. Sửa URL chính sách riêng tư.
+4. Build bản 4 → tải lên → lưu release (chưa gửi).
+5. Gửi **một lượt** cho tất cả.
+
+Play hỏi: *"Do you want to restart your review? You've had a review in progress since
+December 2. Sending this now will cancel and restart this review, which adds to your wait
+time."* → Restart review.
+
+Mất lại thời gian chờ của lượt 1/12. Đổi lại: nếu để bản 4 lên store trước khi Data safety
+khai Analytics thì đó là khai man, và đó là thứ Play phạt nặng chứ không nhắc nhở.
+
+**Release không kèm bản 3.** Trang tạo release ghi "No app bundles from your previous release
+will be included" — đúng như cần. Lặp lại bài học vc2: bản cũ còn trong release là máy cũ
+còn nhận được nó.
+
+Cảnh báo duy nhất khi gửi: thiếu file giải mã R8. Mira không bật minify nên không có gì để
+giải mã. Không chặn, và bản 3 cũng có đúng cảnh báo này.
+
+### Mô tả store: KHÔNG phải sửa
+
+Cả ba thứ tiếng có dòng "Không quảng cáo, không bán dữ liệu cá nhân" / "No ads. Your personal
+data is never sold." Hai câu này **vẫn đúng nguyên**: GA4 không phải quảng cáo và không phải
+bán dữ liệu. Màn chào cũng vậy — "Không quảng cáo" và "Dữ liệu chỉ bạn đọc" đều còn đúng, vì
+GA4 không nhận một chữ nào trong nhật ký.
+
+Thứ **phải** sửa là câu trong chính sách riêng tư: *"không dùng công cụ theo dõi hay phân
+tích của bên thứ ba"*. Câu đó thành sai, nên đã thay bằng một mục nói thẳng Google Analytics
+for Firebase nhận gì, không nhận gì, và tắt ở đâu — thay vì xoá câu cũ rồi im lặng.
+
+Cũng đã sửa câu "các dịch vụ này không dùng dữ liệu của bạn vào việc riêng của họ" thành
+"trừ phần phân tích đã nêu ở trên, …". Một câu tổng quát đúng-trước-đây mà không sửa thì
+thành một câu sai.
+
+### `google-services.json` trong repo đang CŨ — phát hiện tình cờ
+
+Tải lại file từ Firebase rồi đối chiếu thì ra: bản trong repo chỉ có **một** vân tay (khoá
+upload `57c8c249…`), thiếu hai cái thêm hôm 1/12. Tức là bản sửa đăng nhập Google hôm đó chỉ
+được làm **trên Console**, không ai cập nhật file trong repo.
+
+Bản mới có đủ ba: `54408c24…` (dòng rác Thu bảo để nguyên), `12d2d392…` (SHA-1 thật của khoá
+ký Play), `57c8c249…` (khoá upload).
+
+> Luật rút ra: sửa vân tay trên Firebase thì **tải lại `google-services.json` ngay trong cùng
+> phiên**. Không thì repo và Console lệch nhau im lặng cho tới lần build sau.
+
+### Còn lại
+
+- [ ] Kiểm sự kiện tới nơi, trên máy thật:
+      `adb shell setprop debug.firebase.analytics.app one.joybit.mira` rồi mở Firebase →
+      DebugView. Tắt bằng `... .none.`. **Chưa làm** — chưa cài bản 4 lên máy nào.
+      Cho tới khi làm, chưa có bằng chứng sự kiện thật sự đi tới GA4.
+- [ ] Báo sang Vessel360 chuyện `clean()` cho số đi qua (nhiều khả năng đang "(not set)").
+- [ ] Tắt Cloudflare Web Analytics cho mira.joybit.one. Giờ càng nên: chính sách đã nói rõ
+      *"trang web không gửi gì cho Google Analytics"*, mà Cloudflare vẫn chèn beacon riêng
+      của nó, hiện chỉ bị CSP chặn. CSP là hàng rào, không phải lời hứa.
+- [ ] Dọn property GA4 rỗng `mira-37c1c (537773620)`.
+- [ ] Bảng khai ở đầu file: mở từng ô trên Console đối chiếu, đánh dấu dòng nào chưa kiểm.
