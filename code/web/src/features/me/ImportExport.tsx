@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { store } from '../../lib/store';
+import { track } from '../../lib/track';
 import { today } from '../../lib/date';
 import { t } from '../../i18n';
 
@@ -78,6 +79,7 @@ export function ImportExport() {
     setLoi(null);
     try {
       const k = await store.importAll(awaitingAnswer.raw);
+      track('data_moved', { way: 'import', ok: true });
       setChoNhan(null);
       setXong(
         t('me.imported', {
@@ -108,6 +110,7 @@ export function ImportExport() {
     setLoi(null);
     try {
       const bo = await store.exportAll();
+      track('data_moved', { way: 'export', ok: true });
       const url = URL.createObjectURL(new Blob([JSON.stringify(bo)], { type: 'application/json' }));
       const a = document.createElement('a');
       a.href = url;

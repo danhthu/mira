@@ -1,5 +1,6 @@
 import type { Moment } from '@mira/contract';
 import { store } from '../../lib/store';
+import { track } from '../../lib/track';
 import { labelDay } from '../../lib/date';
 import { t } from '../../i18n';
 
@@ -27,6 +28,8 @@ export function DueSalt({
 
   async function answer(id: string, value: (typeof ANSWERS)[number][0]): Promise<void> {
     await store.answerRevisit(id, value);
+    // `value` là một trong các đáp án cố định của Mira, không phải chữ người ta viết.
+    track('revisit_answered', { kind: value });
     onAnswered();
   }
 

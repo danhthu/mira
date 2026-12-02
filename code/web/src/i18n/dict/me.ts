@@ -11,6 +11,13 @@ export const vi = {
   privacyBody:
     'Dữ liệu của bạn nằm trên máy chủ Mira, gắn với tài khoản này. Không tài khoản nào khác đọc được.',
   hourglassOff: 'Đồng hồ cát đang tắt. Mira không đếm ngược đời bạn trừ khi bạn tự bật.',
+  // Đo lường (GA4) — chỉ hiện trong app Android, web không gửi gì
+  analyticsTitle: 'Giúp Mira tốt hơn',
+  analyticsBody:
+    'Mira đếm xem màn nào được mở, bao nhiêu câu bộ đọc hiểu được, trụ nào có người dùng. Không gửi câu bạn gõ, không gửi tên mục, không gửi số tiền. Không ai đọc được nhật ký của bạn từ đây.',
+  analyticsOnNow: 'Đang bật. Cảm ơn bạn — số này là thứ cho Mira biết nên sửa chỗ nào.',
+  analyticsOffNow: 'Đang tắt. Mira không gửi gì về cách bạn dùng app.',
+  analyticsRestart: 'Đổi xong thì có hiệu lực đầy đủ từ lần mở app sau.',
   // DeleteAccount
   deleteTitle: 'Xoá tài khoản',
   deleteFailed: 'Không xoá được. Thử lại sau.',
@@ -107,6 +114,12 @@ export const en: Record<keyof typeof vi, string> = {
   privacyBody:
     'Your data lives on the Mira server, tied to this account. No other account can read it.',
   hourglassOff: "The hourglass is off. Mira won't count down your life unless you turn it on.",
+  analyticsTitle: 'Help make Mira better',
+  analyticsBody:
+    "Mira counts which screens get opened, how many lines the reader understands, which parts get used. It never sends what you typed, never the names you gave things, never any amount. Nobody can read your journal from this.",
+  analyticsOnNow: "On. Thank you — these counts are how Mira learns what to fix.",
+  analyticsOffNow: "Off. Mira sends nothing about how you use the app.",
+  analyticsRestart: 'Changes take full effect the next time you open the app.',
   deleteTitle: 'Delete account',
   deleteFailed: "Couldn't delete. Try again later.",
   deleteIntro:
@@ -201,6 +214,12 @@ export const id: Record<keyof typeof vi, string> = {
     'Data Anda tersimpan di server Mira, terikat pada akun ini. Akun lain tidak bisa membacanya.',
   hourglassOff:
     'Jam pasir sedang mati. Mira tidak menghitung mundur hidup Anda kecuali Anda sendiri menyalakannya.',
+  analyticsTitle: 'Bantu Mira jadi lebih baik',
+  analyticsBody:
+    'Mira menghitung layar mana yang dibuka, berapa kalimat yang terbaca, bagian mana yang dipakai. Tidak pernah mengirim kalimat yang Anda ketik, tidak nama yang Anda beri, tidak nominal apa pun. Tidak ada yang bisa membaca catatan Anda dari sini.',
+  analyticsOnNow: 'Aktif. Terima kasih — angka inilah yang memberi tahu Mira apa yang perlu diperbaiki.',
+  analyticsOffNow: 'Mati. Mira tidak mengirim apa pun tentang cara Anda memakai aplikasi.',
+  analyticsRestart: 'Perubahan berlaku penuh saat Anda membuka aplikasi berikutnya.',
   deleteTitle: 'Hapus akun',
   deleteFailed: 'Gagal menghapus. Coba lagi nanti.',
   deleteIntro:

@@ -8,6 +8,8 @@ import { ImportExport } from './ImportExport';
 import { ReminderSettings } from './ReminderSettings';
 import { InstallCard } from './InstallCard';
 import { DeleteAccount } from './DeleteAccount';
+import { AnalyticsCard } from './AnalyticsCard';
+import { track } from '../../lib/track';
 
 /**
  * Màn Tôi. Bốn việc: trả lời những hạt muối tới hạn, đặt giờ nhắc, mang dữ liệu vào ra,
@@ -55,7 +57,9 @@ export function MeScreen({
               type="button"
               aria-pressed={l === curLang}
               onClick={() => {
-                if (l !== curLang) setLang(l);
+                if (l === curLang) return;
+                track('setting_change', { what: 'lang', val: l });
+                setLang(l);
               }}
             >
               {LANG_NAME[l]}
@@ -74,6 +78,7 @@ export function MeScreen({
               aria-pressed={c === curCurrency}
               onClick={() => {
                 if (c === curCurrency) return;
+                track('setting_change', { what: 'currency', val: c });
                 setCurrency(c);
                 window.location.reload();
               }}
@@ -112,6 +117,10 @@ export function MeScreen({
           {t('me.hourglassOff')}
         </p>
       </div>
+
+      {/* Ngay dưới thẻ Riêng tư, không chôn ở đâu khác: người vừa đọc "chỉ bạn đọc được"
+          phải thấy luôn thứ Mira có gửi đi, và tắt được tại chỗ. */}
+      <AnalyticsCard />
 
       <DeleteAccount username={user.username} onDeleted={onSignOut} />
     </div>

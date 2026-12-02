@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import type { User } from '@mira/contract';
 import { TabBar } from '../ui/TabBar';
 import { AlertHost } from '../ui/AlertHost';
@@ -23,7 +23,20 @@ import { MonthsScreen } from '../features/money/MonthsScreen';
 import { FinOverviewScreen } from '../features/money/FinOverviewScreen';
 import { hasToken, closeSession } from '../lib/session';
 import { store } from '../lib/store';
+import { trackScreen } from '../lib/track';
 import { t } from '../i18n';
+
+/**
+ * Ghi tên màn cho GA4. Phải nằm *trong* router, vì `useLocation` chỉ có nghĩa ở đó.
+ * Vẽ ra `null`: nó không phải một phần giao diện, chỉ là một cái tai nghe đường dẫn.
+ */
+function ScreenTracker() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    trackScreen(pathname);
+  }, [pathname]);
+  return null;
+}
 
 /**
  * Ba trạng thái, không phải hai. Trước đây chỉ có "có user" và "không có user" vì user
@@ -93,6 +106,7 @@ export function App() {
   return (
     <BrowserRouter>
       <div className="screen">
+        <ScreenTracker />
         <NetNotice />
         <Routes>
           {/* Màn đầu là chat: đây là chỗ GÕ. Màn tóm tắt cũ /tom-tat đã bỏ (28/11/2026, audit):

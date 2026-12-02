@@ -14,6 +14,22 @@
       },
       "oauth_client": [
         {
+          "client_id": "585229756791-4897iq8v21m730kb2q67f35mei7vhgr3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "one.joybit.mira",
+            "certificate_hash": "54408c2413a19abae5661067a80d28bdcccd3ee6"
+          }
+        },
+        {
+          "client_id": "585229756791-b6as0h11fh89jjspnaseiqc0m56gvi5j.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "one.joybit.mira",
+            "certificate_hash": "12d2d392c96f42e07ca459ca97e924b281ffa75e"
+          }
+        },
+        {
           "client_id": "585229756791-fegg95kf7ck9pl8qrr230hoombku01go.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {

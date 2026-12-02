@@ -22,6 +22,7 @@ import {
   saveSkipped,
 } from '../../lib/onboarding';
 import { oldGrainCaption, oldGrainRange, pickOldGrain } from '../../lib/oldGrain';
+import { lenBand, track } from '../../lib/track';
 import { EditWritten } from './EditWritten';
 import { afterMoney, afterTime } from '../../ui/AlertHost';
 import './Chat.css';
@@ -101,6 +102,20 @@ interface WriteTrace {
   readonly moneyLevel: { readonly month: string; readonly previous: MoneyMonthUpdate }[];
   /** Id bản ghi theo vị trí ý trong `yChi`, để chạm một thẻ là mở đúng mục mà sửa. */
   readonly byIndex: Record<number, string>;
+}
+
+/**
+ * Mỗi trụ ghi được mấy mục. Dùng cho GA4 — chỉ **số lượng**, không id, không nội dung,
+ * không số tiền. Trụ nào trống thì không gửi gì, đừng làm loãng báo cáo bằng số 0.
+ */
+function pillarCounts(veT: WriteTrace): [string, number][] {
+  const n: [string, number][] = [
+    ['time', veT.time.length],
+    ['grain', veT.grain.length],
+    ['reminder', veT.reminder.length],
+    ['money', veT.money.length + veT.moneyLevel.length],
+  ];
+  return n.filter(([, c]) => c > 0);
 }
 
 /** Khoảng ngày dùng để rút phím Ghi nhanh. Hai tuần: đủ thấy nếp, chưa kịp nguội. */
@@ -324,6 +339,8 @@ export function ChatScreen() {
     const text = cau.trim();
     if (text === '' || reading) return;
     setCau('');
+    // Chỉ gửi ĐỘ DÀI câu, không bao giờ gửi câu. Xem ba luật ở đầu `lib/track.ts`.
+    track('log_sent', { len: lenBand(text), answering: buoc !== null });
     setDong((d) => [...d, { id: (lineCounter += 1), ai: 'toi', chu: text }]);
 
     // Đang được hỏi mà đáp "không" thì đó là câu trả lời, không phải một dòng nhật ký.
@@ -345,6 +362,9 @@ export function ChatScreen() {
         const lan2 = await store.doc(`${dangHoi.prefix} ${text}`, day);
         if (ghiDuoc(lan2)) ketQua = lan2;
       }
+      // `source` là thứ đáng tiền nhất trong cả bộ số: `ai` là một lần gọi Anthropic,
+      // `unparsed` là một lần người ta gõ xong rồi thấy Mira không hiểu.
+      track('log_read', { source: ketQua.source, n: ketQua.yChi.length });
       const id = (lineCounter += 1);
       const canSave = ketQua.yChi.some(
         (y) =>
@@ -356,6 +376,8 @@ export function ChatScreen() {
       // Ghi ngay, không chờ bấm nút. Đổi lại phải có đường gỡ: xem `ghi`.
       if (canSave) void ghi(id, ketQua.yChi);
     } catch (cause: unknown) {
+      // Chỉ tên chỗ hỏng, không bao giờ message: message có thể mang theo chữ người dùng gõ.
+      track('app_error', { what: 'read' });
       setDong((d) => [
         ...d,
         {
@@ -459,8 +481,12 @@ export function ChatScreen() {
         }
       }
       setDong((d) => d.map((x) => (x.id === id ? { ...x, saved: true, saving: false, veT } : x)));
+      // Một sự kiện cho mỗi trụ có ghi được gì, kèm số lượng. Đây là câu trả lời cho
+      // "trụ nào thực sự có người dùng" — số lượng, không bao giờ nội dung hay số tiền.
+      pillarCounts(veT).forEach(([pillar, n]) => track('log_saved', { pillar, n }));
       for (const f of daGhi) f();
     } catch (cause: unknown) {
+      track('app_error', { what: 'save' });
       // Hỏng giữa chừng: phần đã ghi vẫn còn, nên phải nói ra và vẫn cho gỡ phần đó.
       setDong((d) =>
         d.map((x) =>
@@ -534,6 +560,8 @@ export function ChatScreen() {
     for (const nhacId of veT.reminder) await store.deleteReminder(nhacId);
     for (const id of veT.money) await store.deleteMoneyEntry(id);
     for (const t of veT.moneyLevel) await store.saveMoney(t.month, t.previous);
+    // Hoàn tác nhiều là tín hiệu bộ đọc câu đọc sai, không phải tín hiệu người ta đổi ý.
+    track('log_undone', { n: pillarCounts(veT).reduce((s, [, c]) => s + c, 0) });
     setDong((d) => d.map((x) => (x.id === id ? { ...x, undone: true } : x)));
     tomTat.reload();
   }

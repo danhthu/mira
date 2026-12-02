@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { JourneyNav } from '../../ui/JourneyNav';
 import { GOAL_TIER_CAP, type Goal, type GoalArea, type GoalTier } from '@mira/contract';
 import { store } from '../../lib/store';
+import { track } from '../../lib/track';
 import { useAsync } from '../../lib/useAsync';
 import { addDays, today, weekStartOf } from '../../lib/date';
 import { weekStarts, weeklySeries } from '../../lib/weekly';
@@ -119,6 +120,9 @@ export function GoalScreen() {
     if (title.trim() === '' || !Number.isInteger(weeklyMinutes) || weeklyMinutes <= 0) return;
     try {
       await store.createGoal({ tier, title, weeklyMinutes, area });
+      // `tier` và `area` là hằng trong mã (bậc và vùng đời), không phải chữ người dùng gõ.
+      // `title` thì tuyệt đối không gửi.
+      track('goal_saved', { kind: tier, what: area ?? 'none' });
       setTitle('');
       setError(null);
       setMoKhay(false);

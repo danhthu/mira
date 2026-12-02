@@ -4,6 +4,7 @@ import { store } from '../../lib/store';
 import { openSession } from '../../lib/session';
 import { googleEnabled, isNative, nativeGoogleIdToken, renderGoogleButton } from '../../lib/google';
 import { devLogin, devLoginReady, devLoginUser } from '../../lib/devLogin';
+import { track } from '../../lib/track';
 import { t } from '../../i18n';
 import { LangSwitch } from './LangSwitch';
 
@@ -35,6 +36,9 @@ export function AuthScreen({ onSignIn }: { readonly onSignIn: (user: User) => vo
       .google({ idToken })
       .then((kq) => {
         openSession(kq.token);
+        // Mira không có màn đăng ký riêng, nên chỉ máy chủ biết đây là người mới hay
+        // người quay lại (`isNew` trong AuthResponse). Đoán ở client là đoán sai.
+        track(kq.isNew === true ? 'sign_up' : 'login', { method: 'google' });
         onSignIn(kq.user);
       })
       .catch((cause: unknown) => {
@@ -78,6 +82,9 @@ export function AuthScreen({ onSignIn }: { readonly onSignIn: (user: User) => vo
     try {
       const kq = await store.login({ username: username.trim(), password });
       openSession(kq.token);
+      // Đường tên/mật khẩu không bao giờ tạo tài khoản — tài khoản đến từ Google hoặc
+      // từ công cụ dòng lệnh — nên ở đây luôn là `login`.
+      track('login', { method: 'username' });
       setPassword('');
       onSignIn(kq.user);
     } catch (cause: unknown) {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { store } from '../../lib/store';
 import { closeSession } from '../../lib/session';
+import { track } from '../../lib/track';
 import { googleSignOut } from '../../lib/google';
 import { turnOff } from '../../lib/push';
 import { t } from '../../i18n';
@@ -31,6 +32,9 @@ export function DeleteAccount({
     try {
       // Tắt thông báo trên máy này trước: tài khoản mất rồi thì không còn ai để gọi.
       await turnOff().catch(() => undefined);
+      // Ghi TRƯỚC khi xoá: xoá xong là app rời màn này ngay, sự kiện gửi sau sẽ rơi mất.
+      // Đây là con số đau nhất và cũng là con số cần nhất.
+      track('account_deleted');
       await store.deleteAccount(go.trim());
       closeSession();
       googleSignOut();

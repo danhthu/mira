@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { MomentKind } from '@mira/contract';
 import { grainDot } from '../../lib/grain';
 import { minutes } from '../../lib/format';
 import { t } from '../../i18n';
 import { LangSwitch } from './LangSwitch';
+import { track } from '../../lib/track';
 import './WelcomeScreen.css';
 
 /**
@@ -39,6 +40,11 @@ export function WelcomeScreen({ onSignIn }: { readonly onSignIn: () => void }) {
   const ray = useRef<HTMLDivElement>(null);
   /** Trang đang cuộn tới, hoặc null khi đang đứng yên. Xem `khiCuon` để biết tại sao cần. */
   const dich = useRef<number | null>(null);
+
+  // Một lần mỗi lần dựng màn. Đây là đỉnh phễu: ai mở app mà chưa có tài khoản.
+  useEffect(() => {
+    track('welcome_viewed');
+  }, []);
 
   const den = (i: number) => {
     const k = Math.max(0, Math.min(PAGE_COUNT - 1, i));
@@ -181,11 +187,27 @@ export function WelcomeScreen({ onSignIn }: { readonly onSignIn: () => void }) {
         <button
           type="button"
           className="wel__go"
-          onClick={() => (last ? onSignIn() : den(idx + 1))}
+          onClick={() => {
+            if (last) {
+              track('welcome_done');
+              onSignIn();
+            } else {
+              den(idx + 1);
+            }
+          }}
         >
           {last ? t('auth.start') : t('auth.next')}
         </button>
-        <button type="button" className="wel__link" onClick={onSignIn}>
+        <button
+          type="button"
+          className="wel__link"
+          onClick={() => {
+            // Bấm thẳng "đã có tài khoản" là BỎ QUA lời chào, không phải xem hết.
+            // Hai cái gộp làm một thì không bao giờ biết lời chào có ai đọc không.
+            track('welcome_skipped', { n: idx + 1 });
+            onSignIn();
+          }}
+        >
           {t('auth.haveAccount')} <b>{t('auth.signIn')}</b>
         </button>
         <p

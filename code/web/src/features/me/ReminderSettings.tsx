@@ -9,6 +9,7 @@
 import { useState } from 'react';
 import { REMINDER_CAP, type Reminder } from '@mira/contract';
 import { store } from '../../lib/store';
+import { track } from '../../lib/track';
 import { useAsync } from '../../lib/useAsync';
 import { today, weekdayShort } from '../../lib/date';
 import { t } from '../../i18n';
@@ -41,6 +42,8 @@ export function ReminderSettings() {
     setLoiNen(null);
     try {
       await store.createReminder({ at: gio, days, text: loi.trim() === '' ? null : loi.trim() });
+      // Giờ nhắc và số ngày trong tuần. KHÔNG gửi `loi` — đó là chữ người ta tự viết.
+      track('reminder_added', { val: gio, n: days.length });
       setMoGo(false);
       setLoi('');
       state.reload();

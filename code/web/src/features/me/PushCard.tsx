@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { store } from '../../lib/store';
+import { track } from '../../lib/track';
 import { pushState, turnOff, turnOn, type PushState } from '../../lib/push';
 import { t } from '../../i18n';
 
@@ -31,7 +32,11 @@ export function PushCard() {
     setBusy(true);
     setMsg(null);
     try {
-      setSt(st === 'on' ? await turnOff() : await turnOn());
+      const moi = st === 'on' ? await turnOff() : await turnOn();
+      setSt(moi);
+      // Thông báo đẩy là đòn bẩy giữ chân mạnh nhất Mira có. Cần biết bao nhiêu người bật
+      // thật, và bao nhiêu người bật xong lại tắt.
+      track('push_toggled', { val: moi, ok: moi === 'on' });
     } catch (e: unknown) {
       setMsg(e instanceof Error ? e.message : t('me.pushToggleFailed'));
     } finally {

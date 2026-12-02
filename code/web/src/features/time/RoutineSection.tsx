@@ -7,6 +7,7 @@ import {
   type TimeBucket,
 } from '@mira/contract';
 import { store } from '../../lib/store';
+import { track } from '../../lib/track';
 import { minutes as fmtMinutes } from '../../lib/format';
 import { GOLDEN_HOURS } from '../../lib/features';
 import { weekdayShort } from '../../lib/date';
@@ -88,6 +89,7 @@ function DayRow({ x, onChanged }: { readonly x: RoutineDay; readonly onChanged: 
 
   const bam = (): void => {
     setDangChay(true);
+    track('habit_checked', { kind: boQua ? 'unskip' : 'skip' });
     const viec = boQua
       ? store.unskipRoutineDay(x.routineId, x.date)
       : store.skipRoutineDay(x.routineId, x.date);
