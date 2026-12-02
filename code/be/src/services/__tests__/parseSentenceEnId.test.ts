@@ -338,3 +338,30 @@ describe('tiền rút gọn k / m / b — chung cả ba tiếng (Founder chốt 
     expect((tien('vi', 'vốn tự có 3tr') as { why: string }).why).toContain('tài sản ròng 3m');
   });
 });
+
+describe('tự nhận tiếng: app một tiếng, câu gõ tiếng khác (1/12/2026)', () => {
+  const kind = (lang: Lang, cau: string) => {
+    const r = doc(lang, cau);
+    const y = r.yChi[0] as unknown as Record<string, unknown> | undefined;
+    return r.source === 'unparsed' ? 'unparsed' : `${String(y?.['kind'])}:${String(y?.['bucket'] ?? y?.['cell'] ?? y?.['grain'] ?? '')}`;
+  };
+  it.each([
+    ['en', 'makan siang 35rb', 'money:monthlyExpense'],
+    ['en', 'rapat 2 jam', 'time:work'],
+    ['id', 'lunch $12', 'money:monthlyExpense'],
+    ['id', 'meeting 2 hours', 'time:work'],
+    ['vi', 'meeting 2 hours', 'time:work'],
+    ['vi', 'makan siang 35rb', 'money:monthlyExpense'],
+    ['vi', 'played with my kid 1 hour', 'time:family'],
+    ['en', 'ăn trưa 60k', 'money:monthlyExpense'],
+    ['id', 'chơi với con 1 tiếng', 'time:family'],
+    ['vi', 'so happy today', 'grain:candy'],
+    ['en', 'hari ini sedih banget', 'grain:salt'],
+  ] as const)('[%s] %s → %s', (lang, cau, want) => {
+    expect(kind(lang, cau)).toBe(want);
+  });
+
+  it('không nhận hạt từ bộ lạ khi câu không có dấu hiệu tiếng đó', () => {
+    expect(doc('en', 'I am home').yChi.some((y) => y.kind === 'grain')).toBe(false);
+  });
+});

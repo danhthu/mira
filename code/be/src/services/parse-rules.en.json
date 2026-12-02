@@ -166,7 +166,6 @@
         "scrolled",
         "scroll",
         "doomscrolling",
-        "phone",
         "on my phone",
         "social media",
         "facebook",
@@ -191,7 +190,11 @@
         "movie",
         "movies",
         "watched a movie",
-        "watched movies"
+        "watched movies",
+        "scrolling my phone",
+        "scrolled my phone",
+        "phone scrolling",
+        "on my phone all"
       ]
     },
     {

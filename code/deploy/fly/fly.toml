@@ -27,6 +27,8 @@ primary_region = "sin"
   CORS_ORIGINS = "https://mira.joybit.one,https://localhost,capacitor://localhost,http://localhost"
   WAKING_HOURS_PER_DAY = "16"
   VAPID_SUBJECT = "https://mira.joybit.one"
+  # Mô hình đọc câu khó (services/aiParse.ts). Founder chọn Sonnet 5.5 ngày 1/12/2026.
+  CHAT_MODEL = "claude-sonnet-5-5"
 
 [http_service]
   internal_port = 8787

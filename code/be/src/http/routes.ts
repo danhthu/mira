@@ -43,7 +43,8 @@ import { login, loginWithGoogle } from '../services/auth';
 import { importSnapshot } from '../services/importSnapshot';
 import { exportSnapshot } from '../services/exportSnapshot';
 import { runRoutines, endRoutine, unskipDay, createRoutine, skipDay } from '../services/routine';
-import { parseByRules } from '../services/parseSentence';
+import { parseByRules, rulesAreWeak, type ParseResult } from '../services/parseSentence';
+import { parseWithAi } from '../services/aiParse';
 import {
   archiveCategory,
   readCategory,
@@ -242,7 +243,15 @@ const postDoc: Handler = async (req, deps, userId) => {
   // Founder chốt bỏ hẳn đường đó. Nghĩa là luật phải gánh hết, nên luật đã đổi: thời
   // lượng cộng tên việc là đủ ghi, ô thì đoán và nói rõ là đoán. Còn lại mới trả 'chiu',
   // và lúc đó client nói một câu tiếng người chứ không đọc tên biến môi trường.
-  const kq = parseByRules(cau, bc, langFromHeader(req.headers['accept-language']));
+  let kq: ParseResult = parseByRules(cau, bc, langFromHeader(req.headers['accept-language']));
+
+  // LỐI AI (1/12/2026, theo ý Founder): luật đọc được thì dùng luật. Luật chịu, hoặc chỉ
+  // ra mảnh câu không rõ, thì nhờ Claude đọc lại và trả JSON (services/aiParse.ts). Không
+  // có khoá, lỗi mạng hay Claude cũng không ra gì thì giữ nguyên kết quả của luật.
+  if (rulesAreWeak(kq)) {
+    const ai = await parseWithAi(cau, homNay);
+    if (ai !== null && ai.length > 0) kq = { yChi: ai, source: 'ai' };
+  }
 
   // Ghi lại ĐÚNG câu mà luật không đọc nổi.
   //
