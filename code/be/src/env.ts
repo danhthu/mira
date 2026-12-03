@@ -62,6 +62,17 @@ export const env = {
     privateKey: process.env['VAPID_PRIVATE_KEY'] ?? '',
     subject: process.env['VAPID_SUBJECT'] ?? 'https://mira.joybit.one',
   },
+  /**
+   * Tên đăng nhập được xem trang Quản trị (`GET /admin/chi-so`), ngăn bằng dấu phẩy.
+   *
+   * **Rỗng nghĩa là không ai**, không phải mọi người: máy chủ chưa đặt `ADMIN_USERS` thì
+   * endpoint trả 403 cho cả Founder. Mặc định mở là cái sai không ai nhìn thấy cho tới
+   * lúc có người lạ đọc được số của cả sản phẩm.
+   *
+   * So theo username chứ không theo email, vì Mira cho đăng nhập bằng tên riêng và
+   * những tài khoản đó không có email — khoá so sánh rỗng thì sớm muộn cũng cho lọt.
+   */
+  adminUsers: list(process.env['ADMIN_USERS']),
   /** Có cấu hình CSDL chưa — thiếu thì máy chủ không khởi động được. */
   hasDatabase:
     (process.env['DATABASE_URL'] ?? '') !== '' ||

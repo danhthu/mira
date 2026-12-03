@@ -1,0 +1,229 @@
+/*
+ * Trang Quản trị. Khuôn lấy từ `admin.css` của PUKATO — cùng tên lớp (`adm-*`), cùng
+ * cách dựng thẻ số và bảng có thanh — để hai sản phẩm đọc giống nhau khi Founder mở
+ * cạnh nhau. Giá trị màu và bán kính thì dùng token của Mira, không chép hex của PUKATO.
+ *
+ * MỘT LUẬT RIÊNG CỦA TRANG NÀY: KHÔNG CAM, KHÔNG ĐỎ.
+ *
+ * Luật màu của Mira (xem đầu `styles/tokens.css`) nói hổ phách nghĩa là lãng phí và đỏ
+ * nghĩa là thâm hụt. Trang này có những con số nghe như tin xấu — "im lặng cả kỳ", "Mira
+ * chịu không đọc được" — và phản xạ đầu tiên là tô vàng chúng. Không tô. Màu ở Mira là
+ * một phần nghĩa; mang hổ phách sang đây để báo "chỉ số kém" là làm loãng đúng cái màu
+ * đang nói "đời ông trôi chỗ này" ở màn Thời gian. Trang này dùng chữ để nói tin xấu.
+ */
+
+.adm {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 20px 16px 64px;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm h1 {
+  font-size: var(--fs-3xl);
+  margin: 0 0 4px;
+  color: var(--fg);
+}
+
+.adm h2 {
+  font-size: var(--fs-lg);
+  margin: 28px 0 10px;
+  color: var(--fg);
+}
+
+.adm-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--fs-sm);
+  color: var(--fg-dim);
+  margin: 10px 0 16px;
+}
+
+.adm-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.adm-actions select {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  background: var(--surface);
+  color: var(--fg);
+  font-size: var(--fs-md);
+}
+
+.adm-btn {
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 8px 14px;
+  background: var(--brand);
+  color: var(--surface);
+  font-weight: 600;
+  font-size: var(--fs-md);
+  cursor: pointer;
+}
+
+.adm-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.adm-btn--ghost {
+  background: var(--surface);
+  color: var(--brand-ink);
+  border: 1px solid var(--line);
+}
+
+.adm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.adm-tile {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+}
+
+.adm-tile-label {
+  font-size: var(--fs-sm);
+  color: var(--fg-dim);
+}
+
+.adm-tile-value {
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--fg);
+  margin: 4px 0 2px;
+}
+
+.adm-tile-sub {
+  font-size: var(--fs-xs);
+  color: var(--fg-faint);
+}
+
+.adm-scroll {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.adm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.adm-table th,
+.adm-table td {
+  padding: 8px 10px;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+
+.adm-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.adm-table th:first-child,
+.adm-table td:first-child {
+  text-align: left;
+}
+
+.adm-table th {
+  color: var(--fg-dim);
+  font-weight: 600;
+}
+
+/* Thanh nằm sau con số chứ không thay con số: bảng vẫn đọc được khi in ra giấy. */
+.adm-cell-bar {
+  position: relative;
+  display: inline-block;
+  min-width: 96px;
+  text-align: right;
+}
+
+.adm-cell-bar i {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 8px;
+  margin-top: -4px;
+  max-width: 64px;
+  border-radius: 4px;
+  background: var(--brand);
+  opacity: 0.32;
+}
+
+.adm-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.adm-kv-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 6px 16px 10px;
+}
+
+.adm-kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-md);
+  color: var(--fg);
+}
+
+.adm-kv:last-child {
+  border-bottom: 0;
+}
+
+.adm-kv span:last-child {
+  color: var(--fg-dim);
+  white-space: nowrap;
+}
+
+.adm-note {
+  font-size: var(--fs-sm);
+  color: var(--fg-dim);
+  line-height: 1.6;
+  margin: 18px 0 0;
+}
+
+/* Cảnh báo mẫu nhỏ. Nền chàm nhạt, KHÔNG phải vàng — xem luật ở đầu file. */
+.adm-mong {
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  margin: 0 0 16px;
+}
+
+.adm-err {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  font-size: var(--fs-md);
+  color: var(--fg);
+  line-height: 1.6;
+}
+
+.adm-err a {
+  color: var(--brand-ink);
+}

@@ -32,6 +32,7 @@ async function main(): Promise<void> {
     env.wakingHoursPerDay * 60 * 7,
     env.googleClientId,
     env.push,
+    env.adminUsers,
   );
   const app = buildApp({
     deps,

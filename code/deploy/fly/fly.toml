@@ -29,6 +29,13 @@ primary_region = "sin"
   VAPID_SUBJECT = "https://mira.joybit.one"
   # Mô hình đọc câu khó (services/aiParse.ts). Founder chọn Sonnet 5.5 ngày 1/12/2026.
   CHAT_MODEL = "claude-sonnet-5-5"
+  # Tên đăng nhập xem được trang Quản trị `/quan-tri` (3/12/2026). Để ở [env] chứ không
+  # ở secrets vì đây không phải bí mật: `danhthu` đã nằm công khai trong repo (nó là tài
+  # khoản mẫu bị loại khỏi mọi con số, xem services/chiSoQuanTri.ts). Thứ bí mật là mật
+  # khẩu của tài khoản đó, và nó không ở đây.
+  #
+  # Rỗng hoặc thiếu biến này thì endpoint trả 403 cho tất cả — mặc định là đóng.
+  ADMIN_USERS = "danhthu"
 
 [http_service]
   internal_port = 8787

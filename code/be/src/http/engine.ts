@@ -66,6 +66,8 @@ export interface AppDeps {
   readonly push: PushRepository;
   /** Khoá VAPID. Rỗng = không đẩy. */
   readonly pushConfig: PushConfig;
+  /** Tên đăng nhập được xem trang Quản trị. Rỗng = không ai, xem `env.adminUsers`. */
+  readonly adminUsers: readonly string[];
 }
 
 export function buildDeps(
@@ -75,6 +77,7 @@ export function buildDeps(
   wakingMinutesPerWeek: number | undefined,
   googleClientId: string,
   pushConfig: PushConfig = { publicKey: '', privateKey: '', subject: '' },
+  adminUsers: readonly string[] = [],
 ): AppDeps {
   const users = new UserRepository(db);
   return {
@@ -95,6 +98,7 @@ export function buildDeps(
     auth: { users, jwtSecret, ttlSeconds, googleClientId },
     push: new PushRepository(db),
     pushConfig,
+    adminUsers,
   };
 }
 

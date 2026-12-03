@@ -2,6 +2,11 @@
  * Bảng route. Mỗi operation trong `code/contract/openapi.yaml` có đúng một handler ở đây.
  * Thứ tự trong mỗi handler: đọc tham số (400) → gọi service (404/409) → trả kết quả.
  *
+ * Ngoại lệ duy nhất là `/admin/chi-so`: nó **không** có trong hợp đồng, và đó là chủ ý.
+ * Hợp đồng mô tả API của app — thứ máy khách Android và web gọi; trang Quản trị là công
+ * cụ nội bộ của Founder, hình dạng dữ liệu đổi lúc nào cũng được mà không phải phát hành
+ * lại hợp đồng. Đổi lại, nó không có kiểu sinh tự động, nên kiểu bên web phải khớp tay.
+ *
  * Không có endpoint nào trả về điểm số, chuỗi ngày hay xếp hạng — đó là ràng buộc cứng
  * của sản phẩm, không phải chuyện còn thiếu.
  */
@@ -55,6 +60,7 @@ import { createReminder, updateReminder, deleteReminder, skipReminder } from '..
 import { pushEnabled, readSubscription, sendTo } from '../services/push';
 import { deleteAccount } from '../services/deleteAccount';
 import { getTargets, putTargets } from '../services/targets';
+import { chiSoQuanTri, docCuaSo, khongDuQuyen, laQuanTri } from '../services/chiSoQuanTri';
 import { checkRateLimit, resetCounter, PARSE_THRESHOLD } from './rateLimit';
 import type { Money } from '../entities/Money';
 
@@ -918,6 +924,20 @@ const postImport: Handler = async (req, deps, userId) => {
   return { status: 200, body: ketQua };
 };
 
+// ─────────────────────────────────────────────────────── quản trị
+
+/**
+ * Chỉ số tổng hợp cho trang Quản trị. CHỈ SỐ TỔNG HỢP, chỉ SELECT — xem luật trong
+ * `services/chiSoQuanTri.ts`. Đây là endpoint duy nhất đọc dữ liệu của người khác, nên
+ * cửa chặn nằm ngay dòng đầu: không có tên trong `ADMIN_USERS` thì 403 trước khi chạm
+ * tới CSDL.
+ */
+const getAdminChiSo: Handler = async (req, deps, userId) => {
+  if (!(await laQuanTri(deps.users, userId, deps.adminUsers))) throw khongDuQuyen();
+  const ngay = docCuaSo(req.query['ngay']);
+  return { status: 200, body: await chiSoQuanTri(deps.db, ngay) };
+};
+
 // ─────────────────────────────────────────────────────── bảng
 
 export interface Route {
@@ -1003,6 +1023,8 @@ export const routes: readonly Route[] = [
   { method: 'POST', path: '/habits/:id/check', handler: postHabitCheck },
   { method: 'POST', path: '/habits/:id/end', handler: postHabitEnd },
   { method: 'POST', path: '/habits/:id/goal', handler: postHabitGoal },
+
+  { method: 'GET', path: '/admin/chi-so', handler: getAdminChiSo },
 ];
 
 export type { AppDeps, Req };

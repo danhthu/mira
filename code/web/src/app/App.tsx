@@ -21,6 +21,7 @@ import { ReviewScreen } from '../features/review/ReviewScreen';
 import { WeeksScreen } from '../features/time/WeeksScreen';
 import { MonthsScreen } from '../features/money/MonthsScreen';
 import { FinOverviewScreen } from '../features/money/FinOverviewScreen';
+import { AdminScreen } from '../features/admin/AdminScreen';
 import { hasToken, closeSession } from '../lib/session';
 import { store } from '../lib/store';
 import { trackScreen } from '../lib/track';
@@ -132,6 +133,10 @@ export function App() {
               <MeScreen user={phien.user} onSignOut={() => setPhien({ trang_thai: 'chua-vao' })} />
             }
           />
+          {/* Quản trị: chỉ số tổng hợp của cả sản phẩm, qua `GET /admin/chi-so`. Không có
+              link nào dẫn tới đây và không nằm trong TabBar — gõ đường dẫn thì vào, còn
+              cửa chặn thật là `ADMIN_USERS` ở máy chủ (trả 403). Xem features/admin. */}
+          <Route path="/quan-tri" element={<AdminScreen />} />
           {/* Đường dẫn không có thật (gõ tay, link cũ) thì về màn đầu, đừng để màn trắng. */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

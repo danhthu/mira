@@ -71,6 +71,53 @@ export interface MoneyResponse {
   readonly derived: MoneyDerived;
 }
 
+/**
+ * Chỉ số của trang Quản trị. Kiểu khai ở đây chứ không ở `@mira/contract` vì
+ * `/admin/chi-so` **không nằm trong hợp đồng**: hợp đồng mô tả API của app, còn đây là
+ * công cụ nội bộ của Founder, đổi hình dạng lúc nào cũng được.
+ *
+ * Giá phải trả: kiểu này khớp tay với `be/src/services/chiSoQuanTri.ts`. Sửa ở đó thì
+ * sửa cả ở đây — không có bản sinh tự động nào bắt lỗi hộ.
+ *
+ * Không có trường nào mang tên, email, username hay nội dung câu. Đó là luật của service,
+ * và kiểu này giữ đúng luật đó: thêm một trường như vậy là mang nhật ký của người dùng
+ * ra ngoài.
+ */
+export interface ChiSoQuanTri {
+  readonly cua_so_ngay: number;
+  readonly luc: string;
+  readonly nguoi_dung_that: number;
+  /** Số người dưới `toi_thieu` — đọc số tuyệt đối, đừng đọc phần trăm. */
+  readonly du_lieu_mong: boolean;
+  readonly toi_thieu: number;
+  readonly moc_cach_ngay: number;
+  readonly nhip_ghi: {
+    readonly co_ghi: number;
+    readonly im_lang: number;
+    readonly chi_ghi_mot_ngay: number;
+    readonly dat_moc_cach_ngay: number;
+    readonly trung_binh_ngay: number;
+  };
+  readonly bo_doc_cau: {
+    readonly tong: number;
+    readonly luat: number;
+    readonly ai: number;
+    readonly chiu: number;
+  };
+  readonly nam_tru: readonly {
+    readonly tru: 'thoi_gian' | 'tien' | 'hu' | 'thoi_quen' | 'muc_tieu';
+    readonly nguoi: number;
+    readonly muc: number;
+  }[];
+  readonly chua_ghi_gi_bao_gio: number;
+  readonly duong_vao: { readonly google: number; readonly ten_rieng: number };
+  readonly theo_ngay: readonly {
+    readonly ngay: string;
+    readonly nguoi: number;
+    readonly muc: number;
+  }[];
+}
+
 export function createClient(options: ClientOptions) {
   const doFetch = options.fetch ?? globalThis.fetch;
   const base = options.baseUrl.replace(/\/$/, '');
@@ -285,6 +332,11 @@ export function createClient(options: ClientOptions) {
     endHabit: (id: string) => call<Habit>('POST', `/habits/${id}/end`),
     setHabitGoal: (id: string, goalId: string | null) =>
       call<Habit>('POST', `/habits/${id}/goal`, { goalId }),
+
+    // ───────────────────────────────────────── quản trị
+    /** Chỉ số tổng hợp. 403 nếu tên đăng nhập không có trong `ADMIN_USERS` của máy chủ. */
+    adminChiSo: (ngay: number) =>
+      call<ChiSoQuanTri>('GET', `/admin/chi-so${query({ ngay: String(ngay) })}`),
   };
 }
 
