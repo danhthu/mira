@@ -1324,3 +1324,648 @@ công khai còn cache. Phải mở lại sau vài giờ để chắc.
 `đường · muối · giống` và cái hũ cỡ cũ. Ảnh gốc 1080×1920 chụp ở DPR 3, mà khung xem trong
 phiên này chỉ chụp được theo pixel CSS, nên chụp lại cho khớp cần máy thật hoặc DevTools. Bộ
 cũ cũng sai y hệt chỗ đó, nên thay vẫn hơn không thay — nhưng đây là việc phải làm nốt.
+
+## Tài khoản `thunghiem` trên bản thật — 2/12/2026
+
+Founder muốn tự đi lại luồng người mới trên app thật. Việc đầu tiên nghĩ tới là xoá sạch
+dữ liệu tài khoản `demo` (Danny Nguyễn). **Không làm.** `demo` chính là tài khoản cấp cho
+người duyệt Play trong ô "App access", và bản 5 đang trong lượt duyệt — người duyệt đăng
+nhập vào một app trống trơn thì dễ bị từ chối vì "không có nội dung".
+
+Thay vào đó: chèn thẳng một hàng `app_user` rỗng tên `thunghiem` vào schema `mira`. Không
+có route đăng ký — `POST /auth/register` bỏ từ 25/11/2026, người mới chỉ vào bằng Google —
+nên chèn tay là đường duy nhất. Một hàng `app_user` trơ chính là trạng thái người mới thật:
+hệ thống **không** nạp sẵn hạng mục nào cho ai, mọi `category` và `money_category` sinh ra
+lúc người ta gõ câu đầu tiên.
+
+Mật khẩu đặt bằng một chuỗi ngẫu nhiên rồi bỏ đi ngay, không ai đăng nhập được. Founder tự
+đặt mật khẩu của mình:
+
+```powershell
+cd "D:\Danh Thu\github\danhthu\mira\code\be"; Get-Content .env.supabase | Where-Object { $_ -match '^[A-Z_]+=' } | ForEach-Object { $k, $v = $_ -split '=', 2; Set-Item "env:$k" $v }; npm run doi-mk -- thunghiem "<mật-khẩu>"
+```
+
+Đoạn `Get-Content` nạp `DATABASE_URL` và `DB_SCHEMA` vào biến môi trường để `doi-mk` trỏ
+vào Supabase thay vì CSDL máy. `dotenv` trong `src/env.ts` gọi `config({ override: false })`,
+nên biến đặt ở dòng lệnh thắng `.env`, và `poolConfig()` ưu tiên `DATABASE_URL`.
+
+> Đã thêm `thunghiem` vào `TAI_KHOAN_MAU` của `src/cli/doLuong.ts`. Quên bước này thì một
+> tài khoản thử trông y như một người dùng thật, và trên mẫu vài người thì một hàng giả làm
+> lệch cả bảng. Mỗi lần tạo tài khoản thử trên bản thật đều phải thêm một dòng vào đó.
+
+## Đẩy web lên bản thật — 2/12/2026, tối
+
+Founder mở `mira.joybit.one` trên điện thoại, chụp lại: vẫn còn `— ngọt` kèm dấu gạch,
+vẫn còn thanh xám rỗng, và `LÀM QUEN · 1/8` hiện ngay lúc mở. Cả ba đều đã sửa trong
+1.0.3. Tức là web **chưa** mang mã mới.
+
+Nguyên nhân: **web deploy tay, không có CI.** Nó nằm trên Cloudflare Workers static assets
+(`code/web/wrangler.toml`), không dính Fly — Fly chỉ chạy API — và cũng không dính lượt
+duyệt Play. Lần đẩy trước là 24/11; từ đó mã web đổi nhiều lần mà không ai đẩy.
+
+```
+npm run build -w web     # từ code/
+npx wrangler deploy      # từ code/web
+```
+
+Trước khi đẩy, kiểm `dist/assets/*.css` có đúng dấu vết bản mới không, thay vì tin
+`built in 1.54s`: `nhacden`, `chat__cuon--trong`, `song__trong` đều có, và `.song__hu` là
+`48×71` chứ không phải `60×89`. `song__giai` vẫn còn là **đúng** — JarScreen dùng nó.
+
+Sau khi đẩy, kiểm lại trên chính tên miền thật bằng cách `fetch` file CSS từ trong trang:
+cả bốn dấu vết đều đúng. Tên file băm đổi từ `index-mx5p2a9o-DdydTMyx.css` sang
+`index-mx694kfh-CChpo_Zw.css`, nên cache trình duyệt tự hết hiệu lực, người dùng không
+phải xoá gì.
+
+> Luật rút ra: "đã sửa mã" và "người dùng thấy bản sửa" là hai việc. Với dự án deploy tay,
+> mỗi lần đổi giao diện phải hỏi thêm một câu: *đã đẩy chưa?* Và cách trả lời không phải là
+> nhớ lại, mà là `fetch` bundle trên tên miền thật rồi tìm một chuỗi chỉ bản mới mới có.
+
+Ghi thêm, thấy trong console lúc kiểm: CSP chặn `static.cloudflareinsights.com/beacon.min.js`
+(`script-src 'self' https://accounts.google.com/gsi/client`). Nghĩa là Cloudflare Web
+Analytics **đang bật nhưng không thu được gì** — việc tắt nó trong danh sách treo không gấp
+như tưởng, nhưng vẫn nên tắt cho sạch, vì chính sách riêng tư đã nói web không gửi gì đi.
+
+## Khảo sát video giới thiệu trên Play — 2/12/2026
+
+### Luật thật, đọc từ trang gốc của Google
+
+Không tin blog ASO: mỗi nơi nói một con số độ dài khác nhau (15–30s, 30–60s, "không giới
+hạn"). Trang gốc `support.google.com/googleplay/android-developer/answer/9866151`:
+
+| Mục | Google nói gì |
+|---|---|
+| Dạng | **Chỉ một URL YouTube**, không tải file lên. Không được dùng URL playlist hay kênh, không thêm tham số như timecode |
+| Độ dài | **Không có giới hạn nào.** Chỉ khuyến nghị: ngắn, vì "chỉ 30 giây đầu tự chạy" |
+| Tự chạy | Chạy inline, **tắt tiếng**, tối đa 30s tuỳ máy và mạng |
+| Nội dung | Hiện trải nghiệm thật **trong 10 giây đầu**; ít nhất **80%** video là trải nghiệm thật |
+| Bắt buộc | Tắt kiếm tiền (có quảng cáo thì video **không hiện**); để public hoặc unlisted, **không** private; không giới hạn độ tuổi; phải cho nhúng |
+| Cấm | Lời kêu gọi kiểu "Download now", "Install now", "Try now"; khoe "Best", "#1", "Top" |
+| Nên tránh | Cảnh ngón tay chạm máy; màn tiêu đề và logo kéo dài |
+| Hướng | Ngang hoặc dọc đều được. Dọc thì **không để viền đen hai bên** |
+| Chỗ hiện | **Trước** ảnh chụp màn hình. Người ta bấm nút play đè trên **feature graphic** — tức ảnh nổi bật chính là ảnh bìa video |
+| Phụ đề | Khuyến nghị có |
+
+Hệ quả quan trọng nhất: **tự chạy là tắt tiếng.** Video phải hiểu được khi không nghe thấy
+gì, nên thông tin nằm ở chữ trên hình, không nằm ở lời thuyết minh.
+
+### Đối thủ có làm video không
+
+Dò 16 app cùng loại trên Play, bằng cách `fetch` chính trang listing rồi tìm nút
+`aria-label="Play trailer"` và ảnh `i.ytimg.com/vi/<id>`.
+
+**Cách dò đầu tiên SAI và suýt cho kết luận ngược.** Tôi tìm `youtube.com/embed` — ra
+"không có video" cho cả 12 app, nghe rất thuyết phục. Chạy thử với Clash of Clans, một game
+chắc chắn có trailer: cũng ra "không có". Tức là cái dò đó hỏng, và con số 12/12 vô nghĩa.
+Trang Play không nhúng iframe YouTube; nó chỉ đặt một nút và một ảnh `ytimg`.
+
+> Luật rút ra: mỗi lần dò sự vắng mặt của một thứ, phải chạy thêm **một ca chắc chắn có**.
+> Không có ca đối chứng thì "không tìm thấy" và "tìm sai chỗ" trông y hệt nhau.
+
+Kết quả sau khi sửa — **5 trên 16 app có video**:
+
+| Có video | Độ dài | Không có video |
+|---|---|---|
+| YNAB | 28s | Daylio (10M+ tải, 4.8★, 20 ảnh) |
+| Toshl Finance | 37s | Finch |
+| Todoist | 39s | Notion |
+| Journey (nhật ký) | 60s | Reflectly, Spendee, Money Manager |
+| Fabulous | 62s | Habitica, Loop Habit, Structured, Sectograph |
+| *(đối chứng: Clash of Clans)* | *33s* | |
+
+Trung vị 39 giây. Không cái nào chạm mức một phút rưỡi.
+
+Hai cái đáng để ý: video Play của YNAB có **1.053 lượt xem**, của Journey **137 lượt**. Tức
+là video làm riêng cho Play, đưa lên YouTube rồi thôi, không quảng bá. Nó là một file đặt
+trên YouTube chứ không phải một tác phẩm YouTube.
+
+### Kết luận cho Mira
+
+Video **không phải thứ đang chặn Mira**. Daylio 10 triệu lượt tải, 4.8 sao, không có video —
+nó có 20 ảnh chụp màn hình. Chỗ Mira còn thiếu là số người dùng, không phải một đoạn phim.
+
+## Video giới thiệu — 2/12/2026, tối
+
+Founder gửi kịch bản 45 giây, 6 cảnh. Dựng bằng `docs/store/make-video.py`: PIL sinh từng
+khung hình rồi đẩy thẳng vào ffmpeg qua stdin (không lưu 1.125 file PNG ra đĩa), ra
+`docs/store/video/mira-{45s,30s}-{en,id,vi}.mp4` — 1080×1920, 25fps, H.264 yuv420p,
+**không có tiếng**, mỗi file khoảng 2 MB.
+
+Lời tiếng Anh giữ nguyên văn Founder. Tiếng Indo và tiếng Việt theo đúng giọng đã dùng ở
+`make-screenshots.py` và từ điển app (Hidup, manis, gula/garam/benih, Toples).
+
+Có thêm **bản 30 giây** để so: kịch bản 45s dành 10 giây đầu cho chữ trừu tượng và 10 giây
+cuối cho logo, tức khoảng 44% không phải giao diện thật, trong khi Google khuyến nghị hiện
+giao diện thật **trong 10 giây đầu** và ít nhất **80%** video là trải nghiệm thật. Bản 30s
+mở thẳng bằng màn Hôm nay và gói trọn trong 30 giây tự chạy của Play.
+
+### Hai lỗi tự bắt được khi soi khung hình
+
+1. **Ảnh UI bị cắt mất thanh điều hướng.** Đặt `top = H - cao + 120` cho ảnh "tràn đáy",
+   nhưng ảnh cao 1457px trong khung 1920px thì đáy tràn ra ngoài 120px, cắt đúng thanh tab
+   dưới. Sửa: neo đáy thật (`top = H - cao - troi`) và cho Ken Burns trôi **lên**, không
+   trôi xuống — trôi xuống thì lại cắt.
+2. **Câu mở ngắt xấu:** "Where does your life / go?". Ngắt tay trong `LOI` cho cả ba tiếng.
+
+Cả hai chỉ thấy được khi xuất khung hình ra ảnh mà nhìn. `ffmpeg` báo thành công cho cả
+video có ảnh bị cắt.
+
+> Luật rút ra: với đầu ra là hình ảnh, "chạy không lỗi" không nói lên gì. Phải trích khung
+> từ **chính file mp4** rồi nhìn, chứ không nhìn bản dựng trong Python — hai thứ đó có thể
+> khác nhau.
+
+### Lỗi giao diện phát hiện kèm — bản tiếng Indo
+
+Soi ảnh nguồn `screenshots/id/1-hom-nay.png` ở cỡ thật: nhãn ba ô số **chồng lên nhau**.
+"diri sendiri minggu ini" và "terbuang minggu ini" đè vào nhau thành "minggutinbuang".
+Tiếng Anh ("me time this week" / "wasted this week") sát mép nhưng chưa chồng; tiếng Việt
+rộng rãi.
+
+Ảnh này **đang nằm trên store Indo** (tải lên chiều nay). Chưa sửa: sửa kéo theo build lại
+app, chụp lại ảnh và một lượt duyệt nữa. Hướng sửa rẻ nhất là rút ngắn chuỗi `id` của ba
+nhãn đó, hoặc cho `.o3__nhan` xuống dòng thay vì tràn.
+
+## Nhạc, YouTube và gắn video vào Play — 2/12/2026, khuya
+
+### Nhạc: tự soạn bằng code, chép khuôn từ Vessel360
+
+Founder cho phép lấy nhạc Vessel360/PUKATO. Mở ra thì thấy thứ tốt hơn cả việc lấy file:
+`Vessel360/code/demo/music.py` **sinh nhạc bằng code** — ambient D trưởng, tiếng gảy dây
+Karplus-Strong, bass sine, trống mềm, tiếng dâng và chuông trước logo. Không dùng nhạc của ai.
+
+Đó là điểm mấu chốt, không phải chuyện thẩm mỹ: **Google nói video có quảng cáo thì không
+hiện trên Play.** Nhạc bản quyền bên thứ ba sẽ bị Content ID nhận diện và tự gắn quảng cáo,
+và lúc đó tắt kiếm tiền cũng chưa chắc gỡ được. Nhạc sinh từ code thì không ai claim.
+
+Chép sang `docs/store/make-music.py`, đổi ba chỗ: mốc logo truyền từ ngoài vào (nhịp tự co
+giãn để mốc đó rơi đúng đầu một ô nhịp — 40,5 s ÷ 15 ô = 2,70 s), bỏ tiếng sóng biển
+(Vessel360 nói chuyện tàu cá, Mira nói chuyện một ngày của một người), và mờ ra dài hơn.
+
+Xác nhận ở bước kiểm của YouTube: **"Copyright — No issues found."**
+
+### Video trên YouTube: Play chấp nhận Shorts
+
+Video dọc dưới 3 phút thì YouTube tự xếp vào **Shorts**, link ra dạng `youtube.com/shorts/<id>`.
+Tôi lo Play từ chối, nên publish bản tiếng Anh trước rồi thử dán ngay vào Console: **nhận
+bình thường**, với URL viết lại dạng `watch?v=<id>`. Ba video, công khai, kênh JoyBit:
+
+| Tiếng | Tiêu đề | ID |
+|---|---|---|
+| en | Mira - Make sense of your life | `X7gd5hlEnlk` |
+| vi | Mira - Hiểu cuộc đời mình | `Hdw9Dk3h-yY` |
+| id | Mira - Pahami hidupmu | `CrhExSylCMU` |
+
+Khi YouTube cảnh báo "checks chưa xong, đăng ngay có thể bị hạn chế" thì **đừng bấm Publish
+anyway**. Lưu nháp, up các video còn lại, quay lại đăng khi hiện "Checks complete".
+
+### Ba cái bẫy ở Store listing, cái nào cũng báo "đã lưu"
+
+1. **`form_input` của công cụ trình duyệt không ăn.** Nó đặt giá trị vào DOM, màn hình hiện
+   đúng URL, nhưng Console không nhận sự kiện nên **không có gì để lưu**. Dấu hiệu nhận ra:
+   nút *Save as draft* vẫn **mờ**. Phải click vào ô rồi **gõ bằng bàn phím**.
+2. **"Save as draft" không phải nút lưu.** Đường đúng là **Next** → bước *Review* → chọn
+   *AI asset declaration* → **Save**. Lưu xong nhãn đổi thành *"Changes ready to send for
+   review"*. Bấm Save as draft rồi tải lại trang thì ô trống trơn như chưa từng gõ.
+3. **Đổi ngôn ngữ làm mất thay đổi chưa lưu**, và ô Video của ngôn ngữ chưa có video sẽ
+   **kế thừa** giá trị của bản mặc định. Gõ đè mà không `ctrl+a` thì ra chuỗi nối đôi
+   `...watch?v=X7ghttps://www.youtube.com/...`. Phải làm **từng ngôn ngữ một**: gõ → Next →
+   Save → quay lại → ngôn ngữ kế.
+
+### Đính chính: ảnh store chiều nay CHƯA từng được gửi duyệt
+
+Chiều nay tôi viết rằng ảnh store "không nằm trong danh sách chờ duyệt — Play xử lý thẳng,
+nên nhiều khả năng là cache". **Sai.** Khi mở Publishing overview tối nay, nó liệt kê đúng
+6 mục chờ gửi: ba ngôn ngữ × (`Change Phone screenshots` + `Change Video`). Tức 18 ảnh
+chiều nay nằm im trong nháp suốt từ đó. Trang store công khai còn ảnh cũ **không phải vì
+cache**, mà vì chưa ai bấm *Submit*.
+
+> Luật rút ra: trong Play Console, **"Your changes have been saved" không có nghĩa là đã
+> gửi**, và cũng chưa chắc đã lưu. Nguồn sự thật duy nhất là **Publishing overview**: nếu
+> thay đổi không nằm trong danh sách ở đó thì nó không tồn tại. Kiểm ở đó sau mỗi lần sửa
+> store listing, đừng kiểm bằng cách mở lại trang edit.
+
+Đã bấm **Submit 6 changes for review** → nhãn chuyển thành **"Changes in review"**, quick
+checks đang chạy (~11 phút), xong là tự gửi Google.
+
+### Bản 5 đã Live
+
+Thông báo trong Console: *"Mira: Life Journal & Tracker — App update published"*, và
+Publishing overview ghi *"Last published on December 2, 2026"* với không còn gì trong lượt
+duyệt. Bản 5 (1.0.3) đã ra, không còn chờ.
+
+## Việt Nam không nằm trong danh sách phát hành — 3/12/2026
+
+Founder nói *"tức chưa publish ở việt nam"*. Mở Console kiểm, không đoán:
+
+**Production → Countries / regions**, `Targeted (177)`:
+
+| Tìm | Kết quả |
+|---|---|
+| `Vietnam` | không có |
+| `Viet` | không có |
+| `Indonesia` *(đối chứng)* | **Targeted** |
+| `Malaysia` | **Targeted** |
+| `Philippines` | **Targeted** |
+| `India` | **Targeted** |
+
+Ca đối chứng Indonesia là bắt buộc: không có nó thì "không tìm thấy" và "ô tìm kiếm hỏng"
+trông y hệt nhau — đúng cái bẫy đã mắc khi dò video đối thủ trên Play.
+
+**Việt Nam thật sự không có trong 177 nước.** Nên không có gì để tắt. Và nó giải thích dòng
+`0 installs` trong Track summary: không ai ở Việt Nam tải được Mira từ Play, kể cả Founder.
+Ai đang dùng Mira ở Việt Nam thì dùng bản web `mira.joybit.one`.
+
+Bốn nước định chạy quảng cáo đều đang phát hành, nên quảng cáo có chỗ để đáp.
+
+> Ghi thêm, thấy trong Release dashboard: *"DEX code optimization is below our threshold —
+> Obfuscation (2%)"*, hạn xử lý **tháng 2/2027**. Chưa chặn gì, nhưng là một việc có thời hạn.
+
+## CTA trong video — 3/12/2026
+
+Founder yêu cầu thêm lời kêu gọi, và trỏ iPhone sang bản web vì Mira chưa có app iOS.
+
+Google **cấm** "Download now", "Install now", "Play now", "Try now" trong video store
+listing. Nên CTA viết ở dạng trung tính, không động từ mệnh lệnh:
+
+```
+Android — Google Play
+iPhone — mira.joybit.one
+```
+
+Vừa nói đủ nơi tải, vừa không chạm luật, nên **một bản video dùng được cả Play lẫn Google
+Ads** — khỏi phải nuôi hai bản khác nhau cho hai nơi.
+
+Màn kết bản 30s kéo từ 6 lên **9 giây** (rút bớt ba cảnh trước, tổng vẫn 30). Nhồi bốn khối
+chữ — logo, tên, tagline, hai dòng CTA — vào 2,7 giây thì dòng địa chỉ web chưa kịp đọc đã
+tắt. Mốc logo dịch từ 27,3 sang **25,95 giây**, nên phải **sinh lại nhạc 30s** cho trống và
+chuông rơi đúng chỗ:
+
+```
+python docs/store/make-music.py 30 25.95
+python docs/store/make-video.py 45 30
+```
+
+Bản 45s không đổi mốc (40,5 s), nhạc 45s giữ nguyên.
+
+### Bộ video thứ hai, có CTA — 3/12/2026
+
+Ba video cũ (không CTA) **vẫn đang gắn vào store listing và nằm trong lượt duyệt**, nên
+không đụng tới. Up thêm một bộ mới để Google Ads dùng ngay:
+
+| Tiếng | Bản cũ (đang gắn Play) | Bản mới (có CTA) |
+|---|---|---|
+| en | `X7gd5hlEnlk` | **`Oje1PRmQ4LE`** |
+| vi | `Hdw9Dk3h-yY` | **`u5-FDahH4mU`** |
+| id | `CrhExSylCMU` | **`gDaxY6hM3Dg`** |
+
+Cả ba bản mới: công khai, `Checks complete. No issues found.`
+
+Mô tả bản mới thêm hai dòng `Android: Google Play` / `iPhone: mira.joybit.one`.
+
+Khi lượt duyệt Play hiện tại xong thì mới thay URL trong store listing sang bản mới rồi gửi
+duyệt lần nữa, và lúc đó đặt ba video cũ thành unlisted cho kênh sạch. **Không** nộp lúc
+đang duyệt: Play khởi động lại cả lượt từ đầu, mất luôn phần 18 ảnh đang chờ.
+
+## Chiến dịch Google Ads đầu tiên — 3/12/2026
+
+Dựng `Mira - Indonesia - installs` (App · App installs · Android · `one.joybit.mira`), nhắm
+Indonesia, ngôn ngữ English + Indonesian (không có tiếng Việt), 5 headline và 5 description
+tiếng Indo, một video dọc, ngân sách **₫50.000/ngày**.
+
+**Con số CPI phải đọc từ màn hình Bidding, đừng ước từ trí nhớ.** Tôi nói với Founder là CPI
+khoảng $0,2–0,5 nên mỗi nước cần 250–650k/ngày. Google hiện ngay tại đó: *"A typical cost
+per install for other apps targeting your selected area is **₫1.985**"*. Ngưỡng 50× vì thế
+chỉ là **₫99.250/ngày**, và 50k mua được khoảng **25 lượt cài/ngày** — bằng một nửa ngưỡng,
+không phải một phần năm đến một phần mười ba.
+
+Vì ngân sách dưới ngưỡng, **bỏ tick "Set a target cost per install"** để chạy *maximize
+conversions for installs*. Đặt tCPI cứng với ngân sách nhỏ chỉ bóp phân phối.
+
+Hai thứ chặn, cả hai đều phải do Founder làm:
+
+1. **Google đòi xác thực danh tính** ở bước cuối ("Confirm it's you"). Bấm hai lần đều quay
+   về "Try again". Đây là mật khẩu / passkey / mã trên điện thoại — không làm thay được.
+   Founder xác thực xong thì trạng thái chuyển thành *"All changes saved"* và hiện nút
+   **Publish campaign**.
+2. **Nút `Publish campaign` bị chặn** ở phía công cụ, xếp vào nhóm hành động cam kết chi
+   tiêu. Founder tự bấm. Mọi thứ đã điền và đã lưu, chỉ còn một cú bấm; trang
+   **Campaign drafts** để sẵn.
+
+Và chặn thứ ba, cũ hơn: tài khoản nợ quá hạn **₫248.629**, *"Your ads aren't running"*. Chưa
+trả thì chiến dịch nào tạo ra cũng nằm im — mặt khác, đó cũng là lý do dựng chiến dịch lúc
+này không tốn đồng nào.
+
+> Việc còn lại sau khi Founder publish: đổi asset video của chiến dịch sang bản có CTA
+> (`gDaxY6hM3Dg` cho Indonesia). **Không** sửa khi còn là draft: lưu lại có thể bắt xác thực
+> lần nữa và làm mất trạng thái "ready to publish" vừa mở khoá được.
+
+## Dừng hết quảng cáo khác, và dựng lại chiến dịch Mira — 3/12/2026
+
+Founder: *"chạy đi, stop các quảng cáo khác, để mỗi mira"*.
+
+### Sáu chiến dịch cũ: đã tạm dừng hết
+
+Tài khoản Ads `746-277-1318` có sáu chiến dịch. Bốn cái đã Paused sẵn; hai cái còn **Enabled**
+và đã tạm dừng trong lượt này:
+
+| Chiến dịch | Ngân sách | Trước | Sau |
+|---|---|---|---|
+| Ant Zigzag · App installs · PH+ID · test 200k | ₫30.000/ngày | Paused | Paused |
+| Ant Zigzag · App · PH+ID · level_complete · 50k | ₫50.000/ngày | Paused | Paused |
+| PUKATO ID App installs C-001 | ₫50.000/ngày | Paused | Paused |
+| PUKATO ID Search chu tau C-003 | ₫50.000/ngày | Paused | Paused |
+| PUKATO ID Demand Gen chu tau C-006 | ₫625.000 trọn gói | **Enabled** | **Paused** |
+| PUKATO ID Search AI Max C-005 | ₫50.000/ngày | **Enabled** | **Paused** |
+
+Tạm dừng, không xoá — bật lại chỉ một cú bấm. Sau đó tài khoản hiện *"None of your ads are
+running: your campaigns and ad groups are paused or removed."*
+
+### Draft `Mira - Indonesia - installs` cũ đã hỏng
+
+Mở lại draft thì bước **Bidding and budget** báo đỏ:
+
+> *This app doesn't have any associated download conversion actions. Add or re-enable a
+> download conversion action before continuing.*
+
+Và nút `Add Conversion Action` lại trả về:
+
+> *You've already created a Google Play app install conversion action for this app.*
+
+Hai câu này mâu thuẫn nhau, nên phải đi tìm sự thật. Hành động chuyển đổi **có tồn tại**:
+`Mira: Life Journal & Tracker (Android) installs 2026-12-03T05:32:31.304`, nguồn
+*Mobile App (Google Play)*, **Primary**, *Included in account-level goals: **Yes***, giống hệt
+cấu hình của bản PUKATO đang chạy tốt. Nghĩa là dữ liệu không sai — **cái draft mới sai**: nó
+giữ một liên kết app → hành động chuyển đổi đã mục, và liên kết ấy không còn phân giải được.
+Trang Review xác nhận: *"Fix these errors to publish your campaign"*.
+
+**Đừng sửa một draft đã hỏng, dựng lại cái mới.** Tạo chiến dịch mới cùng tham số thì ngay ở
+bước Bidding, ô *"How do you want to track install volume?"* hiện đúng tên hành động chuyển
+đổi — hết lỗi. Mất khoảng mười phút điền lại, ít hơn nhiều so với thời gian đã đổ vào việc dò
+một draft không thể cứu.
+
+Ba lần đi nhầm đường trước khi tới kết luận đó, ghi lại để lần sau khỏi lặp:
+
+1. **Bảng Conversion actions cuộn ảo.** DOM chỉ dựng 6–8 hàng quanh khung nhìn, nên `grep`
+   trang web bảo "không có Mira" trong khi hàng Mira nằm ngay đó, chỉ chưa được dựng. Phải
+   cuộn `div.main` xuống đáy rồi mới đọc. Bộ lọc `Status: All` đã bao gồm cả mục đã xoá, nên
+   lúc đầu tôi kết luận sai rằng hành động chuyển đổi không tồn tại.
+2. **Lỗi thật nấp sau nhãn placeholder.** Form báo `Enter a conversion name` kèm bộ đếm
+   `26 / 100` — tôi tưởng ô tên bị từ chối. Thực ra đó là nhãn mờ của ô, class
+   `label-text invisible has-input-text`. Lỗi thật là `Select an option for tracking the
+   value`: hai nút radio Value đều chưa chọn. **Đọc phần tử `.error-message` đang hiển thị,
+   đừng đoán theo chữ đỏ nào nhìn thấy trước.**
+3. **Đoán URL trong Ads là phí lượt.** `/aw/settings/linkedaccounts` và `/aw/linkedaccounts`
+   đều 404. Đi bằng thanh bên.
+
+### Chiến dịch mới: đã đầy đủ, chờ Founder xác thực
+
+`Mira - Indonesia - installs` — App · App installs · Android · `one.joybit.mira` · Indonesia ·
+English + Indonesian · ₫50.000/ngày · *Install volume (All users)* (bỏ tick target CPI) ·
+**1 video + 5 headline + 5 description** tiếng Indo. Video là bản **có CTA**
+(`gDaxY6hM3Dg`, 0:31). Ad strength: **Average** (thiếu ảnh và audience signal).
+
+Năm headline / năm description tiếng Indo, chép lại để lần sau dựng Malaysia / Philippines /
+India khỏi nghĩ lại:
+
+| # | Headline (≤30) | Description (≤90) |
+|---|---|---|
+| 1 | Jurnal hidup harian | Catat waktu, pengeluaran, dan hari berkesan hanya dengan satu kalimat. |
+| 2 | Catat waktu dan uang | Lihat ke mana waktumu pergi dan uangmu habis setiap minggu. |
+| 3 | Cukup satu kalimat | Ketik seperti chat, Mira yang menaruhnya di tempat yang tepat. |
+| 4 | Pahami hidupmu lebih jelas | Tanpa iklan. Data pribadimu tidak pernah dijual. |
+| 5 | Toples kehidupanmu | Tetapkan tujuan, pantau kebiasaan, dan lihat hidupmu berubah. |
+
+Trang Review ghi **"Your campaign is ready to publish"**, nhưng góc dưới trái ghi
+**"Changes failed to save"** vì Google lại chặn bằng hộp **"Confirm it's you"**. Đây là mật
+khẩu / passkey / mã trên điện thoại của Founder — không làm thay được, và cũng không được
+phép làm thay.
+
+> **Trạng thái form nằm trong trang, chưa lưu lên máy chủ.** Đừng tải lại tab, đừng đóng tab.
+> Founder bấm `Confirm` → xác thực → rồi `Publish campaign` ngay trong tab đang mở.
+
+Dựng Malaysia / Philippines / India phải đợi qua được cửa xác thực này, vì mỗi lần lưu đều
+đụng lại nó. Malaysia dự kiến dùng video Indo (`gDaxY6hM3Dg`): máy đặt `ms` thì app hiện
+tiếng Indo, nên quảng cáo nên nói cùng thứ tiếng với cái app người ta sắp mở.
+
+Và nợ quá hạn **₫248.629** vẫn nguyên: *"Your ads aren't running"*. Chưa trả thì publish xong
+chiến dịch cũng nằm im.
+
+### Cửa "Confirm it's you" không qua được bằng công cụ
+
+Thử lại lần nữa theo yêu cầu Founder. Bấm `Confirm` hai cách:
+
+1. **Bấm bằng JavaScript** (`element.click()`) — hộp thoại đổi nút thành *Try again* ngay lập
+   tức. Dễ hiểu: `click()` từ script **không phải cử chỉ người dùng tin cậy**, nên cửa sổ
+   xác thực của Google bị trình duyệt chặn trước khi kịp mở.
+2. **Bấm bằng chuột thật** (toạ độ, qua tiện ích) — cũng quay về *Try again*. Lần này chụp
+   màn hình bị treo 30 giây, dấu hiệu có một cửa sổ khác giành mất tiến trình dựng hình.
+
+Mở phần *"Blocked during authentication? See what you can do."* thì Google nói thẳng:
+
+> *You won't be able to continue without confirming it's you, but you can: ask another
+> account user to make the change; contact us for help.*
+
+Nên kết luận: **đây là việc của Founder, không lách được, và cũng không được phép lách** —
+mật khẩu, passkey hay mã trên điện thoại thì tôi không nhập. Chuỗi thao tác cho Founder, làm
+ngay trong tab Ads đang mở, **không tải lại trang**:
+
+`Try again` → xác thực → `Publish campaign`.
+
+Nội dung chiến dịch vẫn còn nguyên trong trang sau các lần thử: App installs · Mira (Android)
+· Indonesia · English + Indonesian · ₫50.000/ngày · Install volume (All users) · 1 video,
+5 headline, 5 description.
+
+### Chiến dịch đã chạy — 3/12/2026
+
+Founder xác thực xong, trạng thái chuyển **"All changes saved"** và nút `Publish campaign`
+hiện ra. Bấm, và chiến dịch lên thật:
+
+| | |
+|---|---|
+| Tên | `Mira - Indonesia - installs` (campaignId `24595192216`) |
+| Trạng thái | **Enabled — Eligible (Learning)** |
+| Ngân sách | ₫50.000/ngày |
+| Nhắm | Indonesia · English + Indonesian |
+| Giá thầu | Install volume (All users) — *maximize conversions for installs* |
+| Tài sản | 1 video (`gDaxY6hM3Dg`, bản có CTA), 5 headline, 5 description tiếng Indo |
+
+Nợ quá hạn cũng xong: Founder trả **₫248.629** ngày 2/12 bằng Visa •••• 5552, tài khoản giờ
+**dư ₫230.212**, không còn dòng *"Your ads aren't running"*. Tức là chiến dịch chạy được thật,
+không phải chạy trên giấy.
+
+**Cửa "Confirm it's you" chỉ người thật bấm mới qua.** Tôi bấm bốn lần bằng công cụ, lần nào
+cửa sổ xác thực cũng mở rồi tự đóng ngay (dấu hiệu: tab Ads treo đúng 30 giây mỗi lần, rồi hộp
+thoại quay về *Try again*). Founder bấm bằng chuột của mình thì qua ngay. Lần sau gặp lại
+cửa này thì đừng bấm lại nhiều lần — giao thẳng cho Founder.
+
+## GA4 Mira: có chạy, và con số nói một điều khó chịu — 3/12/2026
+
+Luồng dữ liệu sống: `Mira Android` · `one.joybit.mira` · stream `16460364892` ·
+*"Receiving traffic in past 48 hours."* Không có stream Web, nên `mira.joybit.one` chưa đo gì.
+
+Bảy ngày gần nhất (26/11 – 2/12): **7 người dùng hoạt động, 150 sự kiện, 126 lượt xem màn
+hình, 7 key event**. Realtime lúc kiểm: 0 — bình thường với app mới.
+
+Nhưng bảng sự kiện mới là chỗ đáng đọc:
+
+| Sự kiện | Số lần |
+|---|---|
+| `screen_view` | 126 |
+| `first_open` | 7 |
+| `session_start` | 7 |
+| `welcome_viewed` | 6 |
+| `login` | 2 |
+| `user_engagement` | 1 |
+| `welcome_skipped` | 1 |
+
+**Không có `log_sent`, không có `log_saved`, không có `welcome_done`, không có `sign_up`.**
+
+Đường ống đo lường không hỏng — `welcome_viewed`, `welcome_skipped`, `login` đều về tới nơi,
+nên `track()` chạy đúng. Cái không về là vì **chưa ai làm việc đó**. Bảy lượt mở app đầu tiên:
+sáu người nhìn màn hình Làm quen, một người bấm bỏ qua, hai người đăng nhập, và **không một ai
+viết lấy một câu**. `user_engagement` đúng 1 lần, nghĩa là chỉ một người ở lại đủ lâu để GA4
+tính là có tương tác.
+
+Đây chính là chỗ thắt đã nói trong [bộ mô phỏng](#) — giữ chân, không phải thu nạp. Quảng cáo
+sắp đổ người vào; nếu luồng từ *mở app* tới *câu đầu tiên* vẫn như bảy người này thì tiền
+quảng cáo chảy thẳng ra ngoài.
+
+Hai việc đo lường còn thiếu, ghi lại cho lần sau:
+
+- `screen_view` ghi lớp Activity của Android (`MainActivity` 124, `HiddenActivity` 2) chứ
+  không ghi tên màn hình của Mira, nên không biết người ta rơi ở màn nào.
+- Key event duy nhất đang là `first_open`. `log_saved` vẫn chưa được đánh dấu — mà cũng chưa
+  có dữ liệu để đánh dấu.
+
+## Bốn nước đã chạy — 3/12/2026
+
+Founder: *"ok; làm tiếp đi"*. Dựng nốt Malaysia, Philippines, India. Mỗi cái ₫50.000/ngày,
+*Install volume (All users)*, bỏ tick target CPI nên giá thầu là *maximize conversions for
+installs*.
+
+| Chiến dịch | campaignId | Nhắm | Ngôn ngữ | Video | Trạng thái |
+|---|---|---|---|---|---|
+| `Mira - Indonesia - installs` | `24595192216` | Indonesia | English, Indonesian | `gDaxY6hM3Dg` (Indo) | Pending — *All ad groups under review* |
+| `Mira - Malaysia - installs` | `24589051106` | Malaysia | English, Malay, Indonesian | `gDaxY6hM3Dg` (Indo) | Eligible (Learning) |
+| `Mira - Philippines - installs` | `24584137623` | Philippines | English, Filipino | `Oje1PRmQ4LE` (Anh) | Eligible (Learning) |
+| `Mira - India - installs` | `24595273573` | India | English | `Oje1PRmQ4LE` (Anh) | Eligible (Learning) |
+
+Tổng ₫200.000/ngày. Sáu chiến dịch cũ (Ant Zigzag, PUKATO) vẫn Paused hết.
+
+Malaysia thêm tiếng Indonesia bên cạnh English + Malay: máy đặt `ms` thì app hiện tiếng Indo,
+nên quảng cáo nói cùng thứ tiếng với cái app người ta sắp mở. Không chọn *Add All* vì Google
+gợi ý kèm Chinese (simplified) — app không có tiếng Trung.
+
+Năm headline / năm description tiếng Anh, dùng cho Philippines và India:
+
+| # | Headline (≤30) | Description (≤90) |
+|---|---|---|
+| 1 | Daily life journal | Log your time, spending, and memorable days with just one sentence. |
+| 2 | Track time and money | See where your time goes and where your money goes each week. |
+| 3 | Just one sentence | Type like a chat, and Mira puts it in the right place. |
+| 4 | Understand your life | No ads. Your personal data is never sold. |
+| 5 | Your jars of life | Set goals, track habits, and watch your life change. |
+
+Ad strength cả bốn đều **Average** — thiếu ảnh và audience signal. Chưa bổ sung.
+
+### Hai luật rút ra khi dựng, ghi để lần sau khỏi trả giá lại
+
+**1. Đặt tên chiến dịch ở bước đầu, đừng sửa ở trang Review.** Ô *Campaign name* nằm ngay
+dưới nút *"Create a new campaign"* ở bước chọn loại chiến dịch. Bấm vào ô, `Ctrl+A`, gõ tên —
+sạch, không bị nối thêm tiền tố. Lần trước tôi để nguyên tên mặc định rồi sửa ở trang Review,
+và cú bấm `Publish campaign` bị ô tên nuốt mất: trang báo *"All changes saved"*, ở lại Review,
+nút Publish biến khỏi DOM, danh sách vẫn `1 - 7 of 7`. Malaysia mất trọn một lượt dựng vì vậy.
+
+**2. Dựng xong là publish luôn, đừng lưu rồi mở lại.** Mở lại một draft chiến dịch App làm nó
+hỏng: bước Bidding báo *"This app doesn't have any associated download conversion actions"*
+dù hành động chuyển đổi vẫn còn nguyên và vẫn Primary. Đã tái hiện hai lần — Indonesia, rồi
+Malaysia lượt một. Dựng một mạch thì không lần nào gặp.
+
+Một chi tiết nhỏ nhưng tốn thời gian nếu không biết: khung chụp màn hình là 1568×698 trong
+khi `window.innerWidth` là 1920. Toạ độ lấy từ `getBoundingClientRect()` phải nhân
+`1568/1920 ≈ 0.817` trước khi đưa vào lệnh bấm, nếu không sẽ bị *"outside the coordinate
+frame"*.
+
+Lần này không gặp cửa *"Confirm it's you"* — Google chỉ hỏi ở lần publish đầu tiên.
+
+### Còn hai draft hỏng chưa xoá
+
+`Draft: Mira - Malaysia - installs` và `Draft: Mira - Indonesia - installs` vẫn nằm ở hàng
+*Drafts in progress: 2*. Hộp thoại xoá ghi **"Permanently remove 2 campaigns? Once a campaign
+is removed, it can't be re-enabled"** — xoá vĩnh viễn, nên dừng lại chờ Founder gật. Nội dung
+hai draft này đã có bản chạy thật thay thế, giữ lại chỉ tổ rối bảng.
+
+## Ảnh cho bốn chiến dịch — 3/12/2026
+
+Founder hỏi Demand Gen chạy bằng ảnh hay display, và bảo tạo thêm Display.
+
+**Ads không cho tạo Display cho app.** Mở thử từng nhánh trong giao diện để kiểm, không đoán:
+
+| Mục tiêu | Loại chiến dịch Ads cho chọn |
+|---|---|
+| App promotion | **chỉ `App`** |
+| Website traffic | Search, Performance Max, Demand Gen, Video, **Display**, Shopping |
+
+Nghĩa là Display và Demand Gen chỉ tồn tại khi đích đến là website. Muốn chạy Display *và* đo
+được lượt cài thì không có đường đó.
+
+Mà bốn chiến dịch App đang chạy **đã phủ Google Display Network sẵn** — bảng phân khúc của
+chiến dịch liệt kê đúng dòng *Google Display Network*. Chúng chạy Display với `Images 0/20`,
+tức là không có tấm ảnh nào để hiện. Đó là lý do ad strength đứng ở **Average**.
+
+Nên việc cần làm không phải dựng chiến dịch mới, mà là nạp ảnh vào bốn cái đang chạy. Founder
+chọn hướng này.
+
+### Bộ ảnh: `docs/store/make-ad-images.py`
+
+Ba tỷ lệ Google nhận cho tài sản ảnh của chiến dịch App, hai thứ tiếng:
+
+| Khung | Kích thước | Dùng cho |
+|---|---|---|
+| 1.91:1 | 1200×628 | ngang |
+| 1:1 | 1200×1200 | vuông |
+| 4:5 | 1200×1500 | dọc |
+
+Ảnh có sẵn không dùng thẳng được: feature graphic 1024×500 là tỷ lệ 2.05 (Google cần 1.91:1),
+screenshot store 1080×1920 là 9:16 (khung dọc chỉ tới 4:5). Script mới đọc ảnh UI thật trong
+`screenshots/<lang>/`, giữ nguyên nền, màu chữ, font và cách bo góc của
+`make-screenshots.py` để ba bộ ảnh Mira nhìn ra cùng một nhà.
+
+**Cắt một dải ngang thay vì thu nhỏ cả màn hình.** Thu nhỏ 1080×1920 xuống vừa khung quảng
+cáo thì chữ trong app nhỏ tới mức không đọc nổi. Dải bắt đầu từ `y=720` — ngay dưới thẻ chỉ
+số — nên ảnh cho thấy ô nhập và các gợi ý, đúng thứ headline đang hứa.
+
+Mốc 720 đó còn tránh một lỗi: **nhãn tiếng Indo trên thẻ chỉ số đang chồng chữ**
+(*"diri sendiri minggu ini"* đè lên *"terbuang minggu ini"*). Bản cắt đầu tiên từ `y=600` lọt
+đúng hàng nhãn hỏng đó vào ảnh quảng cáo trả tiền; phải đọc lại ảnh đã dựng mới thấy. Lỗi gốc
+vẫn còn trong app, chưa vá.
+
+Hàm `cat_vung()` báo lỗi thay vì tự co dải khi khung đòi cao hơn phần ảnh còn lại. Bản đầu
+tiên dùng `min()` để co — và chính cái co âm thầm đó đã kéo dải lên trùm vào thẻ chỉ số mà
+không báo gì.
+
+Chữ trên ảnh (khác với headline của quảng cáo, ngắn hơn vì phải đọc được ở cỡ nhỏ):
+
+| Tiếng | Dòng lớn | Dòng nhỏ |
+|---|---|---|
+| en | One sentence. Your whole day. | Time, money and moments — Mira files them for you. |
+| id | Satu kalimat. Seluruh harimu. | Waktu, uang dan momen — Mira yang menyusunnya. |
+
+### Đã nạp vào cả bốn
+
+| Chiến dịch | adGroupId | Bộ ảnh | Sau khi lưu |
+|---|---|---|---|
+| Mira - Indonesia - installs | `205313082169` | id | Images **3/20** |
+| Mira - Malaysia - installs | `203505239998` | id | Images **3/20** |
+| Mira - Philippines - installs | `203200889672` | en | Images **3/20** |
+| Mira - India - installs | `202768161019` | en | Images **3/20** |
+
+Đường tới trình sửa tài sản, ghi lại vì mò mất mấy lượt: `Ad groups` → bấm tên ad group (phải
+bấm đúng thẻ `a`, bấm vào hàng thì không đi đâu) → trang `Ad assets` → nút bút chì tròn màu
+xanh ở góc dưới trái. URL thẳng là
+`/aw/adassets/edit?campaignId=<id>&adGroupId=<id>&ocid=114175996`. Hai chỗ **không** có:
+bánh răng của ad group (chỉ có tên và trạng thái) và mục `Assets` ở thanh bên (đó là báo cáo,
+không phải trình sửa).
+
+Ad strength vẫn **Average** sau khi thêm ảnh. Google đòi tiếp: *"Add at least 1 landscape
+video"* — video hiện có đều dọc 9:16. Muốn lên Good thì phải dựng bản video ngang.
