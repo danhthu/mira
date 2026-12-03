@@ -41,3 +41,9 @@ code/be/.env.*
 # Bản build Android để tải lên Play (aab có chữ ký): không commit.
 code/web/release/
 code/web/android/local.properties
+
+# Video và nhạc quảng cáo: ĐẦU RA, không phải nguồn. Nguồn là `make-video.py` và
+# `make-music.py` trong cùng thư mục, cả hai đã ở trong git. 29 MB nhị phân vào một
+# repo công khai thì nằm lại đó mãi — xoá commit về sau cũng không làm repo nhẹ lại.
+# Bản đã dùng thật thì YouTube đang giữ.
+docs/store/video/
